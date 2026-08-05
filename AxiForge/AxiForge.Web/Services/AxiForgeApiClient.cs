@@ -16,6 +16,8 @@ public sealed class AxiForgeApiClient
     private readonly AuthStateService _authState;
     private readonly ILogger<AxiForgeApiClient> _logger;
 
+    public string LastError { get; private set; } = string.Empty;
+
     public AxiForgeApiClient(
         HttpClient httpClient,
         AuthStateService authState,
@@ -35,10 +37,12 @@ public sealed class AxiForgeApiClient
         using var trace = FunctionTrace.Enter(_logger, nameof(AxiForgeApiClient), nameof(RegisterAsync));
         try
         {
+            LastError = string.Empty;
             var response = await _httpClient.PostAsJsonAsync("api/auth/register", request);
 
             if (!response.IsSuccessStatusCode)
             {
+                LastError = await response.Content.ReadAsStringAsync();
                 return null;
             }
 
@@ -60,10 +64,12 @@ public sealed class AxiForgeApiClient
         using var trace = FunctionTrace.Enter(_logger, nameof(AxiForgeApiClient), nameof(LoginAsync));
         try
         {
+            LastError = string.Empty;
             var response = await _httpClient.PostAsJsonAsync("api/auth/login", request);
 
             if (!response.IsSuccessStatusCode)
             {
+                LastError = await response.Content.ReadAsStringAsync();
                 return null;
             }
 
@@ -91,6 +97,30 @@ public sealed class AxiForgeApiClient
         catch (Exception ex)
         {
             trace.Exception(ex);
+            return false;
+        }
+    }
+
+    public async Task<bool> ResetFirstLoginPasswordAsync(
+        FirstLoginPasswordResetRequestDto request)
+    {
+        using var trace = FunctionTrace.Enter(_logger, nameof(AxiForgeApiClient), nameof(ResetFirstLoginPasswordAsync));
+        try
+        {
+            LastError = string.Empty;
+            var response = await _httpClient.PostAsJsonAsync("api/auth/first-login-reset", request);
+            if (response.IsSuccessStatusCode)
+            {
+                return true;
+            }
+
+            LastError = await response.Content.ReadAsStringAsync();
+            return false;
+        }
+        catch (Exception ex)
+        {
+            trace.Exception(ex);
+            LastError = "Password reset failed. Please try again.";
             return false;
         }
     }
@@ -295,8 +325,11 @@ public sealed class AxiForgeApiClient
         using var trace = FunctionTrace.Enter(_logger, nameof(AxiForgeApiClient), nameof(SubmitAsync));
         try
         {
+            LastError = string.Empty;
+
             if (string.IsNullOrWhiteSpace(_authState.Token))
             {
+                LastError = "Please login before running code.";
                 return null;
             }
 
@@ -309,6 +342,7 @@ public sealed class AxiForgeApiClient
 
             if (!response.IsSuccessStatusCode)
             {
+                LastError = await response.Content.ReadAsStringAsync();
                 return null;
             }
 
@@ -317,6 +351,7 @@ public sealed class AxiForgeApiClient
         catch (Exception ex)
         {
             trace.Exception(ex);
+            LastError = "The judge request failed. Please try again.";
             return null;
         }
     }

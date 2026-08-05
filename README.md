@@ -25,6 +25,17 @@ Current status:
 dotnet build .\AxiCore.sln
 ```
 
+## Azure Deployment
+
+The current .NET/PostgreSQL stack is prepared for Azure Container Apps plus Azure Database for PostgreSQL.
+
+- [Azure Free-Tier Deployment Guide](docs/AZURE_FREE_DEPLOYMENT.md)
+- Local publish check:
+
+```powershell
+.\scripts\Test-AzurePublish.ps1
+```
+
 ## Local Database
 
 The current Docker Compose file is under `AxiPlus/docker-compose.yml`.

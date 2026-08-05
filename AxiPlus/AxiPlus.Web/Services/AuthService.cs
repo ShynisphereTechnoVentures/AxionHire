@@ -14,6 +14,8 @@ public class AuthService
     private readonly IJSRuntime _jsRuntime;
     private readonly ILogger<AuthService> _logger;
 
+    public string LastError { get; private set; } = string.Empty;
+
     public AuthService(
         HttpClient httpClient,
         IJSRuntime jsRuntime,
@@ -36,6 +38,7 @@ public class AuthService
         using var trace = FunctionTrace.Enter(_logger, nameof(AuthService), nameof(LoginAsync));
         try
         {
+            LastError = string.Empty;
             var response = await _httpClient.PostAsJsonAsync(
                 "api/auth/login",
                 new LoginRequestDto
@@ -45,7 +48,10 @@ public class AuthService
                 });
 
             if (!response.IsSuccessStatusCode)
+            {
+                LastError = await response.Content.ReadAsStringAsync();
                 return null;
+            }
 
             var result =
                 await response.Content
@@ -54,10 +60,13 @@ public class AuthService
             if (result == null)
                 return null;
 
-            await SaveAuthDataAsync(
-                result.Token,
-                result.Role,
-                result.FullName);
+            if (!result.MustResetPassword)
+            {
+                await SaveAuthDataAsync(
+                    result.Token,
+                    result.Role,
+                    result.FullName);
+            }
 
             return result;
         }
@@ -66,6 +75,40 @@ public class AuthService
             trace.Exception(ex);
 
             return null;
+        }
+    }
+
+    public async Task<bool> CompleteFirstLoginPasswordResetAsync(
+        string email,
+        string temporaryPassword,
+        string newPassword)
+    {
+        using var trace = FunctionTrace.Enter(_logger, nameof(AuthService), nameof(CompleteFirstLoginPasswordResetAsync));
+        try
+        {
+            LastError = string.Empty;
+            var response = await _httpClient.PostAsJsonAsync(
+                "api/auth/first-login-reset",
+                new
+                {
+                    Email = email,
+                    TemporaryPassword = temporaryPassword,
+                    NewPassword = newPassword
+                });
+
+            if (response.IsSuccessStatusCode)
+            {
+                return true;
+            }
+
+            LastError = await response.Content.ReadAsStringAsync();
+            return false;
+        }
+        catch (Exception ex)
+        {
+            trace.Exception(ex);
+            LastError = "Password reset failed. Please try again.";
+            return false;
         }
     }
     /// <summary>

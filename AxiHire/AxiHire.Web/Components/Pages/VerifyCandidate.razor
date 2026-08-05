@@ -1,0 +1,308 @@
+@page "/verify/{VerificationCode}"
+@using AxiHire.Application.DTOs
+@using AxiHire.Web.Services
+@inject AxiHireApiClient ApiClient
+
+<PageTitle>AxiHire Verification</PageTitle>
+
+<section class="workspace-header">
+    <div>
+        <p class="eyebrow">Verified AxiPassport</p>
+        <h1>Recruiter Access</h1>
+    </div>
+</section>
+
+@if (isLoading)
+{
+    <div class="empty-state">Checking verification access...</div>
+}
+else if (candidate == null)
+{
+    <div class="empty-state">This verification link is invalid or expired.</div>
+}
+else
+{
+    <section class="verification-page">
+        <div class="passport-hero">
+            <div class="passport-avatar">@AvatarText</div>
+            <div>
+                <p class="eyebrow">@candidate.VerificationStatus</p>
+                <h2>@candidate.DisplayName</h2>
+                <p>@candidate.Headline</p>
+                <div class="tag-row">
+                    <span>@candidate.PrimarySkill</span>
+                    <span>Synced @candidate.LastSyncedAt.ToLocalTime().ToString("dd MMM yyyy HH:mm")</span>
+                </div>
+            </div>
+            <div class="score-ring" style="@ScoreRingStyle">
+                <strong>@EmployabilityScore</strong>
+                <span>/1000</span>
+            </div>
+        </div>
+
+        @if (isAnalyticsLoading)
+        {
+            <div class="empty-state">Loading passport analytics...</div>
+        }
+        else if (passport == null)
+        {
+            <div class="summary-box">
+                <strong>@candidate.PrimarySkill</strong>
+                <p>@candidate.SkillSummary</p>
+            </div>
+        }
+        else
+        {
+            <section class="passport-section">
+                <div class="passport-metric-grid">
+                    @Metric("Employability", $"{passport.Executive.EmployabilityScore}/1000", passport.Executive.EmployabilityScore / 10)
+                    @Metric("Placement Readiness", $"{passport.Executive.PlacementReadinessPercent}%", passport.Executive.PlacementReadinessPercent)
+                    @Metric("Skill Confidence", $"{passport.Executive.SkillConfidenceIndex}%", passport.Executive.SkillConfidenceIndex)
+                    @Metric("Trust", $"{passport.Executive.TrustScore}%", passport.Executive.TrustScore)
+                    @Metric("Commitment", $"{passport.Executive.CommitmentIndex}%", passport.Executive.CommitmentIndex)
+                    @Metric("Profile Completion", $"{passport.Executive.ProfileCompletionPercent}%", passport.Executive.ProfileCompletionPercent)
+                </div>
+            </section>
+
+            <section class="passport-section">
+                <div class="behaviour-panel">
+                    <div class="behaviour-panel-header">
+                        <div>
+                            <p class="eyebrow">Behaviour and Commitment</p>
+                            <h3>@passport.Behaviour.CommitmentLevel</h3>
+                            <p>@(string.IsNullOrWhiteSpace(passport.Behaviour.BehaviourSummary) ? "Waiting for activity evidence." : passport.Behaviour.BehaviourSummary)</p>
+                        </div>
+                        <strong class="@(passport.Behaviour.RiskScore > 50 ? "risk-badge high" : "risk-badge")">
+                            @passport.Behaviour.RiskLevel
+                        </strong>
+                    </div>
+
+                    <div class="behaviour-metric-grid">
+                        @BehaviourMetric("Commitment", passport.Behaviour.CommitmentScore, passport.Behaviour.CommitmentLevel)
+                        @BehaviourMetric("Discipline", passport.Behaviour.DisciplineScore, "Attendance and deadlines")
+                        @BehaviourMetric("Consistency", passport.Behaviour.LearningConsistency, "Learning rhythm")
+                        @BehaviourMetric("Momentum", passport.Behaviour.EngagementMomentum, "Recent activity")
+                        @BehaviourMetric("Timeliness", passport.Behaviour.TimelinessScore, "On-time submissions")
+                        @BehaviourMetric("Effort", passport.Behaviour.EffortScore, "Coding practice")
+                    </div>
+
+                    <div class="behaviour-summary-line">
+                        <span>@passport.Behaviour.EvidenceCount evidence records</span>
+                        <strong>@(string.IsNullOrWhiteSpace(passport.Behaviour.NextBestAction) ? "Next action will appear after more evidence is collected." : passport.Behaviour.NextBestAction)</strong>
+                    </div>
+
+                    <div class="behaviour-signal-grid">
+                        @SignalTable("Commitment Drivers", passport.Behaviour.CommitmentSignals)
+                        @SignalTable("Behaviour Evidence", passport.Behaviour.BehaviourSignals)
+                    </div>
+                </div>
+            </section>
+
+            <section class="passport-section two-column-section">
+                <div>
+                    <div class="section-heading compact-heading">
+                        <div>
+                            <p class="eyebrow">Verified Skills</p>
+                            <h3>Technical confidence</h3>
+                        </div>
+                    </div>
+                    @if (passport.Skills.Count == 0)
+                    {
+                        <p class="muted">No skill evidence is available yet.</p>
+                    }
+                    else
+                    {
+                        <div class="skill-list">
+                            @foreach (var skill in passport.Skills.Take(8))
+                            {
+                                <div class="skill-row">
+                                    <div>
+                                        <strong>@skill.SkillName</strong>
+                                        <small>@skill.VerificationSource</small>
+                                    </div>
+                                    <div class="bar-track"><span style="width:@skill.ConfidencePercent%"></span></div>
+                                    <strong>@skill.ConfidencePercent%</strong>
+                                </div>
+                            }
+                        </div>
+                    }
+                </div>
+                <div>
+                    <div class="section-heading compact-heading">
+                        <div>
+                            <p class="eyebrow">Recruiter Summary</p>
+                            <h3>@passport.Recruiter.HiringRecommendation</h3>
+                        </div>
+                    </div>
+                    <div class="recommendation-card">
+                        <span>Predicted Job Fit: @passport.Recruiter.PredictedJobFit%</span>
+                        <span>Learning Ability: @passport.Recruiter.PredictedLearningAbility%</span>
+                        <span>Behaviour: @passport.Recruiter.BehaviourProfile</span>
+                        <span>Reliability: @passport.Recruiter.ReliabilityProfile</span>
+                    </div>
+                </div>
+            </section>
+
+            <section class="passport-section two-column-section">
+                <div>
+                    <div class="section-heading compact-heading">
+                        <div>
+                            <p class="eyebrow">Coding Evidence</p>
+                            <h3>AxiForge analytics</h3>
+                        </div>
+                    </div>
+                    <div class="data-table">
+                        <div><span>Problems Solved</span><strong>@passport.Coding.ProblemsSolved</strong></div>
+                        <div><span>Accuracy</span><strong>@passport.Coding.AccuracyPercent%</strong></div>
+                        <div><span>Test Pass Rate</span><strong>@passport.Coding.TestCasePassRatePercent%</strong></div>
+                        <div><span>Code Quality</span><strong>@passport.Coding.CodeQualityScore%</strong></div>
+                    </div>
+                </div>
+                <div>
+                    <div class="section-heading compact-heading">
+                        <div>
+                            <p class="eyebrow">Verification Evidence</p>
+                            <h3>Trust trail</h3>
+                        </div>
+                    </div>
+                    <div class="source-grid">
+                        @foreach (var source in passport.SourceCoverage)
+                        {
+                            <div class="source-card @(source.Available ? "available" : "missing")">
+                                <strong>@source.Source</strong>
+                                <span>@source.Detail</span>
+                                <small>@source.StoredIn</small>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </section>
+        }
+    </section>
+}
+
+@code {
+    [Parameter]
+    public string VerificationCode { get; set; } = string.Empty;
+
+    private CandidateDetailDto? candidate;
+    private AxiPassportAnalyticsDto? passport;
+    private bool isLoading = true;
+    private bool isAnalyticsLoading;
+
+    private int EmployabilityScore =>
+        passport?.Executive.EmployabilityScore ?? candidate?.ReadinessScore * 10 ?? 0;
+
+    private string ScoreRingStyle =>
+        $"--score:{Math.Clamp(EmployabilityScore / 10, 0, 100)}";
+
+    private string AvatarText =>
+        string.Join("", (candidate?.DisplayName ?? "AP")
+            .Split(' ', StringSplitOptions.RemoveEmptyEntries)
+            .Take(2)
+            .Select(x => x[0]))
+            .ToUpperInvariant();
+
+    protected override async Task OnParametersSetAsync()
+    {
+        isLoading = true;
+        passport = null;
+        candidate = await ApiClient.VerifyCandidateAsync(VerificationCode);
+        isLoading = false;
+
+        if (candidate != null)
+        {
+            isAnalyticsLoading = true;
+            passport = await ApiClient.GetPassportAnalyticsAsync(candidate.Id);
+            isAnalyticsLoading = false;
+        }
+    }
+
+    private static RenderFragment BehaviourMetric(string label, int score, string detail) => builder =>
+    {
+        builder.OpenElement(0, "article");
+        builder.AddAttribute(1, "class", "behaviour-metric-card");
+        builder.OpenElement(2, "span");
+        builder.AddContent(3, label);
+        builder.CloseElement();
+        builder.OpenElement(4, "strong");
+        builder.AddContent(5, $"{score}%");
+        builder.CloseElement();
+        builder.OpenElement(6, "div");
+        builder.AddAttribute(7, "class", "bar-track");
+        builder.OpenElement(8, "span");
+        builder.AddAttribute(9, "style", $"width:{Math.Clamp(score, 0, 100)}%");
+        builder.CloseElement();
+        builder.CloseElement();
+        builder.OpenElement(10, "small");
+        builder.AddContent(11, detail);
+        builder.CloseElement();
+        builder.CloseElement();
+    };
+
+    private static RenderFragment SignalTable(
+        string title,
+        IReadOnlyList<AxiPassportTableRowDto> rows) => builder =>
+    {
+        var sequence = 0;
+        builder.OpenElement(sequence++, "article");
+        builder.AddAttribute(sequence++, "class", "signal-table");
+        builder.OpenElement(sequence++, "h4");
+        builder.AddContent(sequence++, title);
+        builder.CloseElement();
+
+        if (rows.Count == 0)
+        {
+            builder.OpenElement(sequence++, "p");
+            builder.AddAttribute(sequence++, "class", "muted");
+            builder.AddContent(sequence++, "No evidence rows available yet.");
+            builder.CloseElement();
+        }
+
+        foreach (var row in rows)
+        {
+            builder.OpenElement(sequence++, "div");
+            builder.AddAttribute(sequence++, "class", "signal-row");
+            builder.OpenElement(sequence++, "div");
+            builder.OpenElement(sequence++, "strong");
+            builder.AddContent(sequence++, row.Label);
+            builder.CloseElement();
+            builder.OpenElement(sequence++, "span");
+            builder.AddContent(sequence++, row.Value);
+            builder.CloseElement();
+            builder.CloseElement();
+            builder.OpenElement(sequence++, "span");
+            builder.AddContent(sequence++, row.Status);
+            builder.CloseElement();
+            builder.OpenElement(sequence++, "div");
+            builder.AddAttribute(sequence++, "class", "bar-track mini");
+            builder.OpenElement(sequence++, "span");
+            builder.AddAttribute(sequence++, "style", $"width:{Math.Clamp(row.Score, 0, 100)}%");
+            builder.CloseElement();
+            builder.CloseElement();
+            builder.CloseElement();
+        }
+
+        builder.CloseElement();
+    };
+
+    private RenderFragment Metric(string label, string value, int score) => builder =>
+    {
+        var sequence = 0;
+        builder.OpenElement(sequence++, "div");
+        builder.AddAttribute(sequence++, "class", "passport-metric");
+        builder.OpenElement(sequence++, "span");
+        builder.AddContent(sequence++, label);
+        builder.CloseElement();
+        builder.OpenElement(sequence++, "strong");
+        builder.AddContent(sequence++, value);
+        builder.CloseElement();
+        builder.OpenElement(sequence++, "div");
+        builder.AddAttribute(sequence++, "class", "bar-track");
+        builder.OpenElement(sequence++, "span");
+        builder.AddAttribute(sequence++, "style", $"width:{Math.Clamp(score, 0, 100)}%");
+        builder.CloseElement();
+        builder.CloseElement();
+        builder.CloseElement();
+    };
+}

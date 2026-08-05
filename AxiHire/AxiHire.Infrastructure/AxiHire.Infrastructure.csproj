@@ -3,6 +3,8 @@
   <ItemGroup>
     <ProjectReference Include="..\AxiHire.Application\AxiHire.Application.csproj" />
     <ProjectReference Include="..\AxiHire.Domain\AxiHire.Domain.csproj" />
+    <ProjectReference Include="..\..\AxiForge\AxiForge.Infrastructure\AxiForge.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\AxiPlus\AxiPlus.Infrastructure\AxiPlus.Infrastructure.csproj" />
     <ProjectReference Include="..\..\AxiCore.Shared\AxiCore.Diagnostics\AxiCore.Diagnostics.csproj" />
     <ProjectReference Include="..\..\AxiCore.Shared\AxiCore.Persistence\AxiCore.Persistence.csproj" />
   </ItemGroup>

@@ -1,0 +1,874 @@
+@page "/students/{CandidateId:guid}"
+@page "/students/{CandidateId:guid}/profile"
+@rendermode InteractiveServer
+@using AxiHire.Application.DTOs
+@using AxiHire.Web.Services
+@inject AxiHireApiClient ApiClient
+
+<PageTitle>@PageTitle</PageTitle>
+
+@if (isLoading)
+{
+    <div class="empty-state">Loading student AxiPassport...</div>
+}
+else if (candidate == null)
+{
+    <section class="portal-hero narrow-hero">
+        <div>
+            <p class="eyebrow">AxiPassport</p>
+            <h1>Student profile not found</h1>
+            <p>The profile id in the URL could not be loaded from AxiHire.</p>
+        </div>
+    </section>
+    <a class="secondary-action compact" href="/">Back to recruiter workspace</a>
+}
+else
+{
+    <section class="student-profile-page">
+        <div class="student-profile-toolbar">
+            <a class="secondary-action compact" href="/">Back to recruiter workspace</a>
+            <span>Student profile URL: /students/@CandidateId</span>
+        </div>
+
+        <section class="student-profile-hero">
+            <div class="passport-avatar large">@AvatarText</div>
+            <div class="student-profile-title">
+                <p class="eyebrow">Full AxiPassport Profile</p>
+                <h1>@candidate.DisplayName</h1>
+                <p>@Fallback(candidate.Headline, "Student profile and placement evidence")</p>
+                <div class="tag-row">
+                    @Tag(candidate.PrimarySkill)
+                    @Tag(Profile?.DesiredJobRole)
+                    @Tag(Profile?.PreferredLocation)
+                    @Tag(Profile?.WorkPreference)
+                    @Tag(candidate.VerificationStatus)
+                </div>
+            </div>
+            <div class="profile-hero-score">
+                <div class="score-ring student-score-ring" style="@ScoreRingStyle">
+                    <strong>@EmployabilityScore</strong>
+                    <span>/1000</span>
+                </div>
+                <small>@HiringRecommendation</small>
+            </div>
+        </section>
+
+        @if (!string.IsNullOrWhiteSpace(statusMessage))
+        {
+            <div class="status-message">@statusMessage</div>
+        }
+
+        @if (passport == null)
+        {
+            <section class="passport-section">
+                <div class="section-heading">
+                    <div>
+                        <p class="eyebrow">Profile Preview</p>
+                        <h3>Available candidate details</h3>
+                    </div>
+                </div>
+                <div class="profile-grid">
+                    @Info("Primary Skill", candidate.PrimarySkill)
+                    @Info("Readiness", $"{candidate.ReadinessScore}/100")
+                    @Info("Verification", candidate.VerificationStatus)
+                    @Info("Last Synced", DateText(candidate.LastSyncedAt))
+                </div>
+            </section>
+        }
+        else
+        {
+            <section class="passport-section executive-passport">
+                <div class="section-heading">
+                    <div>
+                        <p class="eyebrow">Executive Dashboard</p>
+                        <h3>Employability, readiness, trust, and maturity</h3>
+                    </div>
+                    <span class="calculation-pill">Calculated @DateText(passport.CalculatedAt)</span>
+                </div>
+                <div class="passport-metric-grid wide-metrics">
+                    @Metric("Employability", $"{passport.Executive.EmployabilityScore}/1000", passport.Executive.EmployabilityScore / 10)
+                    @Metric("Placement Readiness", $"{passport.Executive.PlacementReadinessPercent}%", passport.Executive.PlacementReadinessPercent)
+                    @Metric("Skill Confidence", $"{passport.Executive.SkillConfidenceIndex}%", passport.Executive.SkillConfidenceIndex)
+                    @Metric("Trust", $"{passport.Executive.TrustScore}%", passport.Executive.TrustScore)
+                    @Metric("Commitment", $"{passport.Executive.CommitmentIndex}%", passport.Executive.CommitmentIndex)
+                    @Metric("Industry Readiness", $"{passport.Executive.IndustryReadiness}%", passport.Executive.IndustryReadiness)
+                    @Metric("Learning Maturity", $"{passport.Executive.LearningMaturity}%", passport.Executive.LearningMaturity)
+                    @Metric("Professional Maturity", $"{passport.Executive.ProfessionalMaturity}%", passport.Executive.ProfessionalMaturity)
+                    @Metric("Leadership", $"{passport.Executive.LeadershipScore}%", passport.Executive.LeadershipScore)
+                    @Metric("Profile Completion", $"{passport.Executive.ProfileCompletionPercent}%", passport.Executive.ProfileCompletionPercent)
+                </div>
+            </section>
+
+            <section class="two-column-section">
+                <article class="passport-section">
+                    <div class="section-heading compact-heading">
+                        <div>
+                            <p class="eyebrow">Recruiter Decision</p>
+                            <h3>@passport.Recruiter.HiringRecommendation</h3>
+                        </div>
+                    </div>
+                    <div class="recommendation-card rich-recommendation">
+                        <strong>@($"{passport.Recruiter.PredictedJobFit}% job fit")</strong>
+                        <span>@($"{passport.Recruiter.PredictedLearningAbility}% predicted learning ability")</span>
+                        <span>Behaviour: @Fallback(passport.Recruiter.BehaviourProfile, "Evidence pending")</span>
+                        <span>Leadership: @Fallback(passport.Recruiter.LeadershipProfile, "Evidence pending")</span>
+                        <span>Reliability: @Fallback(passport.Recruiter.ReliabilityProfile, "Evidence pending")</span>
+                    </div>
+                </article>
+
+                <article class="passport-section">
+                    <div class="section-heading compact-heading">
+                        <div>
+                            <p class="eyebrow">Identity Model</p>
+                            <h3>Self-declared, verified, and dynamic profile</h3>
+                        </div>
+                    </div>
+                    <div class="identity-status-grid">
+                        @IdentityStatus("Personal Identity", Profile?.PersonalIdentityStatus, "Student-entered identity and profile data")
+                        @IdentityStatus("Verified Identity", Profile?.VerifiedIdentityStatus, "Evidence checked by Axionora or partners")
+                        @IdentityStatus("Dynamic Professional Identity", Profile?.DynamicProfessionalStatus, "Learning, coding, interview, and project signals")
+                    </div>
+                </article>
+            </section>
+
+            <section class="passport-section">
+                <div class="section-heading">
+                    <div>
+                        <p class="eyebrow">Charts</p>
+                        <h3>Profile analytics at a glance</h3>
+                    </div>
+                </div>
+                <div class="profile-chart-grid">
+                    @if (passport.Charts.Count == 0)
+                    {
+                        <p class="muted">No chart data is available yet.</p>
+                    }
+                    else
+                    {
+                        @foreach (var chart in passport.Charts)
+                        {
+                            <article class="chart-card analytics-chart">
+                                <div class="chart-title">
+                                    <strong>@chart.Name</strong>
+                                    <span>@chart.ChartType</span>
+                                </div>
+                                <div class="mini-chart">
+                                    @foreach (var point in chart.Points)
+                                    {
+                                        <div class="chart-row">
+                                            <span>@point.Label</span>
+                                            <div class="bar-track">
+                                                <span style="@ChartWidthStyle(chart, point.Value)"></span>
+                                            </div>
+                                            <strong>@FormatNumber(point.Value)</strong>
+                                        </div>
+                                    }
+                                </div>
+                            </article>
+                        }
+                    }
+                </div>
+            </section>
+
+            <section class="two-column-section">
+                <article class="passport-section">
+                    <div class="section-heading compact-heading">
+                        <div>
+                            <p class="eyebrow">AxiPlus Learning</p>
+                            <h3>Academic and training analytics</h3>
+                        </div>
+                    </div>
+                    <div class="data-table">
+                        @Info("Courses", $"{passport.Academic.CoursesCompleted}/{passport.Academic.CoursesEnrolled}")
+                        @Info("Completion", $"{passport.Academic.CompletionRatePercent}%")
+                        @Info("Attendance", $"{passport.Academic.AttendancePercent}%")
+                        @Info("Learning Hours", FormatNumber(passport.Academic.TotalLearningHours))
+                        @Info("Assessment Avg", $"{passport.Academic.AverageAssessmentScore}%")
+                        @Info("CGPA/Percentage", passport.Academic.GpaOrPercentage)
+                    </div>
+                    @SignalTable("Module Performance", passport.Academic.ModulePerformance)
+                </article>
+
+                <article class="passport-section">
+                    <div class="section-heading compact-heading">
+                        <div>
+                            <p class="eyebrow">AxiForge Coding</p>
+                            <h3>Practice, quality, and execution proof</h3>
+                        </div>
+                    </div>
+                    <div class="data-table">
+                        @Info("Problems Solved", passport.Coding.ProblemsSolved.ToString())
+                        @Info("Submissions", passport.Coding.TotalSubmissions.ToString())
+                        @Info("Accuracy", $"{passport.Coding.AccuracyPercent}%")
+                        @Info("Test Pass Rate", $"{passport.Coding.TestCasePassRatePercent}%")
+                        @Info("Runtime Efficiency", $"{passport.Coding.RuntimeEfficiencyPercent}%")
+                        @Info("Code Quality", $"{passport.Coding.CodeQualityScore}%")
+                    </div>
+                    <div class="split-signal-grid">
+                        @SignalTable("Difficulty", passport.Coding.DifficultyDistribution)
+                        @SignalTable("Languages", passport.Coding.LanguageDistribution)
+                    </div>
+                </article>
+            </section>
+
+            <section class="passport-section">
+                <div class="behaviour-panel no-margin">
+                    <div class="behaviour-panel-header">
+                        <div>
+                            <p class="eyebrow">Behaviour and Commitment Algorithm</p>
+                            <h3>@passport.Behaviour.CommitmentLevel</h3>
+                            <p>@Fallback(passport.Behaviour.BehaviourSummary, "Behaviour evidence is pending from learning and coding activity.")</p>
+                        </div>
+                        <strong class="@(passport.Behaviour.RiskScore > 50 ? "risk-badge high" : "risk-badge")">@passport.Behaviour.RiskLevel</strong>
+                    </div>
+                    <div class="behaviour-metric-grid">
+                        @Metric("Commitment", $"{passport.Behaviour.CommitmentScore}%", passport.Behaviour.CommitmentScore)
+                        @Metric("Discipline", $"{passport.Behaviour.DisciplineScore}%", passport.Behaviour.DisciplineScore)
+                        @Metric("Consistency", $"{passport.Behaviour.LearningConsistency}%", passport.Behaviour.LearningConsistency)
+                        @Metric("Professional Behaviour", $"{passport.Behaviour.ProfessionalBehaviour}%", passport.Behaviour.ProfessionalBehaviour)
+                        @Metric("Momentum", $"{passport.Behaviour.EngagementMomentum}%", passport.Behaviour.EngagementMomentum)
+                        @Metric("Timeliness", $"{passport.Behaviour.TimelinessScore}%", passport.Behaviour.TimelinessScore)
+                        @Metric("Effort", $"{passport.Behaviour.EffortScore}%", passport.Behaviour.EffortScore)
+                        @Metric("Risk", $"{passport.Behaviour.RiskScore}%", passport.Behaviour.RiskScore)
+                    </div>
+                    <div class="behaviour-summary-line">
+                        <span>@($"{passport.Behaviour.EvidenceCount} behaviour evidence records")</span>
+                        <strong>@Fallback(passport.Behaviour.NextBestAction, "Next action will appear after more evidence is collected.")</strong>
+                    </div>
+                    <div class="behaviour-signal-grid">
+                        @SignalTable("Commitment Drivers", passport.Behaviour.CommitmentSignals)
+                        @SignalTable("Behaviour Evidence", passport.Behaviour.BehaviourSignals)
+                    </div>
+                </div>
+            </section>
+
+            <section class="two-column-section">
+                <article class="passport-section">
+                    <div class="section-heading compact-heading">
+                        <div>
+                            <p class="eyebrow">Verified Skills</p>
+                            <h3>Technical confidence</h3>
+                        </div>
+                    </div>
+                    <div class="skill-list">
+                        @if (passport.Skills.Count == 0)
+                        {
+                            <p class="muted">No verified skill evidence is available yet.</p>
+                        }
+                        else
+                        {
+                            @foreach (var skill in passport.Skills)
+                            {
+                                <div class="skill-row">
+                                    <div>
+                                        <strong>@skill.SkillName</strong>
+                                        <small>@skill.VerificationSource - @skill.LastVerified</small>
+                                    </div>
+                                    <div class="bar-track">
+                                        <span style="@WidthStyle(skill.ConfidencePercent)"></span>
+                                    </div>
+                                    <strong>@($"{skill.ConfidencePercent}%")</strong>
+                                </div>
+                            }
+                        }
+                    </div>
+                </article>
+
+                <article class="passport-section">
+                    <div class="section-heading compact-heading">
+                        <div>
+                            <p class="eyebrow">Career Fit</p>
+                            <h3>Placement readiness evidence</h3>
+                        </div>
+                    </div>
+                    <div class="data-table">
+                        @Info("Resume", $"{passport.Career.ResumeScore}%")
+                        @Info("Portfolio", $"{passport.Career.PortfolioScore}%")
+                        @Info("LinkedIn", $"{passport.Career.LinkedInScore}%")
+                        @Info("GitHub", $"{passport.Career.GitHubScore}%")
+                        @Info("Interview", $"{passport.Career.InterviewScore}%")
+                        @Info("Placement Probability", $"{passport.Career.PlacementProbability}%")
+                    </div>
+                    <div class="tag-section">
+                        <strong>Suitable Roles</strong>
+                        <div class="tag-row expanded">
+                            @foreach (var role in passport.Career.SuitableRoles.DefaultIfEmpty("No role recommendation yet"))
+                            {
+                                <span>@role</span>
+                            }
+                        </div>
+                    </div>
+                    <div class="tag-section">
+                        <strong>Skill Gaps</strong>
+                        <div class="gap-list">
+                            @foreach (var gap in passport.Career.SkillGaps.DefaultIfEmpty("No skill gaps recorded"))
+                            {
+                                <span>@gap</span>
+                            }
+                        </div>
+                    </div>
+                </article>
+            </section>
+
+            @if (Profile != null)
+            {
+                <section class="passport-section">
+                    <div class="section-heading">
+                        <div>
+                            <p class="eyebrow">Student Details</p>
+                            <h3>Profile information collected from the correct source systems</h3>
+                        </div>
+                    </div>
+                    <div class="profile-detail-sections profile-section-grid">
+                        @foreach (var profileSection in BuildProfileSections(Profile))
+                        {
+                            <section class="profile-detail-section">
+                                <h3>@profileSection.Title</h3>
+                                <div class="profile-detail-grid">
+                                    @foreach (var row in profileSection.Rows)
+                                    {
+                                        @Info(row.Label, row.Value)
+                                    }
+                                </div>
+                            </section>
+                        }
+                    </div>
+                </section>
+
+                <section class="two-column-section">
+                    <article class="passport-section">
+                        <div class="section-heading compact-heading">
+                            <div>
+                                <p class="eyebrow">Documents</p>
+                                <h3>Uploaded evidence</h3>
+                            </div>
+                        </div>
+                        <div class="table-wrap">
+                            <table class="analytics-table">
+                                <thead>
+                                    <tr>
+                                        <th>Document</th>
+                                        <th>Status</th>
+                                        <th>Uploaded</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @if (Profile.Documents.Count == 0)
+                                    {
+                                        <tr><td colspan="3">No documents recorded yet.</td></tr>
+                                    }
+                                    else
+                                    {
+                                        @foreach (var document in Profile.Documents)
+                                        {
+                                            <tr>
+                                                <td>@document.DocumentType<br /><small>@document.FileName</small></td>
+                                                <td>@document.VerificationStatus</td>
+                                                <td>@DateText(document.UploadedAt)</td>
+                                            </tr>
+                                        }
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    </article>
+
+                    <article class="passport-section">
+                        <div class="section-heading compact-heading">
+                            <div>
+                                <p class="eyebrow">Verification Trail</p>
+                                <h3>Who verified what and how</h3>
+                            </div>
+                        </div>
+                        <div class="table-wrap">
+                            <table class="analytics-table">
+                                <thead>
+                                    <tr>
+                                        <th>Information</th>
+                                        <th>Status</th>
+                                        <th>Source</th>
+                                        <th>Verified</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @if (Profile.VerificationItems.Count == 0)
+                                    {
+                                        <tr><td colspan="4">No verification records yet.</td></tr>
+                                    }
+                                    else
+                                    {
+                                        @foreach (var item in Profile.VerificationItems)
+                                        {
+                                            <tr>
+                                                <td>@item.InformationName</td>
+                                                <td>@item.VerificationStatus</td>
+                                                <td>@Fallback(item.VerificationSource, item.VerificationMethod)</td>
+                                                <td>@JoinClean(item.VerifiedBy, DateText(item.VerifiedAt))</td>
+                                            </tr>
+                                        }
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    </article>
+                </section>
+            }
+
+            <section class="two-column-section">
+                <article class="passport-section">
+                    <div class="section-heading compact-heading">
+                        <div>
+                            <p class="eyebrow">Matching Jobs</p>
+                            <h3>Jobs this student can apply for</h3>
+                        </div>
+                    </div>
+                    <div class="job-list compact-job-list">
+                        @if (jobs.Count == 0)
+                        {
+                            <p class="muted">No matching jobs are available yet.</p>
+                        }
+                        else
+                        {
+                            @foreach (var job in jobs.Take(6))
+                            {
+                                <article class="job-card small-job-card">
+                                    <div>
+                                        <span class="eyebrow">@job.OrganizationName</span>
+                                        <h3>@job.Title</h3>
+                                        <p>@job.Description</p>
+                                    </div>
+                                    <div class="job-meta">
+                                        @Tag(job.RoleCategory)
+                                        @Tag(job.Location)
+                                        @Tag(job.WorkMode)
+                                        @Tag($"{job.MatchScore}% match")
+                                    </div>
+                                </article>
+                            }
+                        }
+                    </div>
+                </article>
+
+                <article class="passport-section">
+                    <div class="section-heading compact-heading">
+                        <div>
+                            <p class="eyebrow">Applications</p>
+                            <h3>Student job activity</h3>
+                        </div>
+                    </div>
+                    <div class="timeline-grid">
+                        @if (applications.Count == 0)
+                        {
+                            <p class="muted">No applications recorded yet.</p>
+                        }
+                        else
+                        {
+                            @foreach (var application in applications)
+                            {
+                                <div class="timeline-row">
+                                    <strong>@application.JobTitle</strong>
+                                    <span>@application.OrganizationName - @application.Status - @($"{application.MatchScore}% match")</span>
+                                    <small>@DateText(application.AppliedAt)</small>
+                                </div>
+                            }
+                        }
+                    </div>
+                </article>
+            </section>
+
+            <section class="two-column-section">
+                <article class="passport-section">
+                    <div class="section-heading compact-heading">
+                        <div>
+                            <p class="eyebrow">Score Formula</p>
+                            <h3>Weighted contribution table</h3>
+                        </div>
+                    </div>
+                    <div class="table-wrap">
+                        <table class="analytics-table">
+                            <thead>
+                                <tr>
+                                    <th>Area</th>
+                                    <th>Weight</th>
+                                    <th>Score</th>
+                                    <th>Points</th>
+                                    <th>Source</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var row in passport.ScoreBreakdown)
+                                {
+                                    <tr>
+                                        <td>@row.Area</td>
+                                        <td>@($"{row.Weight}%")</td>
+                                        <td>@($"{row.Score}%")</td>
+                                        <td>@row.WeightedPoints</td>
+                                        <td>@row.Source</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </article>
+
+                <article class="passport-section">
+                    <div class="section-heading compact-heading">
+                        <div>
+                            <p class="eyebrow">Source Coverage</p>
+                            <h3>Where each signal is stored</h3>
+                        </div>
+                    </div>
+                    <div class="source-grid">
+                        @foreach (var source in passport.SourceCoverage)
+                        {
+                            <div class="source-card @(source.Available ? "available" : "missing")">
+                                <strong>@source.Source</strong>
+                                <span>@source.Detail</span>
+                                <small>@source.StoredIn</small>
+                            </div>
+                        }
+                    </div>
+                </article>
+            </section>
+
+            <section class="passport-section">
+                <div class="section-heading">
+                    <div>
+                        <p class="eyebrow">Timeline</p>
+                        <h3>Latest evidence from connected products</h3>
+                    </div>
+                </div>
+                <div class="timeline-grid wide-timeline">
+                    @if (passport.Timeline.Count == 0)
+                    {
+                        <p class="muted">No timeline evidence is available yet.</p>
+                    }
+                    else
+                    {
+                        @foreach (var item in passport.Timeline)
+                        {
+                            <div class="timeline-row">
+                                <strong>@item.Title</strong>
+                                <span>@item.Detail</span>
+                                <small>@item.Source - @DateText(item.At)</small>
+                            </div>
+                        }
+                    }
+                </div>
+            </section>
+        }
+    </section>
+}
+
+@code {
+    [Parameter]
+    public Guid CandidateId { get; set; }
+
+    private CandidateDetailDto? candidate;
+    private AxiPassportAnalyticsDto? passport;
+    private readonly List<JobPostingDto> jobs = new();
+    private readonly List<JobApplicationDto> applications = new();
+    private bool isLoading = true;
+    private string statusMessage = string.Empty;
+
+    private AxiPassportProfileDto? Profile => passport?.Profile;
+
+    private string PageTitle =>
+        candidate == null ? "AxiHire Student Profile" : $"{candidate.DisplayName} - AxiPassport";
+
+    private int EmployabilityScore =>
+        passport?.Executive.EmployabilityScore ?? candidate?.ReadinessScore * 10 ?? 0;
+
+    private string HiringRecommendation =>
+        passport?.Recruiter.HiringRecommendation ?? candidate?.VerificationStatus ?? "Needs Review";
+
+    private string ScoreRingStyle =>
+        $"--score:{Math.Clamp(EmployabilityScore / 10, 0, 100)}";
+
+    private string AvatarText =>
+        string.Join("", (candidate?.DisplayName ?? "AP")
+            .Split(' ', StringSplitOptions.RemoveEmptyEntries)
+            .Take(2)
+            .Select(x => x[0]))
+            .ToUpperInvariant();
+
+    protected override async Task OnParametersSetAsync()
+    {
+        isLoading = true;
+        statusMessage = string.Empty;
+        passport = null;
+        candidate = null;
+        jobs.Clear();
+        applications.Clear();
+
+        try
+        {
+            candidate = await ApiClient.GetCandidateAsync(CandidateId);
+            if (candidate == null)
+            {
+                return;
+            }
+
+            passport = await ApiClient.GetPassportAnalyticsAsync(CandidateId, refresh: true);
+            jobs.AddRange(await ApiClient.GetJobsAsync(candidateId: CandidateId));
+            applications.AddRange(await ApiClient.GetApplicationsAsync(candidateId: CandidateId));
+
+            if (passport == null)
+            {
+                statusMessage = "Analytics could not be loaded. Showing candidate details only.";
+            }
+        }
+        catch (Exception)
+        {
+            statusMessage = "Student profile could not be loaded. Please confirm the AxiHire API is running.";
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private RenderFragment Metric(string label, string value, int score) => builder =>
+    {
+        var sequence = 0;
+        builder.OpenElement(sequence++, "article");
+        builder.AddAttribute(sequence++, "class", "passport-metric");
+        builder.OpenElement(sequence++, "span");
+        builder.AddContent(sequence++, label);
+        builder.CloseElement();
+        builder.OpenElement(sequence++, "strong");
+        builder.AddContent(sequence++, value);
+        builder.CloseElement();
+        builder.OpenElement(sequence++, "div");
+        builder.AddAttribute(sequence++, "class", "bar-track");
+        builder.OpenElement(sequence++, "span");
+        builder.AddAttribute(sequence++, "style", WidthStyle(score));
+        builder.CloseElement();
+        builder.CloseElement();
+        builder.CloseElement();
+    };
+
+    private RenderFragment Info(string label, string? value) => builder =>
+    {
+        var sequence = 0;
+        builder.OpenElement(sequence++, "div");
+        builder.OpenElement(sequence++, "span");
+        builder.AddContent(sequence++, label);
+        builder.CloseElement();
+        builder.OpenElement(sequence++, "strong");
+        builder.AddContent(sequence++, Fallback(value, "Not added"));
+        builder.CloseElement();
+        builder.CloseElement();
+    };
+
+    private RenderFragment Tag(string? value) => builder =>
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return;
+        }
+
+        builder.OpenElement(0, "span");
+        builder.AddContent(1, value);
+        builder.CloseElement();
+    };
+
+    private RenderFragment IdentityStatus(string label, string? status, string detail) => builder =>
+    {
+        var sequence = 0;
+        builder.OpenElement(sequence++, "article");
+        builder.AddAttribute(sequence++, "class", "identity-status-card");
+        builder.OpenElement(sequence++, "span");
+        builder.AddContent(sequence++, label);
+        builder.CloseElement();
+        builder.OpenElement(sequence++, "strong");
+        builder.AddContent(sequence++, Fallback(status, "Pending"));
+        builder.CloseElement();
+        builder.OpenElement(sequence++, "small");
+        builder.AddContent(sequence++, detail);
+        builder.CloseElement();
+        builder.CloseElement();
+    };
+
+    private RenderFragment SignalTable(
+        string title,
+        IReadOnlyList<AxiPassportTableRowDto> rows) => builder =>
+    {
+        var sequence = 0;
+        builder.OpenElement(sequence++, "article");
+        builder.AddAttribute(sequence++, "class", "signal-table");
+        builder.OpenElement(sequence++, "h4");
+        builder.AddContent(sequence++, title);
+        builder.CloseElement();
+
+        if (rows.Count == 0)
+        {
+            builder.OpenElement(sequence++, "p");
+            builder.AddAttribute(sequence++, "class", "muted");
+            builder.AddContent(sequence++, "No evidence rows available yet.");
+            builder.CloseElement();
+        }
+
+        foreach (var row in rows)
+        {
+            builder.OpenElement(sequence++, "div");
+            builder.AddAttribute(sequence++, "class", "signal-row");
+            builder.OpenElement(sequence++, "div");
+            builder.OpenElement(sequence++, "strong");
+            builder.AddContent(sequence++, row.Label);
+            builder.CloseElement();
+            builder.OpenElement(sequence++, "span");
+            builder.AddContent(sequence++, row.Value);
+            builder.CloseElement();
+            builder.CloseElement();
+            builder.OpenElement(sequence++, "span");
+            builder.AddContent(sequence++, row.Status);
+            builder.CloseElement();
+            builder.OpenElement(sequence++, "div");
+            builder.AddAttribute(sequence++, "class", "bar-track mini");
+            builder.OpenElement(sequence++, "span");
+            builder.AddAttribute(sequence++, "style", WidthStyle(row.Score));
+            builder.CloseElement();
+            builder.CloseElement();
+            builder.CloseElement();
+        }
+
+        builder.CloseElement();
+    };
+
+    private IEnumerable<ProfileSectionModel> BuildProfileSections(AxiPassportProfileDto profile)
+    {
+        var sections = new List<ProfileSectionModel>
+        {
+            Section("Personal Identity",
+                Row("Full Name", profile.DisplayName),
+                Row("Date of Birth", DateText(profile.DateOfBirth)),
+                Row("Gender", profile.Gender),
+                Row("Nationality", profile.Nationality),
+                Row("Mobile", profile.MobileNumber),
+                Row("Email", profile.EmailAddress),
+                Row("Current Address", profile.CurrentAddress),
+                Row("Permanent Address", profile.PermanentAddress),
+                Row("Preferred Language", profile.PreferredLanguage),
+                Row("Emergency Contact", JoinClean(profile.EmergencyContactName, profile.EmergencyContactRelationship, profile.EmergencyContactPhone, profile.EmergencyContactEmail))),
+            Section("Identity Verification",
+                Row("Government ID", JoinClean(profile.GovernmentIdType, profile.GovernmentIdReference)),
+                Row("Student ID", profile.StudentIdNumber),
+                Row("College ID", profile.CollegeIdNumber),
+                Row("Verification Status", profile.VerificationStatus),
+                Row("Personal Identity", profile.PersonalIdentityStatus),
+                Row("Verified Identity", profile.VerifiedIdentityStatus)),
+            Section("Education",
+                Row("Highest Qualification", profile.HighestQualification),
+                Row("Current Qualification", profile.CurrentQualification),
+                Row("School", profile.SchoolName),
+                Row("Higher Secondary", profile.HigherSecondarySchool),
+                Row("Diploma", profile.Diploma),
+                Row("College/University", profile.CollegeOrUniversity),
+                Row("Degree", profile.Degree),
+                Row("Branch/Specialization", profile.BranchOrSpecialization),
+                Row("Year of Admission", NumberText(profile.YearOfAdmission)),
+                Row("Expected Graduation", NumberText(profile.ExpectedGraduationYear)),
+                Row("Graduation Year", NumberText(profile.GraduationYear)),
+                Row("CGPA/Percentage", profile.CgpaOrPercentage),
+                Row("Backlogs", profile.Backlogs)),
+            Section("Current Status and Employment",
+                Row("Current Status", profile.CurrentStatus),
+                Row("Current Company", profile.CurrentCompany),
+                Row("Previous Companies", profile.PreviousCompanies),
+                Row("Job Title", profile.JobTitle),
+                Row("Years of Experience", DecimalText(profile.YearsOfExperience)),
+                Row("Employment Type", profile.EmploymentType),
+                Row("Industry", profile.Industry),
+                Row("Current Salary", DecimalText(profile.CurrentSalary)),
+                Row("Expected Salary", DecimalText(profile.ExpectedSalary)),
+                Row("Notice Period", profile.NoticePeriod),
+                Row("Work Location", profile.WorkLocation),
+                Row("Work Mode", profile.WorkMode)),
+            Section("Career Preferences",
+                Row("Desired Job Role", profile.DesiredJobRole),
+                Row("Preferred Technology Stack", profile.PreferredTechnologyStack),
+                Row("Preferred Industry", profile.PreferredIndustry),
+                Row("Preferred Location", profile.PreferredLocation),
+                Row("Work Preference", profile.WorkPreference),
+                Row("Willing to Relocate", YesNo(profile.WillingToRelocate)),
+                Row("Preferred Company Size", profile.PreferredCompanySize),
+                Row("Preferred Joining Date", DateText(profile.PreferredJoiningDate))),
+            Section("Technical Background",
+                Row("Programming Languages", profile.ProgrammingLanguages),
+                Row("Frameworks", profile.Frameworks),
+                Row("Databases", profile.Databases),
+                Row("Cloud Platforms", profile.CloudPlatforms),
+                Row("Tools", profile.Tools),
+                Row("Certifications", profile.Certifications),
+                Row("Previous Projects", profile.PreviousProjects)),
+            Section("Professional Profiles",
+                Row("LinkedIn", profile.LinkedInProfile),
+                Row("GitHub", profile.GitHubProfile),
+                Row("Portfolio", profile.PortfolioWebsite),
+                Row("Personal Website", profile.PortfolioWebsite),
+                Row("Stack Overflow", profile.StackOverflowProfile),
+                Row("Kaggle", profile.KaggleProfile),
+                Row("Behance/Dribbble", profile.BehanceOrDribbbleProfile)),
+            Section("Placement Readiness",
+                Row("Resume Uploaded", YesNo(profile.ResumeUploaded)),
+                Row("Portfolio Available", YesNo(profile.PortfolioAvailable)),
+                Row("Mock Interview Completed", YesNo(profile.MockInterviewCompleted)),
+                Row("Internship Completed", YesNo(profile.InternshipCompleted)),
+                Row("Readiness Score", $"{profile.ReadinessScore}/100"),
+                Row("Last Synced", DateText(profile.LastSyncedAt))),
+            Section("Consent and Preferences",
+                Row("Terms Accepted", YesNo(profile.TermsAccepted)),
+                Row("Privacy Consent", YesNo(profile.PrivacyConsent)),
+                Row("Data Processing Consent", YesNo(profile.DataProcessingConsent)),
+                Row("Education Verification Consent", YesNo(profile.EducationVerificationConsent)),
+                Row("Employment Verification Consent", YesNo(profile.EmploymentVerificationConsent)),
+                Row("Employer Profile Sharing", YesNo(profile.EmployerProfileSharingConsent)),
+                Row("Communication Preferences", profile.CommunicationPreferences),
+                Row("Marketing Preferences", YesNo(profile.MarketingPreferences)),
+                Row("Data Sharing Preferences", profile.DataSharingPreferences))
+        };
+
+        return sections.Where(section => section.Rows.Count > 0);
+    }
+
+    private static ProfileSectionModel Section(string title, params ProfileRow[] rows) =>
+        new(title, rows.Where(row => !string.IsNullOrWhiteSpace(row.Value)).ToList());
+
+    private static ProfileRow Row(string label, string? value) =>
+        new(label, value ?? string.Empty);
+
+    private static string WidthStyle(int score) =>
+        $"width:{Math.Clamp(score, 0, 100)}%";
+
+    private static string ChartWidthStyle(AxiPassportChartSeriesDto chart, decimal value)
+    {
+        var max = chart.Points.Count == 0 ? 100 : Math.Max(100m, chart.Points.Max(point => point.Value));
+        var width = max <= 0 ? 0 : (int)Math.Round(Math.Clamp(value / max, 0, 1) * 100);
+        return WidthStyle(width);
+    }
+
+    private static string Fallback(string? value, string fallback) =>
+        string.IsNullOrWhiteSpace(value) ? fallback : value;
+
+    private static string YesNo(bool value) => value ? "Yes" : "No";
+
+    private static string DateText(DateTime? value) =>
+        value.HasValue ? value.Value.ToLocalTime().ToString("dd MMM yyyy HH:mm") : string.Empty;
+
+    private static string NumberText(int? value) =>
+        value.HasValue ? value.Value.ToString() ?? string.Empty : string.Empty;
+
+    private static string DecimalText(decimal? value) =>
+        value.HasValue ? value.Value.ToString("0.##") : string.Empty;
+
+    private static string FormatNumber(decimal value) =>
+        value % 1 == 0 ? value.ToString("0") : value.ToString("0.##");
+
+    private static string JoinClean(params string?[] values) =>
+        string.Join(" - ", values.Where(value => !string.IsNullOrWhiteSpace(value)));
+
+    private sealed record ProfileRow(string Label, string Value);
+
+    private sealed record ProfileSectionModel(string Title, IReadOnlyList<ProfileRow> Rows);
+}

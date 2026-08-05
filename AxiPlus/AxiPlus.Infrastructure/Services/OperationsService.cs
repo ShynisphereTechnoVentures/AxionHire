@@ -134,7 +134,8 @@ public class OperationsService : IOperationsService
         var student = await _context.Students
             .FirstOrDefaultAsync(x =>
                 x.Id == dto.StudentId &&
-                batchIds.Contains(x.BatchId));
+                x.BatchId.HasValue &&
+                batchIds.Contains(x.BatchId.Value));
 
         if (student == null || string.IsNullOrWhiteSpace(dto.Reason))
        {
@@ -145,7 +146,7 @@ public class OperationsService : IOperationsService
        {        
             MentorUserId = mentorUserId,
             StudentId = student.Id,
-            BatchId = student.BatchId,
+            BatchId = student.BatchId.Value,
             ScheduledAt = DateTime.SpecifyKind(dto.ScheduledAt, DateTimeKind.Utc),
             MeetingLink = dto.MeetingLink.Trim(),
             Reason = dto.Reason.Trim(),
@@ -250,7 +251,9 @@ public class OperationsService : IOperationsService
         return await _context.AttendanceDiscrepancies
             .Include(x => x.Student)
             .Include(x => x.Session)
-            .Where(x => batchIds.Contains(x.Student.BatchId))
+            .Where(x =>
+                x.Student.BatchId.HasValue &&
+                batchIds.Contains(x.Student.BatchId.Value))
             .OrderBy(x => x.Status == AttendanceDiscrepancyStatus.Approved ||
                 x.Status == AttendanceDiscrepancyStatus.Rejected)
             .ThenByDescending(x => x.CreatedAt)
@@ -311,7 +314,8 @@ public class OperationsService : IOperationsService
             .Include(x => x.Student)
             .FirstOrDefaultAsync(x =>
                 x.Id == discrepancyId &&
-                batchIds.Contains(x.Student.BatchId));
+                x.Student.BatchId.HasValue &&
+                batchIds.Contains(x.Student.BatchId.Value));
 
         if (discrepancy == null)
        {

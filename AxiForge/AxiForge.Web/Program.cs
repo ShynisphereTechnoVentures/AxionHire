@@ -2,6 +2,7 @@ using AxiCore.Diagnostics;
 using AxiForge.Web.Components;
 using AxiForge.Web.Services;
 using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.HttpOverrides;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -17,9 +18,7 @@ builder.Logging.AddAxiCoreEnvironmentLogging(
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
 
-var dataProtectionPath = Path.Combine(
-    builder.Environment.ContentRootPath,
-    "DataProtectionKeys");
+var dataProtectionPath = ResolveDataProtectionKeysPath(builder, "AxiForge.Web");
 
 Directory.CreateDirectory(dataProtectionPath);
 
@@ -38,6 +37,13 @@ builder.Services.AddScoped(sp =>
     };
 });
 
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    options.KnownNetworks.Clear();
+    options.KnownProxies.Clear();
+});
+
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
@@ -48,6 +54,7 @@ if (!app.Environment.IsDevelopment())
     app.UseHsts();
 }
 
+app.UseForwardedHeaders();
 app.UseHttpsRedirection();
 
 
@@ -64,3 +71,19 @@ app.Lifetime.ApplicationStarted.Register(() =>
 });
 
 app.Run();
+
+static string ResolveDataProtectionKeysPath(
+    WebApplicationBuilder builder,
+    string applicationName)
+{
+    var configuredPath = builder.Configuration["DataProtection:KeysPath"];
+    if (!string.IsNullOrWhiteSpace(configuredPath))
+    {
+        return configuredPath;
+    }
+
+    var homePath = Environment.GetEnvironmentVariable("HOME");
+    return !string.IsNullOrWhiteSpace(homePath)
+        ? Path.Combine(homePath, ".aspnet", "DataProtection-Keys", applicationName)
+        : Path.Combine(builder.Environment.ContentRootPath, "DataProtectionKeys");
+}

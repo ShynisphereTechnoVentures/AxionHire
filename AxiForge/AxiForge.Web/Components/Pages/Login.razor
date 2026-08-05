@@ -26,7 +26,6 @@
     <div class="auth-card forge-auth-card">
         <div class="auth-tabs" role="tablist" aria-label="AxiForge access modes">
             <button type="button" class="@GetModeClass(AuthMode.Login)" @onclick="() => SetMode(AuthMode.Login)">Login</button>
-            <button type="button" class="@GetModeClass(AuthMode.Register)" @onclick="() => SetMode(AuthMode.Register)">Forge Account</button>
             <button type="button" class="@GetModeClass(AuthMode.Reset)" @onclick="() => SetMode(AuthMode.Reset)">Reset</button>
         </div>
 
@@ -64,13 +63,22 @@
                     <input @bind="loginModel.Password" autocomplete="current-password" placeholder="Enter password" type="password" />
                 </label>
             }
+            @if (mustResetPassword)
+            {
+                <div class="alert">This is your first login. Set a new password to continue.</div>
+                <label>
+                    <span>New password</span>
+                    <input @bind="newPassword" autocomplete="new-password" placeholder="Create a new password" type="password" />
+                </label>
+                <label>
+                    <span>Confirm password</span>
+                    <input @bind="confirmPassword" autocomplete="new-password" placeholder="Confirm new password" type="password" />
+                </label>
+            }
             <button type="submit" disabled="@isBusy">@GetSubmitText()</button>
         </EditForm>
 
         <div class="auth-quick-actions">
-            <button type="button" class="auth-link-button" @onclick="() => SetMode(AuthMode.Register)" disabled="@isBusy">
-                Create Forge account
-            </button>
             <button type="button" class="auth-link-button" @onclick="() => SetMode(AuthMode.Reset)" disabled="@isBusy">
                 Forgot password?
             </button>
@@ -95,6 +103,9 @@
     private AuthMode mode = AuthMode.Login;
     private string errorMessage = string.Empty;
     private string successMessage = string.Empty;
+    private bool mustResetPassword;
+    private string newPassword = string.Empty;
+    private string confirmPassword = string.Empty;
 
     /// <summary>
     /// Runs login, forge-account creation, or reset-password request based on the active mode.
@@ -115,15 +126,29 @@
                 return;
             }
 
+            if (mustResetPassword)
+            {
+                await CompleteFirstLoginResetAsync();
+                return;
+            }
+
             var result = mode == AuthMode.Register
                 ? await RegisterThenLoginIfNeededAsync()
                 : await ApiClient.LoginAsync(loginModel);
 
             if (result == null)
             {
-                errorMessage = mode == AuthMode.Register
+                errorMessage = !string.IsNullOrWhiteSpace(ApiClient.LastError)
+                    ? ApiClient.LastError
+                    : mode == AuthMode.Register
                     ? "Could not create this Forge account. Try Login if the email already exists."
                     : "Login failed. Check your email and password.";
+                return;
+            }
+
+            if (result.MustResetPassword)
+            {
+                mustResetPassword = true;
                 return;
             }
 
@@ -210,6 +235,59 @@
         }
     }
 
+    private async Task CompleteFirstLoginResetAsync()
+    {
+        Console.WriteLine("Entering -> AxiForge.Web -> Components/Pages -> Login.razor -> CompleteFirstLoginResetAsync");
+        try
+        {
+            if (string.IsNullOrWhiteSpace(newPassword) ||
+                newPassword != confirmPassword)
+            {
+                errorMessage = "New password and confirmation must match.";
+                return;
+            }
+
+            var reset = await ApiClient.ResetFirstLoginPasswordAsync(
+                new FirstLoginPasswordResetRequestDto
+                {
+                    Email = loginModel.Email,
+                    TemporaryPassword = loginModel.Password,
+                    NewPassword = newPassword
+                });
+
+            if (!reset)
+            {
+                errorMessage = string.IsNullOrWhiteSpace(ApiClient.LastError)
+                    ? "Password reset failed. Please try again."
+                    : ApiClient.LastError;
+                return;
+            }
+
+            loginModel.Password = newPassword;
+            newPassword = string.Empty;
+            confirmPassword = string.Empty;
+            mustResetPassword = false;
+
+            var result = await ApiClient.LoginAsync(loginModel);
+            if (result == null)
+            {
+                errorMessage = "Password reset complete. Login again with your new password.";
+                return;
+            }
+
+            CompleteAccess(result);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Exception -> AxiForge.Web -> Components/Pages -> Login.razor -> CompleteFirstLoginResetAsync -> {ex.Message}");
+            throw;
+        }
+        finally
+        {
+            Console.WriteLine("Exiting -> AxiForge.Web -> Components/Pages -> Login.razor -> CompleteFirstLoginResetAsync");
+        }
+    }
+
     /// <summary>
     /// Requests a new email-confirmation message for the entered email address.
     /// Returns no value because the page shows safe resend feedback.
@@ -283,6 +361,7 @@
         try
         {
             mode = nextMode;
+            mustResetPassword = false;
             errorMessage = string.Empty;
             successMessage = string.Empty;
         }
@@ -342,7 +421,7 @@
                 {
                     AuthMode.Register => "Create Forge account",
                     AuthMode.Reset => "Request reset link",
-                    _ => "Login to AxiForge"
+                    _ => mustResetPassword ? "Set password and continue" : "Login to AxiForge"
                 };
         }
         catch (Exception ex)
@@ -358,21 +437,21 @@
 
     private string GetTitle() => mode switch
     {
-        AuthMode.Register => "Create your Forge account",
+        AuthMode.Register => "Register from AxiPlus",
         AuthMode.Reset => "Reset your password",
         _ => "Login to AxiForge"
     };
 
     private string GetEyebrow() => mode switch
     {
-        AuthMode.Register => "Forge Access",
+        AuthMode.Register => "AxiPlus Registration",
         AuthMode.Reset => "Password Recovery",
         _ => "Student Access"
     };
 
     private string GetFlowCopy() => mode switch
     {
-        AuthMode.Register => "Create access once, then continue into coding practice from AxiPlus or AxiForge.",
+        AuthMode.Register => "Student registration is handled from AxiPlus through Basic, Training, or Premium plans.",
         AuthMode.Reset => "Enter your email and we will prepare the reset flow for the account.",
         _ => "Use your AxiForge credentials to continue coding practice."
     };

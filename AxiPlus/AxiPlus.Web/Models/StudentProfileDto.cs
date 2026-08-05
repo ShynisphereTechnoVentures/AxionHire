@@ -26,9 +26,9 @@ public class StudentProfileDto
 
 public class StudentBillingModel
 {
-    public string CurrentPlanCode{get;set; } = "foundation";
+    public string CurrentPlanCode{get;set; } = "basic";
 
-    public string CurrentPlanName{get;set; } = "Foundation";
+    public string CurrentPlanName{get;set; } = "Basic";
 
     public decimal MonthlyFee{get;set; }
 

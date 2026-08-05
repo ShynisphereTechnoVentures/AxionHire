@@ -11,4 +11,6 @@ public sealed class AuthResponseDto
     public string Role { get; set; } = string.Empty;
 
     public bool EmailConfirmed { get; set; }
+
+    public bool MustResetPassword { get; set; }
 }

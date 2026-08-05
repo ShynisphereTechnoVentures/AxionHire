@@ -274,7 +274,7 @@ public class AdminPortalService : IAdminPortalService
             .Include(x => x.Batch)
             .Include(x => x.Track)
             .Include(x => x.BillingAccount)
-            .OrderBy(x => x.Batch.Name)
+            .OrderBy(x => x.Batch == null ? "Pending upgrade" : x.Batch.Name)
             .ThenBy(x => x.FullName)
             .ToListAsync();
 
@@ -290,12 +290,12 @@ public class AdminPortalService : IAdminPortalService
            {       
                 Id = student.Id,
                 UserId = student.UserId,
-                BatchId = student.BatchId,
+                BatchId = student.BatchId ?? Guid.Empty,
                 FullName = student.FullName,
                 Email = student.Email,
                 PhoneNumber = student.PhoneNumber,
                 CollegeName = student.CollegeName,
-                BatchName = student.Batch.Name,
+                BatchName = student.Batch?.Name ?? "Pending upgrade",
                 TrackName = student.Track.Name,
                 JoinedDate = student.JoinedDate,
                 ProgressPercentage = Math.Round(progress, 2),

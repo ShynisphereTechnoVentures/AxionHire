@@ -2,7 +2,9 @@ param(
     [string]$AxiForgeApi = "http://localhost:5055",
     [string]$AxiForgeWeb = "http://localhost:5242",
     [string]$AxiPlusApi = "http://localhost:5228",
-    [string]$AxiPlusWeb = "http://localhost:5094"
+    [string]$AxiPlusWeb = "http://localhost:5094",
+    [string]$AxiHireApi = "http://localhost:5067",
+    [string]$AxiHireWeb = "http://localhost:5267"
 )
 
 $ErrorActionPreference = "Stop"
@@ -151,4 +153,23 @@ Invoke-RegressionCheck "AxiPlus API swagger" {
     Assert-HttpSuccess "AxiPlus API swagger" "$AxiPlusApi/swagger/index.html"
 }
 
-Write-Host "REGRESSION COMPLETE -> AxiCore -> AxiPlus/AxiForge shell and API smoke checks passed."
+Invoke-RegressionCheck "AxiHire API health" {
+    Assert-HttpSuccess "AxiHire API health" "$AxiHireApi/api/health"
+}
+
+Invoke-RegressionCheck "AxiHire candidate queue page" {
+    Assert-HttpSuccess "AxiHire candidate queue page" "$AxiHireWeb/"
+}
+
+Invoke-RegressionCheck "AxiHire candidate list and detail API" {
+    $response = Invoke-WebRequest -Uri "$AxiHireApi/api/candidates" -UseBasicParsing
+    $candidates = $response.Content | ConvertFrom-Json
+    if ($null -eq $candidates -or $candidates.Count -lt 1) {
+        throw "AxiHire candidate list returned no candidates."
+    }
+
+    $candidateId = $candidates[0].id
+    Assert-HttpSuccess "AxiHire candidate detail API" "$AxiHireApi/api/candidates/$candidateId"
+}
+
+Write-Host "REGRESSION COMPLETE -> AxiCore -> AxiPlus/AxiForge/AxiHire shell and API smoke checks passed."

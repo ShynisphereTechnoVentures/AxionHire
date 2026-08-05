@@ -20,6 +20,7 @@
     <ProjectReference Include="..\AxiPlus.Application\AxiPlus.Application.csproj" />
     <ProjectReference Include="..\AxiPlus.Infrastructure\AxiPlus.Infrastructure.csproj" />
     <ProjectReference Include="..\..\AxiForge\AxiForge.Infrastructure\AxiForge.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\AxiHire\AxiHire.Infrastructure\AxiHire.Infrastructure.csproj" />
     <ProjectReference Include="..\..\AxiCore.Shared\AxiCore.Diagnostics\AxiCore.Diagnostics.csproj" />
     <ProjectReference Include="..\..\AxiCore.Shared\AxiCore.Identity\AxiCore.Identity.csproj" />
     <ProjectReference Include="..\..\AxiCore.Shared\AxiCore.Persistence\AxiCore.Persistence.csproj" />

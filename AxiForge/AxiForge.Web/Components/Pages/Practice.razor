@@ -80,12 +80,12 @@
                 <div class="leetcode-question-list">
                     @foreach (var problem in FilteredProblems.Select((value, index) => new { value, index }))
                     {
-                        <a class="leetcode-row" href="@($"/practice/{problem.value.Id}")">
-                            <span class="row-status"></span>
+                        <a class="leetcode-row @(IsSolved(problem.value.Id) ? "solved" : string.Empty)" href="@($"/practice/{problem.value.Id}")">
+                            <span class="row-status">@(IsSolved(problem.value.Id) ? "OK" : string.Empty)</span>
                             <strong>@(problem.index + 1). @problem.value.Title</strong>
                             <span>@problem.value.Topic</span>
                             <span class="@GetDifficultyClass(problem.value.Difficulty)">@ShortDifficulty(problem.value.Difficulty)</span>
-                            <span class="row-topic">Open</span>
+                            <span class="row-topic">@(IsSolved(problem.value.Id) ? "Solved" : "Open")</span>
                         </a>
                     }
                 </div>
@@ -125,12 +125,17 @@
 
 @code {
     private List<CodingProblemSummaryDto> problems = new();
+    private List<CodingSubmissionDto> submissions = new();
     private string searchText = string.Empty;
     private string selectedTopic = string.Empty;
     private string selectedDifficulty = string.Empty;
     private bool isLoading = true;
     private bool isAuthorized;
-    private int SolvedCount => 0;
+    private int SolvedCount => SolvedProblemIds.Count;
+    private HashSet<Guid> SolvedProblemIds => submissions
+        .Where(x => x.Status.Equals("Accepted", StringComparison.OrdinalIgnoreCase))
+        .Select(x => x.ProblemId)
+        .ToHashSet();
     private readonly string[] topicCardClasses =
     {
         "feature-card feature-dark",
@@ -183,6 +188,7 @@
 
             isAuthorized = true;
             problems = await ApiClient.GetProblemsAsync();
+            submissions = await ApiClient.GetMySubmissionsAsync();
         }
         catch (Exception ex)
         {
@@ -284,4 +290,6 @@
             Console.WriteLine("Exiting -> AxiForge.Web -> Components/Pages -> Practice.razor -> ShortDifficulty");
         }
     }
+
+    private bool IsSolved(Guid problemId) => SolvedProblemIds.Contains(problemId);
 }

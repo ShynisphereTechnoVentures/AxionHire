@@ -6,7 +6,7 @@ public class Student : BaseEntity
 {
     public Guid UserId{ get; set; }
 
-    public Guid BatchId{ get; set; }
+    public Guid? BatchId{ get; set; }
 
     public string CollegeName{ get; set; } = string.Empty;
     public int TrackId{ get; set; }
@@ -15,7 +15,7 @@ public class Student : BaseEntity
 
     public DateTime JoinedDate{ get; set; }
 
-    public Batch Batch{ get; set; } = null!;
+    public Batch? Batch{ get; set; }
 
     public StudentBillingAccount? BillingAccount{ get; set; }
 

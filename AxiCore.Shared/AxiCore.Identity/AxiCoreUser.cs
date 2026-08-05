@@ -14,6 +14,8 @@ public sealed class AxiCoreUser
 
     public bool EmailConfirmed { get; set; }
 
+    public bool MustResetPassword { get; set; }
+
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
     public DateTime? LastLoginAt { get; set; }

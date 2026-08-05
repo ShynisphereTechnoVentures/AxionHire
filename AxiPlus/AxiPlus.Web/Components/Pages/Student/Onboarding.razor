@@ -1,0 +1,662 @@
+@page "/student/onboarding"
+
+@using AxiPlus.Application.DTOs.Students
+@using AxiPlus.Web.Services
+
+@inject StudentService StudentService
+@inject ISnackbar Snackbar
+
+<div class="page-shell">
+    <div class="page-header">
+        <div>
+            <MudText Typo="Typo.h4">AxiPassport</MudText>
+            <MudText Typo="Typo.body2">Student profile, verification consent, and placement readiness details</MudText>
+        </div>
+        @if (model != null)
+       {
+            <MudButton Variant="Variant.Filled"
+                       Color="Color.Primary"
+                       StartIcon="@Icons.Material.Filled.Save"
+                       Disabled="@isSaving"
+                       OnClick="SaveAsync">
+                Save
+            </MudButton>
+        }
+    </div>
+
+    @if (!loaded)
+   {
+        <div class="loading-state">
+            <MudProgressCircular Indeterminate="true" />
+        </div>
+    }
+    else if (model == null)
+   {
+        <MudAlert Severity="Severity.Warning">
+            Unable to load onboarding profile.
+        </MudAlert>
+    }
+    else
+   {
+        <MudPaper Class="surface-card onboarding-card pa-5">
+            <MudTabs Rounded="false"
+                     Elevation="0"
+                     PanelClass="pt-4">
+                <MudTabPanel Text="Personal" Icon="@Icons.Material.Filled.Badge">
+                    <MudGrid>
+                        <MudItem xs="12" md="6">
+                            <MudTextField T="string"
+                                          Label="Full name"
+                                          Variant="Variant.Outlined"
+                                          Required="true"
+                                          @bind-Value="model.FullName" />
+                        </MudItem>
+
+                        <MudItem xs="12" md="6">
+                            <MudTextField T="string"
+                                          Label="Login email"
+                                          Variant="Variant.Outlined"
+                                          ReadOnly="true"
+                                          @bind-Value="model.Email" />
+                        </MudItem>
+
+                        <MudItem xs="12" md="6">
+                            <MudTextField T="string"
+                                          Label="Mobile number"
+                                          Variant="Variant.Outlined"
+                                          Required="true"
+                                          @bind-Value="model.MobileNumber" />
+                        </MudItem>
+
+                        <MudItem xs="12" md="6">
+                            <MudDatePicker Label="Date of birth"
+                                           Variant="Variant.Outlined"
+                                           @bind-Date="model.DateOfBirth" />
+                        </MudItem>
+
+                        <MudItem xs="12" md="4">
+                            <MudSelect T="string"
+                                       Label="Gender"
+                                       Variant="Variant.Outlined"
+                                       @bind-Value="model.Gender">
+                                <MudSelectItem T="string" Value="@("Female")">Female</MudSelectItem>
+                                <MudSelectItem T="string" Value="@("Male")">Male</MudSelectItem>
+                                <MudSelectItem T="string" Value="@("Non-binary")">Non-binary</MudSelectItem>
+                                <MudSelectItem T="string" Value="@("Prefer not to say")">Prefer not to say</MudSelectItem>
+                            </MudSelect>
+                        </MudItem>
+
+                        <MudItem xs="12" md="4">
+                            <MudTextField T="string"
+                                          Label="Nationality"
+                                          Variant="Variant.Outlined"
+                                          @bind-Value="model.Nationality" />
+                        </MudItem>
+
+                        <MudItem xs="12" md="4">
+                            <MudTextField T="string"
+                                          Label="Preferred language"
+                                          Variant="Variant.Outlined"
+                                          @bind-Value="model.PreferredLanguage" />
+                        </MudItem>
+
+                        <MudItem xs="12" md="6">
+                            <MudTextField T="string"
+                                          Label="Current address"
+                                          Variant="Variant.Outlined"
+                                          Lines="3"
+                                          @bind-Value="model.CurrentAddress" />
+                        </MudItem>
+
+                        <MudItem xs="12" md="6">
+                            <MudTextField T="string"
+                                          Label="Permanent address"
+                                          Variant="Variant.Outlined"
+                                          Lines="3"
+                                          @bind-Value="model.PermanentAddress" />
+                        </MudItem>
+
+                        <MudItem xs="12" md="6">
+                            <MudTextField T="string"
+                                          Label="Government ID type"
+                                          Variant="Variant.Outlined"
+                                          @bind-Value="model.GovernmentIdType" />
+                        </MudItem>
+
+                        <MudItem xs="12" md="6">
+                            <MudTextField T="string"
+                                          Label="Government ID reference"
+                                          Variant="Variant.Outlined"
+                                          @bind-Value="model.GovernmentIdReference" />
+                        </MudItem>
+                    </MudGrid>
+                </MudTabPanel>
+
+                <MudTabPanel Text="Education" Icon="@Icons.Material.Filled.School">
+                    <MudGrid>
+                        <MudItem xs="12" md="4">
+                            <MudTextField T="string"
+                                          Label="Highest qualification"
+                                          Variant="Variant.Outlined"
+                                          @bind-Value="model.HighestQualification" />
+                        </MudItem>
+
+                        <MudItem xs="12" md="4">
+                            <MudTextField T="string"
+                                          Label="Current qualification"
+                                          Variant="Variant.Outlined"
+                                          @bind-Value="model.CurrentQualification" />
+                        </MudItem>
+
+                        <MudItem xs="12" md="4">
+                            <MudSelect T="string"
+                                       Label="Current status"
+                                       Variant="Variant.Outlined"
+                                       @bind-Value="model.CurrentStatus">
+                                <MudSelectItem T="string" Value="@("School Student")">School Student</MudSelectItem>
+                                <MudSelectItem T="string" Value="@("Diploma Student")">Diploma Student</MudSelectItem>
+                                <MudSelectItem T="string" Value="@("Undergraduate")">Undergraduate</MudSelectItem>
+                                <MudSelectItem T="string" Value="@("Postgraduate")">Postgraduate</MudSelectItem>
+                                <MudSelectItem T="string" Value="@("Working Professional")">Working Professional</MudSelectItem>
+                                <MudSelectItem T="string" Value="@("Job Seeker")">Job Seeker</MudSelectItem>
+                            </MudSelect>
+                        </MudItem>
+
+                        <MudItem xs="12" md="6">
+                            <MudTextField T="string"
+                                          Label="School name"
+                                          Variant="Variant.Outlined"
+                                          @bind-Value="model.SchoolName" />
+                        </MudItem>
+
+                        <MudItem xs="12" md="6">
+                            <MudTextField T="string"
+                                          Label="Higher secondary school"
+                                          Variant="Variant.Outlined"
+                                          @bind-Value="model.HigherSecondarySchool" />
+                        </MudItem>
+
+                        <MudItem xs="12" md="6">
+                            <MudTextField T="string"
+                                          Label="Diploma"
+                                          Variant="Variant.Outlined"
+                                          @bind-Value="model.Diploma" />
+                        </MudItem>
+
+                        <MudItem xs="12" md="6">
+                            <MudTextField T="string"
+                                          Label="College or university"
+                                          Variant="Variant.Outlined"
+                                          @bind-Value="model.CollegeOrUniversity" />
+                        </MudItem>
+
+                        <MudItem xs="12" md="6">
+                            <MudTextField T="string"
+                                          Label="Degree"
+                                          Variant="Variant.Outlined"
+                                          @bind-Value="model.Degree" />
+                        </MudItem>
+
+                        <MudItem xs="12" md="6">
+                            <MudTextField T="string"
+                                          Label="Branch or specialization"
+                                          Variant="Variant.Outlined"
+                                          @bind-Value="model.BranchOrSpecialization" />
+                        </MudItem>
+
+                        <MudItem xs="12" md="3">
+                            <MudNumericField T="int?"
+                                             Label="Admission year"
+                                             Variant="Variant.Outlined"
+                                             @bind-Value="model.YearOfAdmission" />
+                        </MudItem>
+
+                        <MudItem xs="12" md="3">
+                            <MudNumericField T="int?"
+                                             Label="Expected graduation"
+                                             Variant="Variant.Outlined"
+                                             @bind-Value="model.ExpectedGraduationYear" />
+                        </MudItem>
+
+                        <MudItem xs="12" md="3">
+                            <MudNumericField T="int?"
+                                             Label="Graduation year"
+                                             Variant="Variant.Outlined"
+                                             @bind-Value="model.GraduationYear" />
+                        </MudItem>
+
+                        <MudItem xs="12" md="3">
+                            <MudTextField T="string"
+                                          Label="CGPA or percentage"
+                                          Variant="Variant.Outlined"
+                                          @bind-Value="model.CgpaOrPercentage" />
+                        </MudItem>
+
+                        <MudItem xs="12" md="4">
+                            <MudTextField T="string"
+                                          Label="Backlogs"
+                                          Variant="Variant.Outlined"
+                                          @bind-Value="model.Backlogs" />
+                        </MudItem>
+
+                        <MudItem xs="12" md="4">
+                            <MudTextField T="string"
+                                          Label="Student ID"
+                                          Variant="Variant.Outlined"
+                                          @bind-Value="model.StudentIdNumber" />
+                        </MudItem>
+
+                        <MudItem xs="12" md="4">
+                            <MudTextField T="string"
+                                          Label="College ID"
+                                          Variant="Variant.Outlined"
+                                          @bind-Value="model.CollegeIdNumber" />
+                        </MudItem>
+                    </MudGrid>
+                </MudTabPanel>
+
+                <MudTabPanel Text="Career" Icon="@Icons.Material.Filled.Work">
+                    <MudGrid>
+                        <MudItem xs="12" md="4">
+                            <MudTextField T="string"
+                                          Label="Desired job role"
+                                          Variant="Variant.Outlined"
+                                          @bind-Value="model.DesiredJobRole" />
+                        </MudItem>
+
+                        <MudItem xs="12" md="4">
+                            <MudTextField T="string"
+                                          Label="Preferred technology stack"
+                                          Variant="Variant.Outlined"
+                                          @bind-Value="model.PreferredTechnologyStack" />
+                        </MudItem>
+
+                        <MudItem xs="12" md="4">
+                            <MudTextField T="string"
+                                          Label="Preferred industry"
+                                          Variant="Variant.Outlined"
+                                          @bind-Value="model.PreferredIndustry" />
+                        </MudItem>
+
+                        <MudItem xs="12" md="4">
+                            <MudTextField T="string"
+                                          Label="Preferred location"
+                                          Variant="Variant.Outlined"
+                                          @bind-Value="model.PreferredLocation" />
+                        </MudItem>
+
+                        <MudItem xs="12" md="4">
+                            <MudSelect T="string"
+                                       Label="Work preference"
+                                       Variant="Variant.Outlined"
+                                       @bind-Value="model.WorkPreference">
+                                <MudSelectItem T="string" Value="@("Remote")">Remote</MudSelectItem>
+                                <MudSelectItem T="string" Value="@("Hybrid")">Hybrid</MudSelectItem>
+                                <MudSelectItem T="string" Value="@("On-site")">On-site</MudSelectItem>
+                            </MudSelect>
+                        </MudItem>
+
+                        <MudItem xs="12" md="4">
+                            <MudCheckBox T="bool"
+                                         Label="Willing to relocate"
+                                         @bind-Value="model.WillingToRelocate" />
+                        </MudItem>
+
+                        <MudItem xs="12" md="4">
+                            <MudTextField T="string"
+                                          Label="Current company"
+                                          Variant="Variant.Outlined"
+                                          @bind-Value="model.CurrentCompany" />
+                        </MudItem>
+
+                        <MudItem xs="12" md="4">
+                            <MudTextField T="string"
+                                          Label="Job title"
+                                          Variant="Variant.Outlined"
+                                          @bind-Value="model.JobTitle" />
+                        </MudItem>
+
+                        <MudItem xs="12" md="4">
+                            <MudNumericField T="decimal?"
+                                             Label="Years of experience"
+                                             Variant="Variant.Outlined"
+                                             @bind-Value="model.YearsOfExperience" />
+                        </MudItem>
+
+                        <MudItem xs="12" md="4">
+                            <MudTextField T="string"
+                                          Label="Employment type"
+                                          Variant="Variant.Outlined"
+                                          @bind-Value="model.EmploymentType" />
+                        </MudItem>
+
+                        <MudItem xs="12" md="4">
+                            <MudNumericField T="decimal?"
+                                             Label="Current salary"
+                                             Variant="Variant.Outlined"
+                                             @bind-Value="model.CurrentSalary" />
+                        </MudItem>
+
+                        <MudItem xs="12" md="4">
+                            <MudNumericField T="decimal?"
+                                             Label="Expected salary"
+                                             Variant="Variant.Outlined"
+                                             @bind-Value="model.ExpectedSalary" />
+                        </MudItem>
+
+                        <MudItem xs="12">
+                            <MudTextField T="string"
+                                          Label="Previous companies"
+                                          Variant="Variant.Outlined"
+                                          Lines="2"
+                                          @bind-Value="model.PreviousCompanies" />
+                        </MudItem>
+
+                        <MudItem xs="12" md="4">
+                            <MudTextField T="string"
+                                          Label="Programming languages"
+                                          Variant="Variant.Outlined"
+                                          @bind-Value="model.ProgrammingLanguages" />
+                        </MudItem>
+
+                        <MudItem xs="12" md="4">
+                            <MudTextField T="string"
+                                          Label="Frameworks"
+                                          Variant="Variant.Outlined"
+                                          @bind-Value="model.Frameworks" />
+                        </MudItem>
+
+                        <MudItem xs="12" md="4">
+                            <MudTextField T="string"
+                                          Label="Databases"
+                                          Variant="Variant.Outlined"
+                                          @bind-Value="model.Databases" />
+                        </MudItem>
+
+                        <MudItem xs="12" md="4">
+                            <MudTextField T="string"
+                                          Label="Cloud platforms"
+                                          Variant="Variant.Outlined"
+                                          @bind-Value="model.CloudPlatforms" />
+                        </MudItem>
+
+                        <MudItem xs="12" md="4">
+                            <MudTextField T="string"
+                                          Label="Tools"
+                                          Variant="Variant.Outlined"
+                                          @bind-Value="model.Tools" />
+                        </MudItem>
+
+                        <MudItem xs="12" md="4">
+                            <MudTextField T="string"
+                                          Label="Certifications"
+                                          Variant="Variant.Outlined"
+                                          @bind-Value="model.Certifications" />
+                        </MudItem>
+
+                        <MudItem xs="12">
+                            <MudTextField T="string"
+                                          Label="Previous projects"
+                                          Variant="Variant.Outlined"
+                                          Lines="3"
+                                          @bind-Value="model.PreviousProjects" />
+                        </MudItem>
+
+                        <MudItem xs="12" md="4">
+                            <MudTextField T="string"
+                                          Label="LinkedIn"
+                                          Variant="Variant.Outlined"
+                                          @bind-Value="model.LinkedInProfile" />
+                        </MudItem>
+
+                        <MudItem xs="12" md="4">
+                            <MudTextField T="string"
+                                          Label="GitHub"
+                                          Variant="Variant.Outlined"
+                                          @bind-Value="model.GitHubProfile" />
+                        </MudItem>
+
+                        <MudItem xs="12" md="4">
+                            <MudTextField T="string"
+                                          Label="Portfolio website"
+                                          Variant="Variant.Outlined"
+                                          @bind-Value="model.PortfolioWebsite" />
+                        </MudItem>
+                    </MudGrid>
+                </MudTabPanel>
+
+                <MudTabPanel Text="Documents" Icon="@Icons.Material.Filled.Description">
+                    <MudGrid>
+                        <MudItem xs="12" md="4">
+                            <MudTextField T="string"
+                                          Label="Resume URL"
+                                          Variant="Variant.Outlined"
+                                          @bind-Value="model.ResumeUrl" />
+                        </MudItem>
+
+                        <MudItem xs="12" md="4">
+                            <MudTextField T="string"
+                                          Label="Academic certificates URL"
+                                          Variant="Variant.Outlined"
+                                          @bind-Value="model.AcademicCertificatesUrl" />
+                        </MudItem>
+
+                        <MudItem xs="12" md="4">
+                            <MudTextField T="string"
+                                          Label="Mark sheets URL"
+                                          Variant="Variant.Outlined"
+                                          @bind-Value="model.MarkSheetsUrl" />
+                        </MudItem>
+
+                        <MudItem xs="12" md="4">
+                            <MudTextField T="string"
+                                          Label="Internship certificates URL"
+                                          Variant="Variant.Outlined"
+                                          @bind-Value="model.InternshipCertificatesUrl" />
+                        </MudItem>
+
+                        <MudItem xs="12" md="4">
+                            <MudTextField T="string"
+                                          Label="Experience letters URL"
+                                          Variant="Variant.Outlined"
+                                          @bind-Value="model.ExperienceLettersUrl" />
+                        </MudItem>
+
+                        <MudItem xs="12" md="4">
+                            <MudTextField T="string"
+                                          Label="Identity proof URL"
+                                          Variant="Variant.Outlined"
+                                          @bind-Value="model.IdentityProofUrl" />
+                        </MudItem>
+
+                        <MudItem xs="12" md="4">
+                            <MudTextField T="string"
+                                          Label="Portfolio document URL"
+                                          Variant="Variant.Outlined"
+                                          @bind-Value="model.PortfolioDocumentUrl" />
+                        </MudItem>
+
+                        <MudItem xs="12" md="4">
+                            <MudCheckBox T="bool"
+                                         Label="Resume uploaded"
+                                         @bind-Value="model.ResumeUploaded" />
+                        </MudItem>
+
+                        <MudItem xs="12" md="4">
+                            <MudCheckBox T="bool"
+                                         Label="Portfolio available"
+                                         @bind-Value="model.PortfolioAvailable" />
+                        </MudItem>
+
+                        <MudItem xs="12" md="4">
+                            <MudCheckBox T="bool"
+                                         Label="Mock interview completed"
+                                         @bind-Value="model.MockInterviewCompleted" />
+                        </MudItem>
+
+                        <MudItem xs="12" md="4">
+                            <MudCheckBox T="bool"
+                                         Label="Internship completed"
+                                         @bind-Value="model.InternshipCompleted" />
+                        </MudItem>
+
+                        <MudItem xs="12" md="4">
+                            <MudDatePicker Label="Preferred joining date"
+                                           Variant="Variant.Outlined"
+                                           @bind-Date="model.PreferredJoiningDate" />
+                        </MudItem>
+                    </MudGrid>
+                </MudTabPanel>
+
+                <MudTabPanel Text="Consent" Icon="@Icons.Material.Filled.VerifiedUser">
+                    <MudGrid>
+                        <MudItem xs="12" md="6">
+                            <MudTextField T="string"
+                                          Label="Emergency contact name"
+                                          Variant="Variant.Outlined"
+                                          @bind-Value="model.EmergencyContactName" />
+                        </MudItem>
+
+                        <MudItem xs="12" md="6">
+                            <MudTextField T="string"
+                                          Label="Relationship"
+                                          Variant="Variant.Outlined"
+                                          @bind-Value="model.EmergencyContactRelationship" />
+                        </MudItem>
+
+                        <MudItem xs="12" md="6">
+                            <MudTextField T="string"
+                                          Label="Emergency contact phone"
+                                          Variant="Variant.Outlined"
+                                          @bind-Value="model.EmergencyContactPhone" />
+                        </MudItem>
+
+                        <MudItem xs="12" md="6">
+                            <MudTextField T="string"
+                                          Label="Emergency contact email"
+                                          Variant="Variant.Outlined"
+                                          @bind-Value="model.EmergencyContactEmail" />
+                        </MudItem>
+
+                        <MudItem xs="12" md="4">
+                            <MudCheckBox T="bool"
+                                         Label="Terms accepted"
+                                         @bind-Value="model.TermsAccepted" />
+                        </MudItem>
+
+                        <MudItem xs="12" md="4">
+                            <MudCheckBox T="bool"
+                                         Label="Privacy consent"
+                                         @bind-Value="model.PrivacyConsent" />
+                        </MudItem>
+
+                        <MudItem xs="12" md="4">
+                            <MudCheckBox T="bool"
+                                         Label="Data processing consent"
+                                         @bind-Value="model.DataProcessingConsent" />
+                        </MudItem>
+
+                        <MudItem xs="12" md="4">
+                            <MudCheckBox T="bool"
+                                         Label="Education verification consent"
+                                         @bind-Value="model.EducationVerificationConsent" />
+                        </MudItem>
+
+                        <MudItem xs="12" md="4">
+                            <MudCheckBox T="bool"
+                                         Label="Employment verification consent"
+                                         @bind-Value="model.EmploymentVerificationConsent" />
+                        </MudItem>
+
+                        <MudItem xs="12" md="4">
+                            <MudCheckBox T="bool"
+                                         Label="Share verified profile with employers"
+                                         @bind-Value="model.EmployerProfileSharingConsent" />
+                        </MudItem>
+
+                        <MudItem xs="12" md="6">
+                            <MudTextField T="string"
+                                          Label="Communication preferences"
+                                          Variant="Variant.Outlined"
+                                          @bind-Value="model.CommunicationPreferences" />
+                        </MudItem>
+
+                        <MudItem xs="12" md="6">
+                            <MudTextField T="string"
+                                          Label="Data sharing preferences"
+                                          Variant="Variant.Outlined"
+                                          @bind-Value="model.DataSharingPreferences" />
+                        </MudItem>
+
+                        <MudItem xs="12">
+                            <MudCheckBox T="bool"
+                                         Label="Marketing preferences"
+                                         @bind-Value="model.MarketingPreferences" />
+                        </MudItem>
+                    </MudGrid>
+                </MudTabPanel>
+            </MudTabs>
+
+            <MudDivider Class="my-4" />
+
+            <MudStack Row="true" Justify="Justify.FlexEnd">
+                <MudButton Variant="Variant.Filled"
+                           Color="Color.Primary"
+                           StartIcon="@Icons.Material.Filled.Save"
+                           Disabled="@isSaving"
+                           OnClick="SaveAsync">
+                    Save AxiPassport
+                </MudButton>
+            </MudStack>
+        </MudPaper>
+    }
+</div>
+
+@code {
+    private StudentOnboardingDto? model;
+    private bool loaded;
+    private bool isSaving;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+   {
+        if (!firstRender)
+       {
+            return;
+        }
+
+        model = await StudentService.GetOnboardingAsync();
+        loaded = true;
+        StateHasChanged();
+    }
+
+    private async Task SaveAsync()
+   {
+        if (model == null)
+       {
+            return;
+        }
+
+        if (!model.TermsAccepted ||
+            !model.PrivacyConsent ||
+            !model.DataProcessingConsent)
+       {
+            Snackbar.Add(
+                "Terms, privacy consent, and data processing consent are required.",
+                Severity.Error);
+            return;
+        }
+
+        isSaving = true;
+        var saved = await StudentService.SaveOnboardingAsync(model);
+        isSaving = false;
+
+        if (saved == null)
+       {
+            Snackbar.Add("AxiPassport profile could not be saved.", Severity.Error);
+            return;
+        }
+
+        model = saved;
+        Snackbar.Add("AxiPassport profile saved.", Severity.Success);
+    }
+}

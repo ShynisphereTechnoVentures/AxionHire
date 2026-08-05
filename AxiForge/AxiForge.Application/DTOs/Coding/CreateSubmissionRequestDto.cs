@@ -7,4 +7,6 @@ public sealed class CreateSubmissionRequestDto
     public string Language { get; set; } = "csharp";
 
     public string SourceCode { get; set; } = string.Empty;
+
+    public bool UseSampleOnly { get; set; }
 }

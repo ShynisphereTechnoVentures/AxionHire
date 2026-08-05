@@ -11,6 +11,7 @@ using AxiForge.Infrastructure;
 using AxiForge.Infrastructure.Data;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
@@ -28,9 +29,7 @@ builder.Logging.AddAxiCoreEnvironmentLogging(
 builder.Services.AddOpenApi();
 builder.Services.AddEndpointsApiExplorer();
 
-var dataProtectionPath = Path.Combine(
-    builder.Environment.ContentRootPath,
-    "DataProtectionKeys");
+var dataProtectionPath = ResolveDataProtectionKeysPath(builder, "AxiForge.API");
 
 Directory.CreateDirectory(dataProtectionPath);
 
@@ -96,6 +95,13 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
 
 builder.Services.AddAuthorization();
 
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    options.KnownNetworks.Clear();
+    options.KnownProxies.Clear();
+});
+
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("AxiForgeWeb", policy =>
@@ -104,11 +110,12 @@ builder.Services.AddCors(options =>
             .AllowAnyHeader()
             .AllowAnyMethod()
             .AllowCredentials()
-            .WithOrigins(
+            .WithOrigins(GetAllowedOrigins(
+                builder.Configuration,
                 "http://localhost:5242",
                 "https://localhost:7110",
                 "http://localhost:5290",
-                "http://localhost:5055");
+                "http://localhost:5055"));
     });
 });
 
@@ -119,6 +126,14 @@ using (var scope = app.Services.CreateScope())
     var coreContext = scope.ServiceProvider.GetRequiredService<AxiCoreDbContext>();
     var context = scope.ServiceProvider.GetRequiredService<AxiForgeDbContext>();
     await coreContext.Database.EnsureCreatedAsync();
+
+    if (coreContext.Database.IsNpgsql())
+    {
+        await coreContext.Database.ExecuteSqlRawAsync("""
+            ALTER TABLE "Users" ADD COLUMN IF NOT EXISTS "MustResetPassword" boolean NOT NULL DEFAULT false;
+            """);
+    }
+
     await context.Database.EnsureCreatedAsync();
 
     if (context.Database.IsNpgsql())
@@ -187,6 +202,7 @@ using (var scope = app.Services.CreateScope())
 
 app.UseSwagger();
 app.UseSwaggerUI();
+app.UseForwardedHeaders();
 
 if (app.Environment.IsDevelopment())
 {
@@ -210,28 +226,11 @@ app.MapPost("/api/auth/register", async (
     IAuthService authService,
     CancellationToken cancellationToken) =>
 {
-    if (string.IsNullOrWhiteSpace(request.FullName) ||
-        string.IsNullOrWhiteSpace(request.Email) ||
-        string.IsNullOrWhiteSpace(request.Password))
+    await Task.CompletedTask;
+    return Results.BadRequest(new
     {
-        return Results.BadRequest(new
-        {
-            message = "Full name, email, and password are required."
-        });
-    }
-
-    try
-    {
-        var result = await authService.RegisterAsync(request, cancellationToken);
-        return Results.Ok(result);
-    }
-    catch (InvalidOperationException ex)
-    {
-        return Results.Conflict(new
-        {
-            message = ex.Message
-        });
-    }
+        message = "Student registration is handled from AxiPlus. Choose Basic, Training, or Premium there to activate AxiForge access."
+    });
 });
 
 app.MapPost("/api/auth/login", async (
@@ -248,8 +247,18 @@ app.MapPost("/api/auth/login", async (
         });
     }
 
-    var result = await authService.LoginAsync(request, cancellationToken);
-    return result == null ? Results.Unauthorized() : Results.Ok(result);
+    try
+    {
+        var result = await authService.LoginAsync(request, cancellationToken);
+        return result == null ? Results.Unauthorized() : Results.Ok(result);
+    }
+    catch (UnauthorizedAccessException ex)
+    {
+        return Results.Json(new
+        {
+            message = ex.Message
+        }, statusCode: StatusCodes.Status401Unauthorized);
+    }
 });
 
 app.MapPost("/api/auth/request-password-reset", async (
@@ -267,6 +276,27 @@ app.MapPost("/api/auth/request-password-reset", async (
 
     var accepted = await authService.RequestPasswordResetAsync(request, cancellationToken);
     return accepted ? Results.Accepted() : Results.BadRequest();
+});
+
+app.MapPost("/api/auth/first-login-reset", async (
+    FirstLoginPasswordResetRequestDto request,
+    IAuthService authService,
+    CancellationToken cancellationToken) =>
+{
+    if (string.IsNullOrWhiteSpace(request.Email) ||
+        string.IsNullOrWhiteSpace(request.TemporaryPassword) ||
+        string.IsNullOrWhiteSpace(request.NewPassword))
+    {
+        return Results.BadRequest(new
+        {
+            message = "Email, temporary password, and new password are required."
+        });
+    }
+
+    var accepted = await authService.ResetFirstLoginPasswordAsync(request, cancellationToken);
+    return accepted
+        ? Results.Ok(new { message = "Password reset complete. Please login with your new password." })
+        : Results.BadRequest(new { message = "Temporary password reset failed." });
 });
 
 app.MapPost("/api/auth/confirm-email", async (
@@ -459,3 +489,43 @@ app.MapGet("/api/assessments/results/me", async (
 .RequireAuthorization(policy => policy.RequireRole("Student"));
 
 app.Run();
+
+static string ResolveDataProtectionKeysPath(
+    WebApplicationBuilder builder,
+    string applicationName)
+{
+    var configuredPath = builder.Configuration["DataProtection:KeysPath"];
+    if (!string.IsNullOrWhiteSpace(configuredPath))
+    {
+        return configuredPath;
+    }
+
+    var homePath = Environment.GetEnvironmentVariable("HOME");
+    return !string.IsNullOrWhiteSpace(homePath)
+        ? Path.Combine(homePath, ".aspnet", "DataProtection-Keys", applicationName)
+        : Path.Combine(builder.Environment.ContentRootPath, "DataProtectionKeys");
+}
+
+static string[] GetAllowedOrigins(
+    IConfiguration configuration,
+    params string[] defaults)
+{
+    var configuredOrigins = configuration
+        .GetSection("Cors:AllowedOrigins")
+        .GetChildren()
+        .Select(x => x.Value)
+        .Where(x => !string.IsNullOrWhiteSpace(x))
+        .Select(x => x!)
+        .ToArray();
+
+    if (configuredOrigins.Length > 0)
+    {
+        return configuredOrigins;
+    }
+
+    var commaSeparatedOrigins = configuration["Cors:AllowedOrigins"];
+    return !string.IsNullOrWhiteSpace(commaSeparatedOrigins)
+        ? commaSeparatedOrigins
+            .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+        : defaults;
+}

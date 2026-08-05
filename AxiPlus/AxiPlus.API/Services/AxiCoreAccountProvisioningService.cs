@@ -37,6 +37,34 @@ public sealed class AxiCoreAccountProvisioningService
         IEnumerable<string> productCodes,
         CancellationToken cancellationToken)
     {
+        var productStatuses = productCodes
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(
+                productCode => productCode,
+                _ => AxiCoreProductAccessStatuses.Active,
+                StringComparer.OrdinalIgnoreCase);
+
+        return await ProvisionStudentAsync(
+            fullName,
+            email,
+            passwordHash,
+            productStatuses,
+            false,
+            cancellationToken);
+    }
+
+    /// <summary>
+    /// Creates or updates a shared AxiCore student user and stores product access with explicit statuses.
+    /// Returns the shared AxiCore user identifier for cross-product account linking.
+    /// </summary>
+    public async Task<Guid> ProvisionStudentAsync(
+        string fullName,
+        string email,
+        string passwordHash,
+        IReadOnlyDictionary<string, string> productAccessStatuses,
+        bool mustResetPassword,
+        CancellationToken cancellationToken)
+    {
         Console.WriteLine("Entering -> AxiPlus.API -> Services -> AxiCoreAccountProvisioningService.cs -> ProvisionStudentAsync");
         try
         {
@@ -53,6 +81,7 @@ public sealed class AxiCoreAccountProvisioningService
                     PasswordHash = passwordHash,
                     IsActive = true,
                     EmailConfirmed = false,
+                    MustResetPassword = mustResetPassword,
                     CreatedAt = DateTime.UtcNow
                 };
 
@@ -61,19 +90,20 @@ public sealed class AxiCoreAccountProvisioningService
             else
             {
                 user.FullName = string.IsNullOrWhiteSpace(user.FullName) ? fullName.Trim() : user.FullName;
-                user.PasswordHash = string.IsNullOrWhiteSpace(user.PasswordHash) ? passwordHash : user.PasswordHash;
+                user.PasswordHash = passwordHash;
                 user.IsActive = true;
+                user.MustResetPassword = mustResetPassword;
             }
 
             await EnsureRoleAsync(user, AxiCoreRoleNames.Student, cancellationToken);
 
-            foreach (var productCode in productCodes.Distinct(StringComparer.OrdinalIgnoreCase))
+            foreach (var productAccess in productAccessStatuses)
             {
-                EnsureProductAccess(user.Id, productCode);
+                EnsureProductAccess(user.Id, productAccess.Key, productAccess.Value);
             }
 
             await _context.SaveChangesAsync(cancellationToken);
-            Console.WriteLine($"AxiCore email confirmation pending for {normalizedEmail} covering {string.Join(",", productCodes)}.");
+            Console.WriteLine($"AxiCore email confirmation pending for {normalizedEmail} covering {string.Join(",", productAccessStatuses.Keys)}.");
             return user.Id;
         }
         catch (Exception ex)
@@ -135,24 +165,28 @@ public sealed class AxiCoreAccountProvisioningService
     /// Grants product access when a matching AxiCore access row does not already exist.
     /// Returns no value because the access row is tracked by the shared context.
     /// </summary>
-    private void EnsureProductAccess(Guid userId, string productCode)
+    private void EnsureProductAccess(Guid userId, string productCode, string status)
     {
         Console.WriteLine("Entering -> AxiPlus.API -> Services -> AxiCoreAccountProvisioningService.cs -> EnsureProductAccess");
         try
         {
-            if (_context.UserProductAccess.Local.Any(x =>
+            var localAccess = _context.UserProductAccess.Local.FirstOrDefault(x =>
                     x.UserId == userId &&
-                    x.ProductCode.Equals(productCode, StringComparison.OrdinalIgnoreCase)))
+                    x.ProductCode.Equals(productCode, StringComparison.OrdinalIgnoreCase));
+
+            if (localAccess != null)
             {
+                localAccess.Status = status;
                 return;
             }
 
-            var exists = _context.UserProductAccess.Any(x =>
+            var existing = _context.UserProductAccess.FirstOrDefault(x =>
                 x.UserId == userId &&
                 x.ProductCode == productCode);
 
-            if (exists)
+            if (existing != null)
             {
+                existing.Status = status;
                 return;
             }
 
@@ -160,7 +194,7 @@ public sealed class AxiCoreAccountProvisioningService
             {
                 UserId = userId,
                 ProductCode = productCode,
-                Status = AxiCoreProductAccessStatuses.Active,
+                Status = status,
                 GrantedAt = DateTime.UtcNow
             });
         }

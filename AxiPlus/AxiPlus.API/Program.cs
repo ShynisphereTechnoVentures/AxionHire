@@ -13,7 +13,10 @@ using Microsoft.OpenApi.Models;
 using AxiPlus.Application.Interfaces;
 using AxiPlus.Infrastructure.Services;
 using AxiForge.Infrastructure.Data;
+using AxiHire.Infrastructure;
+using AxiHire.Infrastructure.Data;
 using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.HttpOverrides;
 using AxiPlus.API.Extensions;
 using AxiPlus.API.Filters;
 using AxiPlus.API.Seed;
@@ -32,9 +35,7 @@ builder.Logging.AddAxiCoreEnvironmentLogging(
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
 
-var dataProtectionPath = Path.Combine(
-    builder.Environment.ContentRootPath,
-    "DataProtectionKeys");
+var dataProtectionPath = ResolveDataProtectionKeysPath(builder, "AxiPlus.API");
 
 Directory.CreateDirectory(dataProtectionPath);
 
@@ -115,6 +116,13 @@ builder.Services.AddSwaggerGen(options =>
 });
 builder.Services.AddAuthorization();
 
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    options.KnownNetworks.Clear();
+    options.KnownProxies.Clear();
+});
+
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseNpgsql(
         builder.Configuration.GetConnectionString("DefaultConnection")));
@@ -126,6 +134,8 @@ builder.Services.AddDbContext<AxiCoreDbContext>(options =>
 builder.Services.AddDbContext<AxiForgeDbContext>(options =>
     options.UseNpgsql(
         builder.Configuration.GetConnectionString("AxiForgeDb")));
+
+builder.Services.AddAxiHireInfrastructure(builder.Configuration);
 
 builder.Services.AddEndpointsApiExplorer();
 
@@ -143,11 +153,13 @@ builder.Services.AddCors(options =>
                 .AllowAnyHeader()
                 .AllowAnyMethod()
                 .AllowCredentials()
-                .WithOrigins(
-                     "http://localhost:5089",
-                     "http://localhost:5090",
-                     "http://localhost:5092",
-                     "https://localhost:7246");
+                .WithOrigins(GetAllowedOrigins(
+                    builder.Configuration,
+                    "http://localhost:5089",
+                    "http://localhost:5090",
+                    "http://localhost:5092",
+                    "http://localhost:5094",
+                    "https://localhost:7246"));
         });
 });
 
@@ -168,6 +180,7 @@ builder.Services.AddTracedScoped<IAdminPortalService, AdminPortalService>();
 builder.Services.AddTracedScoped<IOperationsService, OperationsService>();
 builder.Services.AddTracedScoped<IPracticeLaunchService, PracticeLaunchService>();
 builder.Services.AddScoped<AxiCoreAccountProvisioningService>();
+builder.Services.AddScoped<RegistrationCredentialEmailService>();
 
 var app = builder.Build();
 
@@ -178,15 +191,36 @@ using (var scope = app.Services.CreateScope())
 
     await dbContext.Database.MigrateAsync();
 
+    if (dbContext.Database.IsNpgsql())
+    {
+        await dbContext.Database.ExecuteSqlRawAsync("""
+            ALTER TABLE "Users" ADD COLUMN IF NOT EXISTS "MustResetPassword" boolean NOT NULL DEFAULT false;
+            ALTER TABLE "Students" ALTER COLUMN "BatchId" DROP NOT NULL;
+            """);
+    }
+
     var axiCoreDbContext = scope.ServiceProvider
         .GetRequiredService<AxiCoreDbContext>();
 
     await axiCoreDbContext.Database.EnsureCreatedAsync();
 
+    if (axiCoreDbContext.Database.IsNpgsql())
+    {
+        await axiCoreDbContext.Database.ExecuteSqlRawAsync("""
+            ALTER TABLE "Users" ADD COLUMN IF NOT EXISTS "MustResetPassword" boolean NOT NULL DEFAULT false;
+            """);
+    }
+
     var axiForgeDbContext = scope.ServiceProvider
         .GetRequiredService<AxiForgeDbContext>();
 
     await axiForgeDbContext.Database.EnsureCreatedAsync();
+
+    var axiHireDbContext = scope.ServiceProvider
+        .GetRequiredService<AxiHireDbContext>();
+
+    await axiHireDbContext.Database.EnsureCreatedAsync();
+    await AxiHireSchemaGuard.EnsureAsync(axiHireDbContext);
 
     if (axiForgeDbContext.Database.IsNpgsql())
     {
@@ -251,6 +285,10 @@ using (var scope = app.Services.CreateScope())
             """);
     }
 
+    await AxiPlusCatalogSeeder.SeedAsync(
+        dbContext,
+        CancellationToken.None);
+
     await AxiPlusDemoDataSeeder.SeedAsync(
         dbContext,
         axiCoreDbContext,
@@ -261,6 +299,7 @@ using (var scope = app.Services.CreateScope())
 app.UseSwagger();
 
 app.UseSwaggerUI();
+app.UseForwardedHeaders();
 app.UseCors("AllowBlazor");
 
 app.UseAuthentication();
@@ -277,10 +316,57 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
+app.MapGet("/api/health", () => Results.Ok(new
+{
+    product = "AxiPlus",
+    status = "Healthy",
+    utc = DateTime.UtcNow
+}));
+
 app.MapUserEndpoints();
 app.MapTrackEndpoints();
 app.MapStudentEndpoints();
 app.MapModuleEndpoints();
 
 app.Run();
+
+static string ResolveDataProtectionKeysPath(
+    WebApplicationBuilder builder,
+    string applicationName)
+{
+    var configuredPath = builder.Configuration["DataProtection:KeysPath"];
+    if (!string.IsNullOrWhiteSpace(configuredPath))
+    {
+        return configuredPath;
+    }
+
+    var homePath = Environment.GetEnvironmentVariable("HOME");
+    return !string.IsNullOrWhiteSpace(homePath)
+        ? Path.Combine(homePath, ".aspnet", "DataProtection-Keys", applicationName)
+        : Path.Combine(builder.Environment.ContentRootPath, "DataProtectionKeys");
+}
+
+static string[] GetAllowedOrigins(
+    IConfiguration configuration,
+    params string[] defaults)
+{
+    var configuredOrigins = configuration
+        .GetSection("Cors:AllowedOrigins")
+        .GetChildren()
+        .Select(x => x.Value)
+        .Where(x => !string.IsNullOrWhiteSpace(x))
+        .Select(x => x!)
+        .ToArray();
+
+    if (configuredOrigins.Length > 0)
+    {
+        return configuredOrigins;
+    }
+
+    var commaSeparatedOrigins = configuration["Cors:AllowedOrigins"];
+    return !string.IsNullOrWhiteSpace(commaSeparatedOrigins)
+        ? commaSeparatedOrigins
+            .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+        : defaults;
+}
 

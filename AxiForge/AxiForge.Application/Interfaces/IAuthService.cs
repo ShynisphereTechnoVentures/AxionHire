@@ -12,6 +12,8 @@ public interface IAuthService
 
     Task<bool> RequestPasswordResetAsync(PasswordResetRequestDto request, CancellationToken cancellationToken);
 
+    Task<bool> ResetFirstLoginPasswordAsync(FirstLoginPasswordResetRequestDto request, CancellationToken cancellationToken);
+
     Task<bool> ConfirmEmailAsync(ConfirmEmailRequestDto request, CancellationToken cancellationToken);
 
     Task<bool> ResendEmailConfirmationAsync(ResendEmailConfirmationRequestDto request, CancellationToken cancellationToken);

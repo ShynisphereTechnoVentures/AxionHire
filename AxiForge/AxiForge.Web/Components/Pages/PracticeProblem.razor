@@ -6,129 +6,248 @@
 
 <PageTitle>AxiForge Problem</PageTitle>
 
-@if (problem == null)
+@if (isLoading)
 {
     <section class="forge-panel">
         <p>Loading problem...</p>
+    </section>
+}
+else if (problem == null)
+{
+    <section class="forge-panel">
+        <h1>Problem unavailable</h1>
+        <p>@(string.IsNullOrWhiteSpace(message) ? "This problem is not published or could not be loaded." : message)</p>
+        <div class="actions">
+            <a class="primary" href="/practice">Back to practice</a>
+        </div>
     </section>
 }
 else
 {
     <section class="lc-ide-page">
         <header class="lc-ide-topbar">
-            <a href="/roadmaps" class="lc-plan-chip">F</a>
-            <strong>@GetProblemTopic()</strong>
-            <a href="/practice" class="lc-icon-button">&lt;</a>
-            <a href="/practice" class="lc-icon-button">&gt;</a>
-            <button class="lc-run" @onclick="SubmitAsync" disabled="@isBusy">Run</button>
-            <button class="lc-submit" @onclick="SubmitAsync" disabled="@isBusy">Submit</button>
+            <a href="/practice" class="lc-brand-chip">AxiForge</a>
+            <div class="lc-topbar-title">
+                <strong>@problem.Title</strong>
+                <span>@GetProblemTopic() / @problem.Difficulty</span>
+            </div>
+            <a href="/practice" class="lc-icon-button" title="Back to problem bank">Back</a>
+            <button class="lc-run" @onclick="RunSamplesAsync" disabled="@IsActionDisabled">
+                @(isBusy && actionLabel == "Running" ? "Running..." : "Run Samples")
+            </button>
+            <button class="lc-submit" @onclick="SubmitAllAsync" disabled="@IsActionDisabled">
+                @(isBusy && actionLabel == "Submitting" ? "Submitting..." : "Submit")
+            </button>
         </header>
 
-        <div class="lc-ide-grid">
+        <div class="lc-ide-grid axiforge-ide-grid">
             <aside class="lc-description-pane">
                 <div class="lc-tabs">
-                    <button class="active">Description</button>
-                    <button>Editorial</button>
-                    <button>Solutions</button>
-                    <button>Submissions</button>
+                    <button class="@GetTabClass(DescriptionTab)" @onclick="@(() => activeTab = DescriptionTab)">Description</button>
+                    <button class="@GetTabClass(ExamplesTab)" @onclick="@(() => activeTab = ExamplesTab)">Examples</button>
+                    <button class="@GetTabClass(SubmissionsTab)" @onclick="@(() => activeTab = SubmissionsTab)">Submissions</button>
                 </div>
 
                 <div class="lc-problem-scroll">
-                    <h1>@problem.Title</h1>
-                    <div class="lc-badges">
-                        <span class="@GetDifficultyClass(problem.Difficulty)">@problem.Difficulty</span>
-                        <span>@GetProblemTopic()</span>
-                        @if (!string.IsNullOrWhiteSpace(problem.Tags))
+                    @if (activeTab == DescriptionTab)
+                    {
+                        <h1>@problem.Title</h1>
+                        <div class="lc-badges">
+                            <span class="@GetDifficultyClass(problem.Difficulty)">@problem.Difficulty</span>
+                            <span>@GetProblemTopic()</span>
+                            @foreach (var tag in GetTags())
+                            {
+                                <span>@tag</span>
+                            }
+                        </div>
+
+                        <p class="problem-statement">@problem.Description</p>
+
+                        @if (!string.IsNullOrWhiteSpace(problem.InputFormat))
                         {
-                            <span>@problem.Tags</span>
+                            <h2>Input Format</h2>
+                            <pre>@problem.InputFormat</pre>
                         }
-                    </div>
-                    <p>@problem.Description</p>
 
-                    @if (!string.IsNullOrWhiteSpace(problem.InputFormat))
-                    {
-                        <h2>Input Format</h2>
-                        <pre>@problem.InputFormat</pre>
+                        @if (!string.IsNullOrWhiteSpace(problem.OutputFormat))
+                        {
+                            <h2>Output Format</h2>
+                            <pre>@problem.OutputFormat</pre>
+                        }
+
+                        @if (!string.IsNullOrWhiteSpace(problem.Constraints))
+                        {
+                            <h2>Constraints</h2>
+                            <pre>@problem.Constraints</pre>
+                        }
+
+                        @if (!string.IsNullOrWhiteSpace(problem.Explanation))
+                        {
+                            <h2>Explanation</h2>
+                            <pre>@problem.Explanation</pre>
+                        }
                     }
-
-                    @if (!string.IsNullOrWhiteSpace(problem.OutputFormat))
+                    else if (activeTab == ExamplesTab)
                     {
-                        <h2>Output Format</h2>
-                        <pre>@problem.OutputFormat</pre>
-                    }
+                        <h1>Sample Tests</h1>
 
-                    @if (!string.IsNullOrWhiteSpace(problem.Examples))
-                    {
-                        <h2>Examples</h2>
-                        <pre>@problem.Examples</pre>
-                    }
+                        @if (!string.IsNullOrWhiteSpace(problem.Examples))
+                        {
+                            <pre>@problem.Examples</pre>
+                        }
 
-                    @foreach (var testCase in problem.SampleTestCases.Select((value, index) => new { value, index }))
-                    {
-                        <div class="lc-example">
-                            <strong>Sample Test Case @(testCase.index + 1):</strong>
-                            <pre>Input: @testCase.value.Input
-Output: @testCase.value.ExpectedOutput</pre>
-                        </div>
-                    }
+                        @if (problem.SampleTestCases.Count == 0)
+                        {
+                            <div class="lc-empty-result compact">No visible sample cases were published.</div>
+                        }
+                        else
+                        {
+                            @foreach (var testCase in problem.SampleTestCases.Select((value, index) => new { value, index }))
+                            {
+                                <div class="lc-example">
+                                    <strong>Case @(testCase.index + 1)</strong>
+                                    <pre>Input
+@testCase.value.Input
 
-                    @if (!string.IsNullOrWhiteSpace(problem.Constraints))
-                    {
-                        <h2>Constraints</h2>
-                        <pre>@problem.Constraints</pre>
-                    }
+Expected Output
+@testCase.value.ExpectedOutput</pre>
+                                </div>
+                            }
+                        }
 
-                    @if (!string.IsNullOrWhiteSpace(problem.Explanation))
-                    {
-                        <h2>Explanation</h2>
-                        <pre>@problem.Explanation</pre>
-                    }
-
-                    <h2>Limits</h2>
-                    <ul class="lc-constraints">
-                        <li>Time limit: @problem.TimeLimitMilliseconds ms</li>
-                        <li>Memory limit: @problem.MemoryLimitKb KB</li>
-                        <li>Hidden tests are evaluated only during submit.</li>
-                    </ul>
-                </div>
-            </aside>
-
-            <main class="lc-code-pane">
-                <div class="lc-code-header">
-                    <strong>&lt;/&gt; Code</strong>
-                    <select value="@language" @onchange="OnLanguageChanged">
-                        <option value="local">Local</option>
-                        <option value="javascript">JavaScript</option>
-                        <option value="csharp">C#</option>
-                        <option value="python">Python</option>
-                        <option value="html">HTML/CSS</option>
-                    </select>
-                    <button @onclick="ResetCode">Reset</button>
-                </div>
-
-                <textarea class="lc-code-editor" spellcheck="false" @bind="sourceCode"></textarea>
-
-                <section class="lc-test-panel">
-                    <div class="lc-test-tabs">
-                        <strong>Testcase</strong>
-                        <strong class="active">Test Result</strong>
-                    </div>
-
-                    @if (submission != null)
-                    {
-                        <div class="@GetResultClass(submission.Status)">
-                            <strong>@submission.Status</strong>
-                            <span>@submission.PassedTests / @submission.TotalTests checks passed</span>
-                            <p>@submission.Output</p>
-                        </div>
-                    }
-                    else if (!string.IsNullOrWhiteSpace(message))
-                    {
-                        <div class="alert">@message</div>
+                        <h2>Judge Limits</h2>
+                        <ul class="lc-constraints">
+                            <li>Time limit: @problem.TimeLimitMilliseconds ms</li>
+                            <li>Memory limit: @FormatMemory(problem.MemoryLimitKb)</li>
+                            <li>Run evaluates visible samples; Submit evaluates all tests.</li>
+                        </ul>
                     }
                     else
                     {
-                        <div class="lc-empty-result">You must run your code first</div>
+                        <h1>Recent Submissions</h1>
+                        @if (ProblemSubmissions.Count == 0)
+                        {
+                            <div class="lc-empty-result compact">No submissions for this problem yet.</div>
+                        }
+                        else
+                        {
+                            <div class="ide-history-list">
+                                @foreach (var item in ProblemSubmissions)
+                                {
+                                    <div class="ide-history-row">
+                                        <span class="@GetResultDotClass(item.Status)"></span>
+                                        <div>
+                                            <strong>@item.Status</strong>
+                                            <small>@item.Language / @item.SubmittedAt.ToLocalTime().ToString("dd MMM, hh:mm tt")</small>
+                                        </div>
+                                        <span>@item.PassedTests/@item.TotalTests</span>
+                                    </div>
+                                }
+                            </div>
+                        }
+                    }
+                </div>
+            </aside>
+
+            <main class="lc-code-pane axiforge-code-pane">
+                <div class="lc-code-header axiforge-code-header">
+                    <strong>&lt;/&gt; Code</strong>
+                    <span class="ide-save-state">@GetEditorState()</span>
+                    <select value="@language" @onchange="OnLanguageChanged" disabled="@isBusy">
+                        @foreach (var item in AvailableLanguages)
+                        {
+                            <option value="@item.Value">@item.Label</option>
+                        }
+                    </select>
+                    <button @onclick="ResetCode" disabled="@isBusy">Reset</button>
+                </div>
+
+                <div class="code-editor-shell">
+                    <div class="code-line-gutter">
+                        @foreach (var line in LineNumbers)
+                        {
+                            <span>@line</span>
+                        }
+                    </div>
+                    <textarea class="lc-code-editor pro-code-editor"
+                              spellcheck="false"
+                              autocomplete="off"
+                              @bind="sourceCode"
+                              @bind:event="oninput"></textarea>
+                </div>
+
+                <section class="lc-test-panel ide-result-panel">
+                    <div class="lc-test-tabs">
+                        <button class="@GetResultTabClass(CasesTab)" @onclick="@(() => resultTab = CasesTab)">Testcase</button>
+                        <button class="@GetResultTabClass(ResultTab)" @onclick="@(() => resultTab = ResultTab)">Result</button>
+                        <button class="@GetResultTabClass(ConsoleTab)" @onclick="@(() => resultTab = ConsoleTab)">Console</button>
+                    </div>
+
+                    @if (resultTab == CasesTab)
+                    {
+                        @if (problem.SampleTestCases.Count == 0)
+                        {
+                            <div class="lc-empty-result compact">No sample test cases available.</div>
+                        }
+                        else
+                        {
+                            <div class="sample-case-tabs">
+                                @foreach (var testCase in problem.SampleTestCases.Select((value, index) => new { value, index }))
+                                {
+                                    <button class="@(selectedSampleIndex == testCase.index ? "active" : string.Empty)"
+                                            @onclick="@(() => selectedSampleIndex = testCase.index)">
+                                        Case @(testCase.index + 1)
+                                    </button>
+                                }
+                            </div>
+                            <div class="sample-case-box">
+                                <label>Input</label>
+                                <pre>@ActiveSampleInput</pre>
+                                <label>Expected Output</label>
+                                <pre>@ActiveSampleOutput</pre>
+                            </div>
+                        }
+                    }
+                    else if (resultTab == ResultTab)
+                    {
+                        @if (submission != null)
+                        {
+                            <div class="@GetResultClass(submission.Status)">
+                                <div class="result-summary-row">
+                                    <div>
+                                        <strong>@submission.Status</strong>
+                                        <span>@submission.PassedTests / @submission.TotalTests checks passed</span>
+                                    </div>
+                                    <div class="result-metrics">
+                                        <span>@FormatRuntime(submission.RuntimeMilliseconds)</span>
+                                        <span>@FormatMemory(submission.MemoryKb)</span>
+                                    </div>
+                                </div>
+                                @if (!string.IsNullOrWhiteSpace(submission.Output))
+                                {
+                                    <pre>@submission.Output</pre>
+                                }
+                                @if (!string.IsNullOrWhiteSpace(submission.Error))
+                                {
+                                    <pre class="error-output">@submission.Error</pre>
+                                }
+                            </div>
+                        }
+                        else if (!string.IsNullOrWhiteSpace(message))
+                        {
+                            <div class="alert">@message</div>
+                        }
+                        else
+                        {
+                            <div class="lc-empty-result">Run samples or submit to see the judge result.</div>
+                        }
+                    }
+                    else
+                    {
+                        <div class="console-panel">
+                            <strong>@(submission?.Status ?? "Ready")</strong>
+                            <pre>@GetConsoleOutput()</pre>
+                        </div>
                     }
                 </section>
             </main>
@@ -144,9 +263,52 @@ Output: @testCase.value.ExpectedOutput</pre>
     private CodingSubmissionDto? submission;
     private List<CodingSubmissionDto> submissions = new();
     private string sourceCode = string.Empty;
-    private string language = "local";
+    private string language = "csharp";
     private string message = string.Empty;
+    private const string DescriptionTab = "description";
+    private const string ExamplesTab = "examples";
+    private const string SubmissionsTab = "submissions";
+    private const string CasesTab = "cases";
+    private const string ResultTab = "result";
+    private const string ConsoleTab = "console";
+    private string activeTab = DescriptionTab;
+    private string resultTab = CasesTab;
+    private string actionLabel = string.Empty;
+    private int selectedSampleIndex;
     private bool isBusy;
+    private bool isLoading = true;
+
+    private bool IsActionDisabled => isBusy || string.IsNullOrWhiteSpace(sourceCode);
+
+    private IReadOnlyList<(string Value, string Label)> AvailableLanguages =>
+        problem?.StarterCodeByLanguage?.Keys
+            .Where(x => !string.IsNullOrWhiteSpace(x))
+            .Select(x => (x, GetLanguageLabel(x)))
+            .OrderBy(x => x.Item2)
+            .ToList()
+        ?? DefaultLanguages;
+
+    private static readonly IReadOnlyList<(string Value, string Label)> DefaultLanguages =
+    [
+        ("csharp", "C#"),
+        ("javascript", "JavaScript"),
+        ("python", "Python"),
+        ("local", "Local")
+    ];
+
+    private IEnumerable<int> LineNumbers =>
+        Enumerable.Range(1, Math.Max(18, sourceCode.Split('\n').Length));
+
+    private List<CodingSubmissionDto> ProblemSubmissions => submissions
+        .Where(x => x.ProblemId == ProblemId)
+        .OrderByDescending(x => x.SubmittedAt)
+        .ToList();
+
+    private string ActiveSampleInput => problem?.SampleTestCases.ElementAtOrDefault(selectedSampleIndex)?.Input
+        ?? string.Empty;
+
+    private string ActiveSampleOutput => problem?.SampleTestCases.ElementAtOrDefault(selectedSampleIndex)?.ExpectedOutput
+        ?? string.Empty;
 
     protected override async Task OnInitializedAsync()
     {
@@ -160,6 +322,13 @@ Output: @testCase.value.ExpectedOutput</pre>
             }
 
             problem = await ApiClient.GetProblemAsync(ProblemId);
+            if (problem == null)
+            {
+                message = "Unable to load problem.";
+                return;
+            }
+
+            language = ResolveInitialLanguage();
             sourceCode = GetStarterCodeForLanguage(language);
             await LoadSubmissionsAsync();
         }
@@ -170,6 +339,7 @@ Output: @testCase.value.ExpectedOutput</pre>
         }
         finally
         {
+            isLoading = false;
             Console.WriteLine("Exiting -> AxiForge.Web -> Components/Pages -> PracticeProblem.razor -> OnInitializedAsync");
         }
     }
@@ -178,18 +348,30 @@ Output: @testCase.value.ExpectedOutput</pre>
     /// Submits the current source code for local Judge0-compatible evaluation.
     /// Returns no value because it updates the result panel on the practice page.
     /// </summary>
-    private async Task SubmitAsync()
+    private Task RunSamplesAsync() => ExecuteAsync(true);
+
+    private Task SubmitAllAsync() => ExecuteAsync(false);
+
+    private async Task ExecuteAsync(bool useSampleOnly)
     {
-        Console.WriteLine("Entering -> AxiForge.Web -> Components/Pages -> PracticeProblem.razor -> SubmitAsync");
+        Console.WriteLine("Entering -> AxiForge.Web -> Components/Pages -> PracticeProblem.razor -> ExecuteAsync");
         try
         {
             isBusy = true;
+            actionLabel = useSampleOnly ? "Running" : "Submitting";
             message = string.Empty;
             submission = null;
+            resultTab = ResultTab;
 
             if (!AuthState.IsAuthenticated)
             {
-                message = "Please login before submitting code.";
+                message = "Please login before running code.";
+                return;
+            }
+
+            if (string.IsNullOrWhiteSpace(sourceCode))
+            {
+                message = "Add code before running the judge.";
                 return;
             }
 
@@ -198,12 +380,15 @@ Output: @testCase.value.ExpectedOutput</pre>
                 {
                     ProblemId = ProblemId,
                     Language = language,
-                    SourceCode = sourceCode
+                    SourceCode = sourceCode,
+                    UseSampleOnly = useSampleOnly
                 });
 
             if (submission == null)
             {
-                message = "Submission failed.";
+                message = string.IsNullOrWhiteSpace(ApiClient.LastError)
+                    ? "The judge did not return a result."
+                    : ApiClient.LastError;
             }
             else
             {
@@ -212,13 +397,14 @@ Output: @testCase.value.ExpectedOutput</pre>
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Exception -> AxiForge.Web -> Components/Pages -> PracticeProblem.razor -> SubmitAsync -> {ex.Message}");
-            message = "Submission failed.";
+            Console.WriteLine($"Exception -> AxiForge.Web -> Components/Pages -> PracticeProblem.razor -> ExecuteAsync -> {ex.Message}");
+            message = "The judge failed while evaluating this solution.";
         }
         finally
         {
             isBusy = false;
-            Console.WriteLine("Exiting -> AxiForge.Web -> Components/Pages -> PracticeProblem.razor -> SubmitAsync");
+            actionLabel = string.Empty;
+            Console.WriteLine("Exiting -> AxiForge.Web -> Components/Pages -> PracticeProblem.razor -> ExecuteAsync");
         }
     }
 
@@ -259,6 +445,7 @@ Output: @testCase.value.ExpectedOutput</pre>
             sourceCode = GetStarterCodeForLanguage(language);
             submission = null;
             message = string.Empty;
+            resultTab = CasesTab;
         }
         catch (Exception ex)
         {
@@ -355,7 +542,7 @@ Output: @testCase.value.ExpectedOutput</pre>
         Console.WriteLine("Entering -> AxiForge.Web -> Components/Pages -> PracticeProblem.razor -> GetDifficultyClass");
         try
         {
-            return $"lc-pill lc-difficulty-{difficulty.ToLowerInvariant()}";
+            return $"lc-pill lc-difficulty-{NormalizeCssToken(difficulty)}";
         }
         catch (Exception ex)
         {
@@ -391,4 +578,94 @@ Output: @testCase.value.ExpectedOutput</pre>
             Console.WriteLine("Exiting -> AxiForge.Web -> Components/Pages -> PracticeProblem.razor -> GetResultClass");
         }
     }
+
+    private string ResolveInitialLanguage()
+    {
+        if (problem?.StarterCodeByLanguage.ContainsKey("csharp") == true)
+        {
+            return "csharp";
+        }
+
+        if (problem?.StarterCodeByLanguage.Count > 0)
+        {
+            return problem.StarterCodeByLanguage.Keys.First();
+        }
+
+        return "csharp";
+    }
+
+    private IEnumerable<string> GetTags()
+    {
+        var tags = string.Join(",", problem?.Tags, problem?.ClassTags, problem?.CompanyTags)
+            .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .Take(6);
+
+        return tags;
+    }
+
+    private string GetTabClass(string tab) => activeTab == tab ? "active" : string.Empty;
+
+    private string GetResultTabClass(string tab) => resultTab == tab ? "active" : string.Empty;
+
+    private string GetEditorState()
+    {
+        if (isBusy)
+        {
+            return $"{actionLabel} judge...";
+        }
+
+        var lineCount = sourceCode.Split('\n').Length;
+        return $"{lineCount} lines / {GetLanguageLabel(language)}";
+    }
+
+    private string GetConsoleOutput()
+    {
+        if (submission == null)
+        {
+            return "Judge console is ready. Run sample tests or submit when your solution is complete.";
+        }
+
+        if (!string.IsNullOrWhiteSpace(submission.Error))
+        {
+            return submission.Error;
+        }
+
+        return string.IsNullOrWhiteSpace(submission.Output)
+            ? $"{submission.PassedTests}/{submission.TotalTests} checks passed."
+            : submission.Output;
+    }
+
+    private static string GetResultDotClass(string status)
+    {
+        return status.Equals("Accepted", StringComparison.OrdinalIgnoreCase)
+            ? "result-dot accepted"
+            : "result-dot failed";
+    }
+
+    private static string FormatRuntime(double runtimeMilliseconds) =>
+        runtimeMilliseconds <= 0 ? "Runtime --" : $"{runtimeMilliseconds:0.##} ms";
+
+    private static string FormatMemory(int memoryKb) =>
+        memoryKb <= 0 ? "Memory --" : memoryKb >= 1024 ? $"{memoryKb / 1024m:0.#} MB" : $"{memoryKb} KB";
+
+    private static string GetLanguageLabel(string value)
+    {
+        return value.Trim().ToLowerInvariant() switch
+        {
+            "csharp" => "C#",
+            "javascript" => "JavaScript",
+            "python" => "Python",
+            "local" => "Local",
+            "java" => "Java",
+            "cpp" => "C++",
+            "html" => "HTML/CSS",
+            _ => value
+        };
+    }
+
+    private static string NormalizeCssToken(string value) =>
+        string.IsNullOrWhiteSpace(value)
+            ? "unknown"
+            : value.Trim().ToLowerInvariant().Replace(" ", "-");
 }

@@ -1,6 +1,7 @@
 using System.Net.Http.Headers;
 using AxiPlus.Web.Models;
 using AxiPlus.Application.DTOs.Dashboard;
+using StudentOnboardingDto = AxiPlus.Application.DTOs.Students.StudentOnboardingDto;
 
 namespace AxiPlus.Web.Services;
 
@@ -85,6 +86,53 @@ public class StudentService
 
         return await response.Content
             .ReadFromJsonAsync<StudentBillingModel>();
+    }
+
+    public async Task<StudentOnboardingDto?> GetOnboardingAsync()
+    {
+        var request = await CreateAuthorizedRequestAsync(
+            HttpMethod.Get,
+            "api/students/me/onboarding");
+
+        if (request == null)
+        {
+            return null;
+        }
+
+        var response = await _httpClient.SendAsync(request);
+
+        if (!response.IsSuccessStatusCode)
+        {
+            return null;
+        }
+
+        return await response.Content
+            .ReadFromJsonAsync<StudentOnboardingDto>();
+    }
+
+    public async Task<StudentOnboardingDto?> SaveOnboardingAsync(
+        StudentOnboardingDto model)
+    {
+        var request = await CreateAuthorizedRequestAsync(
+            HttpMethod.Put,
+            "api/students/me/onboarding");
+
+        if (request == null)
+        {
+            return null;
+        }
+
+        request.Content = JsonContent.Create(model);
+
+        var response = await _httpClient.SendAsync(request);
+
+        if (!response.IsSuccessStatusCode)
+        {
+            return null;
+        }
+
+        return await response.Content
+            .ReadFromJsonAsync<StudentOnboardingDto>();
     }
 
     public async Task<StudentPaymentModel?> StartUpiPaymentAsync(

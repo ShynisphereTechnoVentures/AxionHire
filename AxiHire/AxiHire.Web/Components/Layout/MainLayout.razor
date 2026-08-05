@@ -1,16 +1,22 @@
 @inherits LayoutComponentBase
 
-<div class="page">
-    <div class="sidebar">
-        <NavMenu />
-    </div>
-
-    <main>
-        <div class="top-row px-4">
-            <span>AxiHire recruiter verification workspace</span>
+<div class="hire-shell">
+    <header class="hire-topbar">
+        <a class="brand-lockup" href="">
+            <span>AH</span>
+            <strong>AxiHire</strong>
+        </a>
+        <nav class="top-nav">
+            <a class="active" href="">Hiring Portal</a>
+            <a href="verify/AXH-DEMO">Verifier</a>
+        </nav>
+        <div class="top-status">
+            <span>Student and employer workspace</span>
         </div>
+    </header>
 
-        <article class="content px-4">
+    <main class="hire-main">
+        <article class="content">
             @Body
         </article>
     </main>

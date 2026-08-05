@@ -32,7 +32,9 @@ public class MentorPortalService : IMentorPortalService
         var now = DateTime.UtcNow;
 
         var studentCount = await _context.Students
-            .CountAsync(x => batchIds.Contains(x.BatchId));
+            .CountAsync(x =>
+                x.BatchId.HasValue &&
+                batchIds.Contains(x.BatchId.Value));
 
         var upcomingClasses = await _context.LessonLiveClasses
             .Where(x =>
@@ -48,7 +50,8 @@ public class MentorPortalService : IMentorPortalService
 
         var openTickets = await _context.SupportTickets
             .CountAsync(x =>
-                batchIds.Contains(x.Student.BatchId) &&
+                x.Student.BatchId.HasValue &&
+                batchIds.Contains(x.Student.BatchId.Value) &&
                 x.Status != SupportTicketStatus.Resolved);
 
         var sessions = await _context.Sessions
@@ -117,8 +120,10 @@ public class MentorPortalService : IMentorPortalService
         var students = await _context.Students
             .Include(x => x.Batch)
             .Include(x => x.Track)
-            .Where(x => batchIds.Contains(x.BatchId))
-            .OrderBy(x => x.Batch.Name)
+            .Where(x =>
+                x.BatchId.HasValue &&
+                batchIds.Contains(x.BatchId.Value))
+            .OrderBy(x => x.Batch!.Name)
             .ThenBy(x => x.FullName)
             .ToListAsync();
 
@@ -153,10 +158,10 @@ public class MentorPortalService : IMentorPortalService
            {
                 StudentId = student.Id,
                 UserId = student.UserId,
-                BatchId = student.BatchId,
+                BatchId = student.BatchId.Value,
                 FullName = student.FullName,
                 Email = student.Email,
-                BatchName = student.Batch.Name,
+                BatchName = student.Batch!.Name,
                 TrackName = student.Track.Name,
                 AttendancePercentage = attendance,
                 ProgressPercentage = Math.Round(progress, 2),
@@ -662,8 +667,10 @@ public class MentorPortalService : IMentorPortalService
         var students = await _context.Students
             .Include(x => x.Batch)
             .Include(x => x.Track)
-            .Where(x => batchIds.Contains(x.BatchId))
-            .OrderBy(x => x.Batch.Name)
+            .Where(x =>
+                x.BatchId.HasValue &&
+                batchIds.Contains(x.BatchId.Value))
+            .OrderBy(x => x.Batch!.Name)
             .ThenBy(x => x.FullName)
             .ToListAsync();
 
@@ -709,10 +716,10 @@ public class MentorPortalService : IMentorPortalService
             result.Add(new MentorStudentReportDto
            {
                 StudentId = student.Id,
-                BatchId = student.BatchId,
+                BatchId = student.BatchId.Value,
                 StudentName = student.FullName,
                 Email = student.Email,
-                BatchName = student.Batch.Name,
+                BatchName = student.Batch!.Name,
                 TrackName = student.Track.Name,
                 AttendancePercentage = await GetAttendancePercentageAsync(
                     new List<Guid>{ student.Id }),
@@ -751,7 +758,9 @@ public class MentorPortalService : IMentorPortalService
         return await _context.SupportTickets
             .Include(x => x.Student)
                 .ThenInclude(x => x.Batch)
-            .Where(x => batchIds.Contains(x.Student.BatchId))
+            .Where(x =>
+                x.Student.BatchId.HasValue &&
+                batchIds.Contains(x.Student.BatchId.Value))
             .OrderBy(x => x.Status == SupportTicketStatus.Resolved)
             .ThenByDescending(x => x.CreatedAt)
             .Select(x => new MentorSupportTicketDto
@@ -760,8 +769,8 @@ public class MentorPortalService : IMentorPortalService
                 StudentName = x.Student.FullName,
                 StudentEmail = x.Student.Email,
                 StudentPhoneNumber = x.Student.PhoneNumber,
-                BatchId = x.Student.BatchId,
-                BatchName = x.Student.Batch.Name,
+                BatchId = x.Student.BatchId.Value,
+                BatchName = x.Student.Batch!.Name,
                 Subject = x.Subject,
                 Message = x.Message,
                 Status = x.Status,
@@ -783,7 +792,8 @@ public class MentorPortalService : IMentorPortalService
             .Include(x => x.Student)
             .FirstOrDefaultAsync(x =>
                 x.Id == ticketId &&
-                batchIds.Contains(x.Student.BatchId));
+                x.Student.BatchId.HasValue &&
+                batchIds.Contains(x.Student.BatchId.Value));
 
         if (ticket == null)
        {

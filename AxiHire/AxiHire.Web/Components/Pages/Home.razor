@@ -1,81 +1,1311 @@
 @page "/"
+@rendermode InteractiveServer
 @using AxiHire.Application.DTOs
 @using AxiHire.Web.Services
+@using Microsoft.AspNetCore.Components.Rendering
 @inject AxiHireApiClient ApiClient
 
-<PageTitle>AxiHire</PageTitle>
-
-<section class="workspace-header">
-    <div>
-        <p class="eyebrow">Recruiter Verification</p>
-        <h1>Candidate Queue</h1>
-    </div>
-    <button class="icon-button" @onclick="LoadAsync" title="Refresh candidate queue" aria-label="Refresh candidate queue">R</button>
-</section>
-
-<section class="metric-grid">
-    <div class="metric-tile">
-        <span>Candidates</span>
-        <strong>@candidates.Count</strong>
-    </div>
-    <div class="metric-tile">
-        <span>Verified</span>
-        <strong>@VerifiedCount</strong>
-    </div>
-    <div class="metric-tile">
-        <span>Average Score</span>
-        <strong>@AverageScore</strong>
-    </div>
-</section>
+<PageTitle>AxiHire - Hiring Portal</PageTitle>
 
 @if (isLoading)
 {
-    <div class="empty-state">Loading candidate queue...</div>
+    <div class="empty-state">Loading AxiHire...</div>
 }
-else if (candidates.Count == 0)
+else if (currentLogin == null)
 {
-    <div class="empty-state">AxiHire API is unavailable or no candidate snapshots are ready.</div>
+    <section class="portal-hero">
+        <div>
+            <p class="eyebrow">AxiHire</p>
+            <h1>Opening Recruiter Workspace</h1>
+            <p>
+                Recruiters search verified student profiles, review full AxiPassport details, shortlist, and invite candidates.
+            </p>
+        </div>
+    </section>
+
+    @if (!string.IsNullOrWhiteSpace(authError))
+    {
+        <div class="status-message error">@authError</div>
+    }
+
+    <section class="login-grid single-login">
+        <article class="login-card auth-card employer">
+            <span>Recruiter Workspace</span>
+            <h2>Preparing student profiles</h2>
+            <p>The workspace loads automatically. Refresh this page after starting the AxiHire API.</p>
+            <a class="secondary-action wide" href="/">Reload Workspace</a>
+        </article>
+    </section>
 }
 else
 {
-    <section class="candidate-list">
-        @foreach (var candidate in candidates)
+    <section class="portal-shell">
+        <header class="portal-header">
+            <div>
+                <p class="eyebrow">@currentLogin.Role Portal</p>
+                <h1>@(currentLogin.Role == "Employer" ? "Employer Hiring Workspace" : "Student Job Workspace")</h1>
+                <p>@currentLogin.DisplayName - @currentLogin.Email</p>
+            </div>
+            <button class="secondary-action compact" @onclick="ReloadWorkspaceAsync">Reload Workspace</button>
+        </header>
+
+        @if (!string.IsNullOrWhiteSpace(statusMessage))
         {
-            <article class="candidate-row">
-                <div>
-                    <h2>@candidate.DisplayName</h2>
-                    <p>@candidate.Headline</p>
-                </div>
-                <div class="candidate-skill">@candidate.PrimarySkill</div>
-                <div class="score-block">
-                    <span>@candidate.VerificationStatus</span>
-                    <strong>@candidate.ReadinessScore</strong>
-                </div>
-            </article>
+            <div class="status-message">@statusMessage</div>
+        }
+
+        @if (currentLogin.Role == "Employer")
+        {
+            @EmployerPortal()
+        }
+        else
+        {
+            @StudentPortal()
         }
     </section>
 }
 
 @code {
     private readonly List<CandidateSummaryDto> candidates = new();
+    private readonly List<JobPostingDto> jobs = new();
+    private readonly List<JobApplicationDto> applications = new();
+
+    private AxiHireLoginDto? currentLogin;
+    private CandidateDetailDto? selectedCandidate;
+    private AxiPassportAnalyticsDto? selectedPassport;
     private bool isLoading = true;
+    private string authError = string.Empty;
+    private string statusMessage = string.Empty;
 
-    private int VerifiedCount =>
-        candidates.Count(x => x.VerificationStatus == "Verified");
+    private string employerSearch = string.Empty;
+    private string employerSkill = string.Empty;
+    private string employerLocation = string.Empty;
+    private int employerMinimumReadiness = 0;
+    private bool employerVerifiedOnly;
 
-    private int AverageScore =>
-        candidates.Count == 0 ? 0 : (int)Math.Round(candidates.Average(x => x.ReadinessScore));
+    private string jobSearch = string.Empty;
+    private string jobRole = string.Empty;
+    private string jobLocation = string.Empty;
+    private string jobWorkMode = string.Empty;
+    private string coverNote = "I am interested in this role and would like to apply with my AxiPassport profile.";
+
+    private IEnumerable<CandidateSummaryDto> FilteredCandidates =>
+        candidates.Where(candidate =>
+            (!employerVerifiedOnly || candidate.VerificationStatus.Contains("Verified", StringComparison.OrdinalIgnoreCase)) &&
+            candidate.ReadinessScore >= employerMinimumReadiness &&
+            MatchesCandidate(candidate, employerSearch) &&
+            Matches(candidate.PrimarySkill + " " + candidate.PreferredTechnologyStack, employerSkill) &&
+            Matches(candidate.PreferredLocation + " " + candidate.WorkPreference, employerLocation));
+
+    private AxiPassportProfileDto? SelectedProfile => selectedPassport?.Profile;
+
+    private IEnumerable<JobApplicationDto> SelectedCandidateApplications =>
+        selectedCandidate == null
+            ? Enumerable.Empty<JobApplicationDto>()
+            : applications.Where(x => x.CandidateId == selectedCandidate.Id);
 
     protected override async Task OnInitializedAsync()
     {
-        await LoadAsync();
+        try
+        {
+            var logins = await ApiClient.GetDemoLoginsAsync();
+            var recruiter = logins.FirstOrDefault(x => x.Role == "Employer") ?? new AxiHireLoginDto
+            {
+                Role = "Employer",
+                UserName = "recruiter",
+                Email = "recruiter@axionora.local",
+                DisplayName = "Recruiter"
+            };
+
+            await EnterPortalAsync(recruiter);
+        }
+        catch (Exception)
+        {
+            authError = "Recruiter workspace could not be loaded. Please confirm the AxiHire API is running.";
+        }
+        finally
+        {
+            isLoading = false;
+        }
     }
 
-    private async Task LoadAsync()
+    private async Task EnterPortalAsync(AxiHireLoginDto login)
     {
-        isLoading = true;
-        candidates.Clear();
-        candidates.AddRange(await ApiClient.GetCandidatesAsync());
-        isLoading = false;
+        try
+        {
+            currentLogin = login;
+            authError = string.Empty;
+            statusMessage = string.Empty;
+            selectedCandidate = null;
+            selectedPassport = null;
+            candidates.Clear();
+            jobs.Clear();
+            applications.Clear();
+
+            if (login.Role == "Employer")
+            {
+                await LoadEmployerAsync();
+            }
+            else
+            {
+                await LoadStudentAsync();
+            }
+        }
+        catch (Exception)
+        {
+            authError = "AxiHire workspace could not be loaded. Please refresh after confirming the API is running.";
+        }
+        finally
+        {
+            isLoading = false;
+        }
     }
+
+    private async Task ReloadWorkspaceAsync()
+    {
+        await EnterPortalAsync(new AxiHireLoginDto
+        {
+            Role = "Employer",
+            UserName = "recruiter",
+            Email = "recruiter@axionora.local",
+            DisplayName = "Recruiter",
+            OrganizationId = currentLogin?.OrganizationId
+        });
+        authError = string.Empty;
+        statusMessage = string.Empty;
+    }
+
+    private async Task LoadEmployerAsync()
+    {
+        try
+        {
+            candidates.Clear();
+            candidates.AddRange(await ApiClient.GetCandidatesAsync());
+            applications.Clear();
+            applications.AddRange(await ApiClient.GetApplicationsAsync(organizationId: currentLogin?.OrganizationId));
+            jobs.Clear();
+            jobs.AddRange(await ApiClient.GetJobsAsync());
+
+            selectedCandidate = null;
+            selectedPassport = null;
+
+            if (candidates.Count == 0)
+            {
+                statusMessage = "No student profiles are available yet.";
+            }
+            else
+            {
+                statusMessage = string.Empty;
+            }
+        }
+        catch (Exception)
+        {
+            statusMessage = "Recruiter data could not be loaded. Please check the API terminal for errors.";
+        }
+    }
+
+    private async Task LoadStudentAsync()
+    {
+        if (currentLogin?.CandidateId == null)
+        {
+            return;
+        }
+
+        selectedCandidate = await ApiClient.GetCandidateAsync(currentLogin.CandidateId.Value);
+        selectedPassport = selectedCandidate == null
+            ? null
+            : await ApiClient.GetPassportAnalyticsAsync(selectedCandidate.Id);
+        await LoadJobsAsync();
+        await LoadStudentApplicationsAsync();
+    }
+
+    private async Task SelectCandidateAsync(Guid candidateId)
+    {
+        try
+        {
+            selectedCandidate = await ApiClient.GetCandidateAsync(candidateId);
+            selectedPassport = selectedCandidate == null
+                ? null
+                : await ApiClient.GetPassportAnalyticsAsync(candidateId, refresh: true);
+
+            if (selectedCandidate == null)
+            {
+                statusMessage = "The selected student profile could not be loaded.";
+            }
+        }
+        catch (Exception)
+        {
+            selectedPassport = null;
+            statusMessage = "Student profile analytics could not be loaded. Showing available profile details only.";
+        }
+    }
+
+    private async Task ApplyEmployerFiltersAsync()
+    {
+        statusMessage = $"{FilteredCandidates.Count()} student profiles match the current filters.";
+        await Task.CompletedTask;
+    }
+
+    private async Task LoadJobsAsync()
+    {
+        jobs.Clear();
+        jobs.AddRange(await ApiClient.GetJobsAsync(
+            currentLogin?.CandidateId,
+            jobSearch,
+            jobRole,
+            jobLocation,
+            jobWorkMode));
+    }
+
+    private async Task LoadStudentApplicationsAsync()
+    {
+        applications.Clear();
+        applications.AddRange(await ApiClient.GetApplicationsAsync(candidateId: currentLogin?.CandidateId));
+    }
+
+    private async Task ApplyToJobAsync(Guid jobId)
+    {
+        if (currentLogin?.CandidateId == null)
+        {
+            return;
+        }
+
+        var application = await ApiClient.ApplyToJobAsync(
+            jobId,
+            new ApplyJobRequestDto
+            {
+                CandidateId = currentLogin.CandidateId.Value,
+                CoverNote = coverNote
+            });
+
+        statusMessage = application == null
+            ? "Application could not be submitted."
+            : $"Application submitted for {application.JobTitle}.";
+
+        await LoadJobsAsync();
+        await LoadStudentApplicationsAsync();
+    }
+
+    private async Task InviteSelectedCandidateAsync()
+    {
+        if (selectedCandidate == null || currentLogin == null)
+        {
+            return;
+        }
+
+        var invite = await ApiClient.CreateInviteAsync(
+            selectedCandidate.Id,
+            new CreateCandidateInviteRequestDto
+            {
+                OrganizationName = currentLogin.DisplayName,
+                ContactEmail = currentLogin.Email,
+                ExpiresInDays = 14
+            });
+
+        statusMessage = invite == null
+            ? "Invite could not be created."
+            : $"Invite created for {selectedCandidate.DisplayName}: {invite.VerificationCode}";
+
+        await SelectCandidateAsync(selectedCandidate.Id);
+    }
+
+    private async Task ToggleShortlistAsync()
+    {
+        if (selectedCandidate == null || currentLogin == null)
+        {
+            return;
+        }
+
+        var targetState = !selectedCandidate.IsShortlisted;
+        var updated = await ApiClient.SetShortlistAsync(
+            selectedCandidate.Id,
+            new ShortlistCandidateRequestDto
+            {
+                IsShortlisted = targetState,
+                RecruiterName = currentLogin.DisplayName,
+                RecruiterEmail = currentLogin.Email,
+                OrganizationName = currentLogin.DisplayName
+            });
+
+        statusMessage = updated
+            ? targetState ? "Student shortlisted." : "Student removed from shortlist."
+            : "Shortlist update failed.";
+
+        await LoadEmployerAsync();
+    }
+
+    private RenderFragment EmployerPortal() => builder =>
+    {
+        var sequence = 0;
+        var visibleCandidates = FilteredCandidates.ToList();
+
+        builder.OpenElement(sequence++, "section");
+        builder.AddAttribute(sequence++, "class", "portal-grid employer-grid");
+
+        builder.OpenElement(sequence++, "aside");
+        builder.AddAttribute(sequence++, "class", "portal-panel");
+        builder.OpenElement(sequence++, "div");
+        builder.AddAttribute(sequence++, "class", "section-heading");
+        builder.OpenElement(sequence++, "div");
+        builder.OpenElement(sequence++, "p");
+        builder.AddAttribute(sequence++, "class", "eyebrow");
+        builder.AddContent(sequence++, "Students");
+        builder.CloseElement();
+        builder.OpenElement(sequence++, "h3");
+        builder.AddContent(sequence++, "Filter verified profiles");
+        builder.CloseElement();
+        builder.CloseElement();
+        builder.CloseElement();
+
+        builder.OpenElement(sequence++, "div");
+        builder.AddAttribute(sequence++, "class", "filter-stack");
+        Input(builder, ref sequence, "Search", employerSearch, EventCallback.Factory.Create<ChangeEventArgs>(this, e => employerSearch = e.Value?.ToString() ?? string.Empty));
+        Input(builder, ref sequence, "Skill or stack", employerSkill, EventCallback.Factory.Create<ChangeEventArgs>(this, e => employerSkill = e.Value?.ToString() ?? string.Empty));
+        Input(builder, ref sequence, "Location or work mode", employerLocation, EventCallback.Factory.Create<ChangeEventArgs>(this, e => employerLocation = e.Value?.ToString() ?? string.Empty));
+        builder.OpenElement(sequence++, "label");
+        builder.AddContent(sequence++, "Minimum readiness");
+        builder.OpenElement(sequence++, "input");
+        builder.AddAttribute(sequence++, "type", "number");
+        builder.AddAttribute(sequence++, "min", "0");
+        builder.AddAttribute(sequence++, "max", "100");
+        builder.AddAttribute(sequence++, "value", employerMinimumReadiness);
+        builder.AddAttribute(sequence++, "onchange", EventCallback.Factory.Create<ChangeEventArgs>(this, e => employerMinimumReadiness = int.TryParse(e.Value?.ToString(), out var value) ? value : 0));
+        builder.CloseElement();
+        builder.CloseElement();
+        builder.OpenElement(sequence++, "label");
+        builder.AddAttribute(sequence++, "class", "check-row");
+        builder.OpenElement(sequence++, "input");
+        builder.AddAttribute(sequence++, "type", "checkbox");
+        builder.AddAttribute(sequence++, "checked", employerVerifiedOnly);
+        builder.AddAttribute(sequence++, "onchange", EventCallback.Factory.Create<ChangeEventArgs>(this, e => employerVerifiedOnly = e.Value is bool value && value));
+        builder.CloseElement();
+        builder.AddContent(sequence++, "Verified profiles only");
+        builder.CloseElement();
+        builder.OpenElement(sequence++, "button");
+        builder.AddAttribute(sequence++, "class", "secondary-action");
+        builder.AddAttribute(sequence++, "onclick", EventCallback.Factory.Create(this, ApplyEmployerFiltersAsync));
+        builder.AddContent(sequence++, "Apply Filters");
+        builder.CloseElement();
+        builder.CloseElement();
+
+        builder.OpenElement(sequence++, "div");
+        builder.AddAttribute(sequence++, "class", "filter-summary");
+        builder.OpenElement(sequence++, "strong");
+        builder.AddContent(sequence++, $"{visibleCandidates.Count} of {candidates.Count}");
+        builder.CloseElement();
+        builder.OpenElement(sequence++, "span");
+        builder.AddContent(sequence++, "student profiles visible");
+        builder.CloseElement();
+        builder.CloseElement();
+
+        builder.OpenElement(sequence++, "div");
+        builder.AddAttribute(sequence++, "class", "source-grid");
+        DashboardMiniStat(builder, ref sequence, "Verified", candidates.Count(x => x.VerificationStatus.Contains("Verified", StringComparison.OrdinalIgnoreCase)).ToString());
+        DashboardMiniStat(builder, ref sequence, "Shortlisted", candidates.Count(x => x.IsShortlisted).ToString());
+        DashboardMiniStat(builder, ref sequence, "Open Jobs", jobs.Count(x => x.Status.Equals("Open", StringComparison.OrdinalIgnoreCase)).ToString());
+        DashboardMiniStat(builder, ref sequence, "Applications", applications.Count.ToString());
+        builder.CloseElement();
+        builder.CloseElement();
+
+        builder.OpenElement(sequence++, "main");
+        builder.AddAttribute(sequence++, "class", "portal-panel recruiter-dashboard");
+        EmployerDashboardSummary(builder, ref sequence, visibleCandidates);
+        CandidateDirectory(builder, ref sequence, visibleCandidates);
+        RecruiterActivity(builder, ref sequence);
+        builder.CloseElement();
+
+        builder.CloseElement();
+    };
+
+    private void EmployerDashboardSummary(
+        RenderTreeBuilder builder,
+        ref int sequence,
+        IReadOnlyList<CandidateSummaryDto> visibleCandidates)
+    {
+        builder.OpenElement(sequence++, "section");
+        builder.AddAttribute(sequence++, "class", "dashboard-overview");
+        builder.OpenElement(sequence++, "div");
+        builder.AddAttribute(sequence++, "class", "section-heading");
+        builder.OpenElement(sequence++, "div");
+        builder.OpenElement(sequence++, "p");
+        builder.AddAttribute(sequence++, "class", "eyebrow");
+        builder.AddContent(sequence++, "Recruiter Dashboard");
+        builder.CloseElement();
+        builder.OpenElement(sequence++, "h3");
+        builder.AddContent(sequence++, "Student pipeline overview");
+        builder.CloseElement();
+        builder.OpenElement(sequence++, "p");
+        builder.AddContent(sequence++, "Filter students from AxiPlus and AxiForge, compare readiness, and open each student's AxiPassport from that student's own button.");
+        builder.CloseElement();
+        builder.CloseElement();
+        builder.CloseElement();
+
+        builder.OpenElement(sequence++, "div");
+        builder.AddAttribute(sequence++, "class", "metric-grid recruiter-metric-grid");
+        DashboardMetric(builder, ref sequence, "Total Students", candidates.Count.ToString(), "All available AxiPassport records");
+        DashboardMetric(builder, ref sequence, "Filtered Results", visibleCandidates.Count.ToString(), "Current search result");
+        DashboardMetric(builder, ref sequence, "Verified Profiles", visibleCandidates.Count(x => x.VerificationStatus.Contains("Verified", StringComparison.OrdinalIgnoreCase)).ToString(), "Ready for employer review");
+        DashboardMetric(builder, ref sequence, "Avg Readiness", $"{AverageReadiness(visibleCandidates)}/100", "Average of filtered students");
+        builder.CloseElement();
+        builder.CloseElement();
+    }
+
+    private void CandidateDirectory(
+        RenderTreeBuilder builder,
+        ref int sequence,
+        IReadOnlyList<CandidateSummaryDto> visibleCandidates)
+    {
+        builder.OpenElement(sequence++, "section");
+        builder.AddAttribute(sequence++, "class", "student-directory");
+        builder.AddAttribute(sequence++, "id", "student-directory");
+        builder.OpenElement(sequence++, "div");
+        builder.AddAttribute(sequence++, "class", "directory-toolbar");
+        builder.OpenElement(sequence++, "div");
+        builder.OpenElement(sequence++, "p");
+        builder.AddAttribute(sequence++, "class", "eyebrow");
+        builder.AddContent(sequence++, "All Students");
+        builder.CloseElement();
+        builder.OpenElement(sequence++, "h3");
+        builder.AddContent(sequence++, "Student profile directory");
+        builder.CloseElement();
+        builder.OpenElement(sequence++, "p");
+        builder.AddContent(sequence++, $"Showing {visibleCandidates.Count} profiles. Use each student's Open Profile button to open the full AxiPassport page.");
+        builder.CloseElement();
+        builder.CloseElement();
+        builder.CloseElement();
+
+        if (visibleCandidates.Count == 0)
+        {
+            builder.OpenElement(sequence++, "div");
+            builder.AddAttribute(sequence++, "class", "empty-state");
+            builder.AddContent(sequence++, "No students match the current filters.");
+            builder.CloseElement();
+            builder.CloseElement();
+            return;
+        }
+
+        builder.OpenElement(sequence++, "div");
+        builder.AddAttribute(sequence++, "class", "student-directory-grid");
+        foreach (var candidate in visibleCandidates)
+        {
+            CandidateDirectoryCard(builder, ref sequence, candidate);
+        }
+        builder.CloseElement();
+
+        builder.OpenElement(sequence++, "div");
+        builder.AddAttribute(sequence++, "class", "table-wrap");
+        builder.OpenElement(sequence++, "table");
+        builder.AddAttribute(sequence++, "class", "analytics-table student-list-table");
+        builder.OpenElement(sequence++, "thead");
+        builder.OpenElement(sequence++, "tr");
+        TableHeader(builder, ref sequence, "Student");
+        TableHeader(builder, ref sequence, "Desired Role");
+        TableHeader(builder, ref sequence, "Skill");
+        TableHeader(builder, ref sequence, "Location");
+        TableHeader(builder, ref sequence, "Readiness");
+        TableHeader(builder, ref sequence, "Status");
+        TableHeader(builder, ref sequence, "Profile");
+        builder.CloseElement();
+        builder.CloseElement();
+        builder.OpenElement(sequence++, "tbody");
+        foreach (var candidate in visibleCandidates)
+        {
+            builder.OpenElement(sequence++, "tr");
+            TableCell(builder, ref sequence, candidate.DisplayName);
+            TableCell(builder, ref sequence, First(candidate.DesiredJobRole, candidate.Headline));
+            TableCell(builder, ref sequence, First(candidate.PrimarySkill, candidate.PreferredTechnologyStack));
+            TableCell(builder, ref sequence, First(candidate.PreferredLocation, candidate.WorkPreference));
+            TableCell(builder, ref sequence, $"{candidate.ReadinessScore}/100");
+            TableCell(builder, ref sequence, candidate.VerificationStatus);
+            builder.OpenElement(sequence++, "td");
+            builder.OpenElement(sequence++, "a");
+            builder.AddAttribute(sequence++, "href", $"/students/{candidate.Id}");
+            builder.AddAttribute(sequence++, "class", "secondary-action compact student-profile-button");
+            builder.AddContent(sequence++, "Open Profile");
+            builder.CloseElement();
+            builder.CloseElement();
+            builder.CloseElement();
+        }
+        builder.CloseElement();
+        builder.CloseElement();
+        builder.CloseElement();
+        builder.CloseElement();
+    }
+
+    private void CandidateDirectoryCard(
+        RenderTreeBuilder builder,
+        ref int sequence,
+        CandidateSummaryDto candidate)
+    {
+        builder.OpenElement(sequence++, "article");
+        builder.AddAttribute(sequence++, "class", "student-dashboard-card");
+
+        builder.OpenElement(sequence++, "div");
+        builder.AddAttribute(sequence++, "class", "student-card-header");
+        builder.OpenElement(sequence++, "div");
+        builder.OpenElement(sequence++, "h3");
+        builder.AddContent(sequence++, candidate.DisplayName);
+        builder.CloseElement();
+        builder.OpenElement(sequence++, "p");
+        builder.AddContent(sequence++, candidate.Headline);
+        builder.CloseElement();
+        builder.CloseElement();
+        builder.OpenElement(sequence++, "span");
+        builder.AddAttribute(sequence++, "class", candidate.IsShortlisted ? "status-pill shortlisted" : "status-pill");
+        builder.AddContent(sequence++, candidate.IsShortlisted ? "Shortlisted" : candidate.VerificationStatus);
+        builder.CloseElement();
+        builder.CloseElement();
+
+        builder.OpenElement(sequence++, "div");
+        builder.AddAttribute(sequence++, "class", "data-table student-card-data");
+        Data(builder, ref sequence, "Desired Role", First(candidate.DesiredJobRole, "Not added"));
+        Data(builder, ref sequence, "Primary Skill", First(candidate.PrimarySkill, "Not added"));
+        Data(builder, ref sequence, "Location", First(candidate.PreferredLocation, "Not added"));
+        Data(builder, ref sequence, "Work Mode", First(candidate.WorkPreference, "Not added"));
+        builder.CloseElement();
+
+        builder.OpenElement(sequence++, "div");
+        builder.AddAttribute(sequence++, "class", "student-card-score");
+        builder.OpenElement(sequence++, "span");
+        builder.AddContent(sequence++, $"Readiness {candidate.ReadinessScore}/100");
+        builder.CloseElement();
+        builder.OpenElement(sequence++, "div");
+        builder.AddAttribute(sequence++, "class", "bar-track");
+        builder.OpenElement(sequence++, "span");
+        builder.AddAttribute(sequence++, "style", $"width:{Math.Clamp(candidate.ReadinessScore, 0, 100)}%");
+        builder.CloseElement();
+        builder.CloseElement();
+        builder.CloseElement();
+
+        builder.OpenElement(sequence++, "div");
+        builder.AddAttribute(sequence++, "class", "student-card-action");
+        builder.OpenElement(sequence++, "span");
+        builder.AddContent(sequence++, $"Synced {DateText(candidate.LastSyncedAt)}");
+        builder.CloseElement();
+        builder.OpenElement(sequence++, "a");
+        builder.AddAttribute(sequence++, "href", $"/students/{candidate.Id}");
+        builder.AddAttribute(sequence++, "class", "secondary-action compact student-profile-button");
+        builder.AddContent(sequence++, "Open Profile");
+        builder.CloseElement();
+        builder.CloseElement();
+
+        builder.CloseElement();
+    }
+
+    private void RecruiterActivity(RenderTreeBuilder builder, ref int sequence)
+    {
+        builder.OpenElement(sequence++, "section");
+        builder.AddAttribute(sequence++, "class", "dashboard-subgrid");
+
+        builder.OpenElement(sequence++, "article");
+        builder.AddAttribute(sequence++, "class", "workflow-section compact-workflow");
+        builder.OpenElement(sequence++, "h3");
+        builder.AddContent(sequence++, "Open jobs");
+        builder.CloseElement();
+        foreach (var job in jobs.Take(4))
+        {
+            builder.OpenElement(sequence++, "div");
+            builder.AddAttribute(sequence++, "class", "timeline-row");
+            builder.OpenElement(sequence++, "strong");
+            builder.AddContent(sequence++, job.Title);
+            builder.CloseElement();
+            builder.OpenElement(sequence++, "span");
+            builder.AddContent(sequence++, $"{job.OrganizationName} - {job.Location} - {job.ApplicationCount} applications");
+            builder.CloseElement();
+            builder.OpenElement(sequence++, "small");
+            builder.AddContent(sequence++, $"{job.RoleCategory} - {job.WorkMode} - min readiness {job.MinimumReadinessScore}/100");
+            builder.CloseElement();
+            builder.CloseElement();
+        }
+        if (jobs.Count == 0)
+        {
+            builder.OpenElement(sequence++, "p");
+            builder.AddAttribute(sequence++, "class", "muted");
+            builder.AddContent(sequence++, "No jobs are available yet.");
+            builder.CloseElement();
+        }
+        builder.CloseElement();
+
+        builder.OpenElement(sequence++, "article");
+        builder.AddAttribute(sequence++, "class", "workflow-section compact-workflow");
+        builder.OpenElement(sequence++, "h3");
+        builder.AddContent(sequence++, "Recent applications");
+        builder.CloseElement();
+        foreach (var app in applications.Take(4))
+        {
+            builder.OpenElement(sequence++, "div");
+            builder.AddAttribute(sequence++, "class", "timeline-row");
+            builder.OpenElement(sequence++, "strong");
+            builder.AddContent(sequence++, $"{app.CandidateName} - {app.JobTitle}");
+            builder.CloseElement();
+            builder.OpenElement(sequence++, "span");
+            builder.AddContent(sequence++, $"{app.MatchScore}% match - {app.Status}");
+            builder.CloseElement();
+            builder.OpenElement(sequence++, "small");
+            builder.AddContent(sequence++, DateText(app.AppliedAt));
+            builder.CloseElement();
+            builder.CloseElement();
+        }
+        if (applications.Count == 0)
+        {
+            builder.OpenElement(sequence++, "p");
+            builder.AddAttribute(sequence++, "class", "muted");
+            builder.AddContent(sequence++, "No applications are available yet.");
+            builder.CloseElement();
+        }
+        builder.CloseElement();
+
+        builder.CloseElement();
+    }
+
+    private void DashboardMetric(
+        RenderTreeBuilder builder,
+        ref int sequence,
+        string label,
+        string value,
+        string detail)
+    {
+        builder.OpenElement(sequence++, "article");
+        builder.AddAttribute(sequence++, "class", "metric-tile");
+        builder.OpenElement(sequence++, "span");
+        builder.AddContent(sequence++, label);
+        builder.CloseElement();
+        builder.OpenElement(sequence++, "strong");
+        builder.AddContent(sequence++, value);
+        builder.CloseElement();
+        builder.OpenElement(sequence++, "small");
+        builder.AddContent(sequence++, detail);
+        builder.CloseElement();
+        builder.CloseElement();
+    }
+
+    private void DashboardMiniStat(
+        RenderTreeBuilder builder,
+        ref int sequence,
+        string label,
+        string value)
+    {
+        builder.OpenElement(sequence++, "div");
+        builder.AddAttribute(sequence++, "class", "source-card available mini-stat");
+        builder.OpenElement(sequence++, "span");
+        builder.AddContent(sequence++, label);
+        builder.CloseElement();
+        builder.OpenElement(sequence++, "strong");
+        builder.AddContent(sequence++, value);
+        builder.CloseElement();
+        builder.CloseElement();
+    }
+
+    private static void TableHeader(RenderTreeBuilder builder, ref int sequence, string label)
+    {
+        builder.OpenElement(sequence++, "th");
+        builder.AddContent(sequence++, label);
+        builder.CloseElement();
+    }
+
+    private static void TableCell(RenderTreeBuilder builder, ref int sequence, string value)
+    {
+        builder.OpenElement(sequence++, "td");
+        builder.AddContent(sequence++, string.IsNullOrWhiteSpace(value) ? "Not added" : value);
+        builder.CloseElement();
+    }
+
+    private RenderFragment StudentPortal() => builder =>
+    {
+        var sequence = 0;
+        builder.OpenElement(sequence++, "section");
+        builder.AddAttribute(sequence++, "class", "portal-grid student-grid");
+
+        builder.OpenElement(sequence++, "aside");
+        builder.AddAttribute(sequence++, "class", "portal-panel");
+        CandidateProfile(builder, ref sequence, false);
+        StudentApplications(builder, ref sequence);
+        builder.CloseElement();
+
+        builder.OpenElement(sequence++, "main");
+        builder.AddAttribute(sequence++, "class", "portal-panel");
+        builder.OpenElement(sequence++, "div");
+        builder.AddAttribute(sequence++, "class", "section-heading");
+        builder.OpenElement(sequence++, "div");
+        builder.OpenElement(sequence++, "p");
+        builder.AddAttribute(sequence++, "class", "eyebrow");
+        builder.AddContent(sequence++, "Jobs");
+        builder.CloseElement();
+        builder.OpenElement(sequence++, "h3");
+        builder.AddContent(sequence++, "Filter and apply");
+        builder.CloseElement();
+        builder.CloseElement();
+        builder.CloseElement();
+
+        builder.OpenElement(sequence++, "div");
+        builder.AddAttribute(sequence++, "class", "job-filter-grid");
+        Input(builder, ref sequence, "Search jobs", jobSearch, EventCallback.Factory.Create<ChangeEventArgs>(this, e => jobSearch = e.Value?.ToString() ?? string.Empty));
+        Input(builder, ref sequence, "Role", jobRole, EventCallback.Factory.Create<ChangeEventArgs>(this, e => jobRole = e.Value?.ToString() ?? string.Empty));
+        Input(builder, ref sequence, "Location", jobLocation, EventCallback.Factory.Create<ChangeEventArgs>(this, e => jobLocation = e.Value?.ToString() ?? string.Empty));
+        Input(builder, ref sequence, "Work mode", jobWorkMode, EventCallback.Factory.Create<ChangeEventArgs>(this, e => jobWorkMode = e.Value?.ToString() ?? string.Empty));
+        builder.OpenElement(sequence++, "button");
+        builder.AddAttribute(sequence++, "class", "secondary-action");
+        builder.AddAttribute(sequence++, "onclick", EventCallback.Factory.Create(this, LoadJobsAsync));
+        builder.AddContent(sequence++, "Search Jobs");
+        builder.CloseElement();
+        builder.CloseElement();
+
+        builder.OpenElement(sequence++, "label");
+        builder.AddAttribute(sequence++, "class", "cover-note");
+        builder.AddContent(sequence++, "Application note");
+        builder.OpenElement(sequence++, "textarea");
+        builder.AddAttribute(sequence++, "rows", "3");
+        builder.AddAttribute(sequence++, "value", coverNote);
+        builder.AddAttribute(sequence++, "onchange", EventCallback.Factory.Create<ChangeEventArgs>(this, e => coverNote = e.Value?.ToString() ?? string.Empty));
+        builder.CloseElement();
+        builder.CloseElement();
+
+        builder.OpenElement(sequence++, "div");
+        builder.AddAttribute(sequence++, "class", "job-list");
+        foreach (var job in jobs)
+        {
+            builder.OpenElement(sequence++, "article");
+            builder.AddAttribute(sequence++, "class", "job-card");
+            builder.OpenElement(sequence++, "div");
+            builder.OpenElement(sequence++, "span");
+            builder.AddAttribute(sequence++, "class", "eyebrow");
+            builder.AddContent(sequence++, job.OrganizationName);
+            builder.CloseElement();
+            builder.OpenElement(sequence++, "h3");
+            builder.AddContent(sequence++, job.Title);
+            builder.CloseElement();
+            builder.OpenElement(sequence++, "p");
+            builder.AddContent(sequence++, job.Description);
+            builder.CloseElement();
+            builder.CloseElement();
+            builder.OpenElement(sequence++, "div");
+            builder.AddAttribute(sequence++, "class", "job-meta");
+            Tag(builder, ref sequence, job.RoleCategory);
+            Tag(builder, ref sequence, job.Location);
+            Tag(builder, ref sequence, job.WorkMode);
+            Tag(builder, ref sequence, job.EmploymentType);
+            Tag(builder, ref sequence, $"{job.MatchScore}% match");
+            builder.CloseElement();
+            builder.OpenElement(sequence++, "div");
+            builder.AddAttribute(sequence++, "class", "data-table");
+            Data(builder, ref sequence, "Skills", job.RequiredSkills);
+            Data(builder, ref sequence, "Stack", job.TechnologyStack);
+            Data(builder, ref sequence, "Salary", job.SalaryRange);
+            Data(builder, ref sequence, "Applications", job.ApplicationCount.ToString());
+            builder.CloseElement();
+            builder.OpenElement(sequence++, "button");
+            builder.AddAttribute(sequence++, "class", job.HasApplied ? "secondary-action disabled" : "primary-action");
+            builder.AddAttribute(sequence++, "disabled", job.HasApplied);
+            builder.AddAttribute(sequence++, "onclick", EventCallback.Factory.Create(this, () => ApplyToJobAsync(job.Id)));
+            builder.AddContent(sequence++, job.HasApplied ? "Applied" : "Apply");
+            builder.CloseElement();
+            builder.CloseElement();
+        }
+        builder.CloseElement();
+        builder.CloseElement();
+        builder.CloseElement();
+    };
+
+    private void CandidateProfile(RenderTreeBuilder builder, ref int sequence, bool employerView)
+    {
+        var profile = SelectedProfile;
+        builder.OpenElement(sequence++, "section");
+        builder.AddAttribute(sequence++, "class", "profile-card");
+        builder.OpenElement(sequence++, "div");
+        builder.AddAttribute(sequence++, "class", "profile-card-header");
+        builder.OpenElement(sequence++, "div");
+        builder.AddAttribute(sequence++, "class", "passport-avatar");
+        builder.AddContent(sequence++, AvatarText);
+        builder.CloseElement();
+        builder.OpenElement(sequence++, "div");
+        builder.OpenElement(sequence++, "p");
+        builder.AddAttribute(sequence++, "class", "eyebrow");
+        builder.AddContent(sequence++, employerView ? "Student Profile" : "My AxiPassport");
+        builder.CloseElement();
+        builder.OpenElement(sequence++, "h2");
+        builder.AddContent(sequence++, selectedCandidate?.DisplayName ?? currentLogin?.DisplayName ?? "Student");
+        builder.CloseElement();
+        builder.OpenElement(sequence++, "p");
+        builder.AddContent(sequence++, selectedCandidate?.Headline ?? "Profile details are loading.");
+        builder.CloseElement();
+        builder.CloseElement();
+        builder.OpenElement(sequence++, "strong");
+        builder.AddAttribute(sequence++, "class", "readiness-badge");
+        builder.AddContent(sequence++, $"{selectedCandidate?.ReadinessScore ?? 0}/100");
+        builder.CloseElement();
+        builder.CloseElement();
+
+        builder.OpenElement(sequence++, "div");
+        builder.AddAttribute(sequence++, "class", "profile-grid compact-profile");
+        Data(builder, ref sequence, "Email", profile?.EmailAddress ?? selectedCandidate?.SkillSummary ?? "");
+        Data(builder, ref sequence, "Mobile", profile?.MobileNumber ?? "");
+        Data(builder, ref sequence, "College", profile?.CollegeOrUniversity ?? "");
+        Data(builder, ref sequence, "Degree", profile?.Degree ?? "");
+        Data(builder, ref sequence, "Desired Role", profile?.DesiredJobRole ?? "");
+        Data(builder, ref sequence, "Tech Stack", profile?.PreferredTechnologyStack ?? "");
+        Data(builder, ref sequence, "Location", First(profile?.PreferredLocation, profile?.CurrentAddress));
+        Data(builder, ref sequence, "Work Mode", profile?.WorkPreference ?? "");
+        Data(builder, ref sequence, "GitHub", profile?.GitHubProfile ?? "");
+        Data(builder, ref sequence, "LinkedIn", profile?.LinkedInProfile ?? "");
+        Data(builder, ref sequence, "Resume", profile?.ResumeUploaded == true ? "Available" : "Not uploaded");
+        Data(builder, ref sequence, "Verification", selectedCandidate?.VerificationStatus ?? "");
+        builder.CloseElement();
+
+        if (profile != null)
+        {
+            builder.OpenElement(sequence++, "div");
+            builder.AddAttribute(sequence++, "class", "profile-detail-sections");
+            ProfileSection(builder, ref sequence, "Personal Identity", new (string Label, string Value)[]
+            {
+                ("Full Name", profile.DisplayName),
+                ("Date of Birth", DateText(profile.DateOfBirth)),
+                ("Gender", profile.Gender),
+                ("Nationality", profile.Nationality),
+                ("Mobile", profile.MobileNumber),
+                ("Email", profile.EmailAddress),
+                ("Current Address", profile.CurrentAddress),
+                ("Permanent Address", profile.PermanentAddress),
+                ("Preferred Language", profile.PreferredLanguage),
+                ("Emergency Contact", JoinClean(profile.EmergencyContactName, profile.EmergencyContactRelationship, profile.EmergencyContactPhone, profile.EmergencyContactEmail))
+            });
+
+            ProfileSection(builder, ref sequence, "Education", new (string Label, string Value)[]
+            {
+                ("Highest Qualification", profile.HighestQualification),
+                ("Current Qualification", profile.CurrentQualification),
+                ("School", profile.SchoolName),
+                ("Higher Secondary", profile.HigherSecondarySchool),
+                ("Diploma", profile.Diploma),
+                ("College/University", profile.CollegeOrUniversity),
+                ("Degree", profile.Degree),
+                ("Branch/Specialization", profile.BranchOrSpecialization),
+                ("Year of Admission", NumberText(profile.YearOfAdmission)),
+                ("Expected Graduation", NumberText(profile.ExpectedGraduationYear)),
+                ("Graduation Year", NumberText(profile.GraduationYear)),
+                ("CGPA/Percentage", profile.CgpaOrPercentage),
+                ("Backlogs", profile.Backlogs)
+            });
+
+            ProfileSection(builder, ref sequence, "Career Preferences", new (string Label, string Value)[]
+            {
+                ("Current Status", profile.CurrentStatus),
+                ("Desired Job Role", profile.DesiredJobRole),
+                ("Preferred Technology Stack", profile.PreferredTechnologyStack),
+                ("Preferred Industry", profile.PreferredIndustry),
+                ("Preferred Location", profile.PreferredLocation),
+                ("Work Preference", profile.WorkPreference),
+                ("Willing to Relocate", YesNo(profile.WillingToRelocate)),
+                ("Preferred Company Size", profile.PreferredCompanySize),
+                ("Preferred Joining Date", DateText(profile.PreferredJoiningDate))
+            });
+
+            ProfileSection(builder, ref sequence, "Employment", new (string Label, string Value)[]
+            {
+                ("Current Company", profile.CurrentCompany),
+                ("Previous Companies", profile.PreviousCompanies),
+                ("Job Title", profile.JobTitle),
+                ("Years of Experience", DecimalText(profile.YearsOfExperience)),
+                ("Employment Type", profile.EmploymentType),
+                ("Industry", profile.Industry),
+                ("Current Salary", DecimalText(profile.CurrentSalary)),
+                ("Expected Salary", DecimalText(profile.ExpectedSalary)),
+                ("Notice Period", profile.NoticePeriod),
+                ("Work Location", profile.WorkLocation),
+                ("Work Mode", profile.WorkMode)
+            });
+
+            ProfileSection(builder, ref sequence, "Technical Profile", new (string Label, string Value)[]
+            {
+                ("Programming Languages", profile.ProgrammingLanguages),
+                ("Frameworks", profile.Frameworks),
+                ("Databases", profile.Databases),
+                ("Cloud Platforms", profile.CloudPlatforms),
+                ("Tools", profile.Tools),
+                ("Certifications", profile.Certifications),
+                ("Previous Projects", profile.PreviousProjects),
+                ("GitHub", profile.GitHubProfile),
+                ("LinkedIn", profile.LinkedInProfile),
+                ("Portfolio", profile.PortfolioWebsite),
+                ("Stack Overflow", profile.StackOverflowProfile),
+                ("Kaggle", profile.KaggleProfile),
+                ("Behance/Dribbble", profile.BehanceOrDribbbleProfile)
+            });
+
+            ProfileSection(builder, ref sequence, "Placement Readiness", new (string Label, string Value)[]
+            {
+                ("Resume Uploaded", YesNo(profile.ResumeUploaded)),
+                ("Portfolio Available", YesNo(profile.PortfolioAvailable)),
+                ("Mock Interview Completed", YesNo(profile.MockInterviewCompleted)),
+                ("Internship Completed", YesNo(profile.InternshipCompleted)),
+                ("Readiness Score", $"{profile.ReadinessScore}/100"),
+                ("Last Synced", profile.LastSyncedAt.ToLocalTime().ToString("dd MMM yyyy HH:mm"))
+            });
+
+            ProfileSection(builder, ref sequence, "Consent and Trust", new (string Label, string Value)[]
+            {
+                ("Terms Accepted", YesNo(profile.TermsAccepted)),
+                ("Privacy Consent", YesNo(profile.PrivacyConsent)),
+                ("Data Processing Consent", YesNo(profile.DataProcessingConsent)),
+                ("Education Verification Consent", YesNo(profile.EducationVerificationConsent)),
+                ("Employment Verification Consent", YesNo(profile.EmploymentVerificationConsent)),
+                ("Employer Profile Sharing", YesNo(profile.EmployerProfileSharingConsent)),
+                ("Communication Preferences", profile.CommunicationPreferences),
+                ("Marketing Preferences", YesNo(profile.MarketingPreferences)),
+                ("Data Sharing Preferences", profile.DataSharingPreferences),
+                ("Personal Identity", profile.PersonalIdentityStatus),
+                ("Verified Identity", profile.VerifiedIdentityStatus),
+                ("Dynamic Professional Identity", profile.DynamicProfessionalStatus)
+            });
+
+            ProfileSection(builder, ref sequence, "Documents", profile.Documents.Select(x =>
+                (x.DocumentType, $"{x.VerificationStatus} - {x.FileName}")));
+
+            ProfileSection(builder, ref sequence, "Verification Trail", profile.VerificationItems.Select(x =>
+                (x.InformationName, JoinClean(x.VerificationStatus, x.VerificationSource, x.VerificationMethod, x.VerifiedBy))));
+            builder.CloseElement();
+        }
+
+        if (profile?.VerificationItems.Count > 0)
+        {
+            builder.OpenElement(sequence++, "div");
+            builder.AddAttribute(sequence++, "class", "verification-strip");
+            foreach (var item in profile.VerificationItems.Take(6))
+            {
+                builder.OpenElement(sequence++, "span");
+                builder.AddContent(sequence++, $"{item.InformationName}: {item.VerificationStatus}");
+                builder.CloseElement();
+            }
+            builder.CloseElement();
+        }
+
+        if (selectedPassport != null)
+        {
+            BehaviourAnalytics(builder, ref sequence, selectedPassport.Behaviour);
+        }
+
+        builder.CloseElement();
+    }
+
+    private void BehaviourAnalytics(RenderTreeBuilder builder, ref int sequence, AxiPassportBehaviourAnalyticsDto behaviour)
+    {
+        builder.OpenElement(sequence++, "section");
+        builder.AddAttribute(sequence++, "class", "behaviour-panel");
+
+        builder.OpenElement(sequence++, "div");
+        builder.AddAttribute(sequence++, "class", "behaviour-panel-header");
+        builder.OpenElement(sequence++, "div");
+        builder.OpenElement(sequence++, "p");
+        builder.AddAttribute(sequence++, "class", "eyebrow");
+        builder.AddContent(sequence++, "Behaviour and Commitment");
+        builder.CloseElement();
+        builder.OpenElement(sequence++, "h3");
+        builder.AddContent(sequence++, behaviour.CommitmentLevel);
+        builder.CloseElement();
+        builder.OpenElement(sequence++, "p");
+        builder.AddContent(sequence++, string.IsNullOrWhiteSpace(behaviour.BehaviourSummary)
+            ? "Waiting for activity evidence."
+            : behaviour.BehaviourSummary);
+        builder.CloseElement();
+        builder.CloseElement();
+        builder.OpenElement(sequence++, "strong");
+        builder.AddAttribute(sequence++, "class", behaviour.RiskScore > 50 ? "risk-badge high" : "risk-badge");
+        builder.AddContent(sequence++, behaviour.RiskLevel);
+        builder.CloseElement();
+        builder.CloseElement();
+
+        builder.OpenElement(sequence++, "div");
+        builder.AddAttribute(sequence++, "class", "behaviour-metric-grid");
+        BehaviourMetric(builder, ref sequence, "Commitment", behaviour.CommitmentScore, behaviour.CommitmentLevel);
+        BehaviourMetric(builder, ref sequence, "Discipline", behaviour.DisciplineScore, "Attendance and deadlines");
+        BehaviourMetric(builder, ref sequence, "Consistency", behaviour.LearningConsistency, "Learning rhythm");
+        BehaviourMetric(builder, ref sequence, "Momentum", behaviour.EngagementMomentum, "Recent activity");
+        BehaviourMetric(builder, ref sequence, "Timeliness", behaviour.TimelinessScore, "On-time submissions");
+        BehaviourMetric(builder, ref sequence, "Effort", behaviour.EffortScore, "Coding practice");
+        builder.CloseElement();
+
+        builder.OpenElement(sequence++, "div");
+        builder.AddAttribute(sequence++, "class", "behaviour-summary-line");
+        builder.OpenElement(sequence++, "span");
+        builder.AddContent(sequence++, $"{behaviour.EvidenceCount} evidence records");
+        builder.CloseElement();
+        builder.OpenElement(sequence++, "strong");
+        builder.AddContent(sequence++, string.IsNullOrWhiteSpace(behaviour.NextBestAction)
+            ? "Next action will appear after more evidence is collected."
+            : behaviour.NextBestAction);
+        builder.CloseElement();
+        builder.CloseElement();
+
+        builder.OpenElement(sequence++, "div");
+        builder.AddAttribute(sequence++, "class", "behaviour-signal-grid");
+        SignalTable(builder, ref sequence, "Commitment Drivers", behaviour.CommitmentSignals);
+        SignalTable(builder, ref sequence, "Behaviour Evidence", behaviour.BehaviourSignals);
+        builder.CloseElement();
+
+        builder.CloseElement();
+    }
+
+    private void BehaviourMetric(
+        RenderTreeBuilder builder,
+        ref int sequence,
+        string label,
+        int score,
+        string detail)
+    {
+        builder.OpenElement(sequence++, "article");
+        builder.AddAttribute(sequence++, "class", "behaviour-metric-card");
+        builder.OpenElement(sequence++, "span");
+        builder.AddContent(sequence++, label);
+        builder.CloseElement();
+        builder.OpenElement(sequence++, "strong");
+        builder.AddContent(sequence++, $"{score}%");
+        builder.CloseElement();
+        builder.OpenElement(sequence++, "div");
+        builder.AddAttribute(sequence++, "class", "bar-track");
+        builder.OpenElement(sequence++, "span");
+        builder.AddAttribute(sequence++, "style", $"width:{Math.Clamp(score, 0, 100)}%");
+        builder.CloseElement();
+        builder.CloseElement();
+        builder.OpenElement(sequence++, "small");
+        builder.AddContent(sequence++, detail);
+        builder.CloseElement();
+        builder.CloseElement();
+    }
+
+    private void SignalTable(
+        RenderTreeBuilder builder,
+        ref int sequence,
+        string title,
+        IReadOnlyList<AxiPassportTableRowDto> rows)
+    {
+        builder.OpenElement(sequence++, "article");
+        builder.AddAttribute(sequence++, "class", "signal-table");
+        builder.OpenElement(sequence++, "h4");
+        builder.AddContent(sequence++, title);
+        builder.CloseElement();
+
+        if (rows.Count == 0)
+        {
+            builder.OpenElement(sequence++, "p");
+            builder.AddAttribute(sequence++, "class", "muted");
+            builder.AddContent(sequence++, "No evidence rows available yet.");
+            builder.CloseElement();
+        }
+
+        foreach (var row in rows)
+        {
+            builder.OpenElement(sequence++, "div");
+            builder.AddAttribute(sequence++, "class", "signal-row");
+            builder.OpenElement(sequence++, "div");
+            builder.OpenElement(sequence++, "strong");
+            builder.AddContent(sequence++, row.Label);
+            builder.CloseElement();
+            builder.OpenElement(sequence++, "span");
+            builder.AddContent(sequence++, row.Value);
+            builder.CloseElement();
+            builder.CloseElement();
+            builder.OpenElement(sequence++, "span");
+            builder.AddContent(sequence++, row.Status);
+            builder.CloseElement();
+            builder.OpenElement(sequence++, "div");
+            builder.AddAttribute(sequence++, "class", "bar-track mini");
+            builder.OpenElement(sequence++, "span");
+            builder.AddAttribute(sequence++, "style", $"width:{Math.Clamp(row.Score, 0, 100)}%");
+            builder.CloseElement();
+            builder.CloseElement();
+            builder.CloseElement();
+        }
+
+        builder.CloseElement();
+    }
+
+    private void EmployerActions(RenderTreeBuilder builder, ref int sequence)
+    {
+        builder.OpenElement(sequence++, "section");
+        builder.AddAttribute(sequence++, "class", "action-band");
+        builder.OpenElement(sequence++, "button");
+        builder.AddAttribute(sequence++, "class", "primary-action");
+        builder.AddAttribute(sequence++, "onclick", EventCallback.Factory.Create(this, InviteSelectedCandidateAsync));
+        builder.AddContent(sequence++, "Invite Student");
+        builder.CloseElement();
+        builder.OpenElement(sequence++, "button");
+        builder.AddAttribute(sequence++, "class", "secondary-action");
+        builder.AddAttribute(sequence++, "onclick", EventCallback.Factory.Create(this, ToggleShortlistAsync));
+        builder.AddContent(sequence++, selectedCandidate?.IsShortlisted == true ? "Remove Shortlist" : "Shortlist");
+        builder.CloseElement();
+        builder.OpenElement(sequence++, "span");
+        builder.AddContent(sequence++, $"{selectedCandidate?.Invites.Count ?? 0} invites - {selectedCandidate?.Notes.Count ?? 0} notes");
+        builder.CloseElement();
+        builder.CloseElement();
+    }
+
+    private void EmployerApplications(RenderTreeBuilder builder, ref int sequence)
+    {
+        builder.OpenElement(sequence++, "section");
+        builder.AddAttribute(sequence++, "class", "workflow-section");
+        builder.OpenElement(sequence++, "h3");
+        builder.AddContent(sequence++, "Applications to My Jobs");
+        builder.CloseElement();
+        var rows = currentLogin?.OrganizationId == null
+            ? applications
+            : applications.Where(x => x.OrganizationName == currentLogin.DisplayName).ToList();
+        foreach (var app in rows)
+        {
+            builder.OpenElement(sequence++, "div");
+            builder.AddAttribute(sequence++, "class", "timeline-row");
+            builder.OpenElement(sequence++, "strong");
+            builder.AddContent(sequence++, $"{app.CandidateName} - {app.JobTitle}");
+            builder.CloseElement();
+            builder.OpenElement(sequence++, "span");
+            builder.AddContent(sequence++, $"{app.MatchScore}% match, {app.Status}");
+            builder.CloseElement();
+            builder.OpenElement(sequence++, "small");
+            builder.AddContent(sequence++, app.CoverNote);
+            builder.CloseElement();
+            builder.CloseElement();
+        }
+        builder.CloseElement();
+    }
+
+    private void StudentApplications(RenderTreeBuilder builder, ref int sequence)
+    {
+        builder.OpenElement(sequence++, "section");
+        builder.AddAttribute(sequence++, "class", "workflow-section");
+        builder.OpenElement(sequence++, "h3");
+        builder.AddContent(sequence++, "My Applications");
+        builder.CloseElement();
+        if (applications.Count == 0)
+        {
+            builder.OpenElement(sequence++, "p");
+            builder.AddAttribute(sequence++, "class", "muted");
+            builder.AddContent(sequence++, "No job applications yet.");
+            builder.CloseElement();
+        }
+        foreach (var app in applications)
+        {
+            builder.OpenElement(sequence++, "div");
+            builder.AddAttribute(sequence++, "class", "timeline-row");
+            builder.OpenElement(sequence++, "strong");
+            builder.AddContent(sequence++, app.JobTitle);
+            builder.CloseElement();
+            builder.OpenElement(sequence++, "span");
+            builder.AddContent(sequence++, $"{app.OrganizationName} - {app.Status} - {app.MatchScore}% match");
+            builder.CloseElement();
+            builder.OpenElement(sequence++, "small");
+            builder.AddContent(sequence++, app.AppliedAt.ToLocalTime().ToString("dd MMM yyyy HH:mm"));
+            builder.CloseElement();
+            builder.CloseElement();
+        }
+        builder.CloseElement();
+    }
+
+    private void Input(RenderTreeBuilder builder, ref int sequence, string label, string value, EventCallback<ChangeEventArgs> callback)
+    {
+        builder.OpenElement(sequence++, "label");
+        builder.AddContent(sequence++, label);
+        builder.OpenElement(sequence++, "input");
+        builder.AddAttribute(sequence++, "value", value);
+        builder.AddAttribute(sequence++, "onchange", callback);
+        builder.CloseElement();
+        builder.CloseElement();
+    }
+
+    private void Data(RenderTreeBuilder builder, ref int sequence, string label, string value)
+    {
+        builder.OpenElement(sequence++, "div");
+        builder.OpenElement(sequence++, "span");
+        builder.AddContent(sequence++, label);
+        builder.CloseElement();
+        builder.OpenElement(sequence++, "strong");
+        builder.AddContent(sequence++, string.IsNullOrWhiteSpace(value) ? "Not added" : value);
+        builder.CloseElement();
+        builder.CloseElement();
+    }
+
+    private void ProfileSection(
+        RenderTreeBuilder builder,
+        ref int sequence,
+        string title,
+        IEnumerable<(string Label, string Value)> rows)
+    {
+        var visibleRows = rows
+            .Where(x => !string.IsNullOrWhiteSpace(x.Value))
+            .ToList();
+
+        if (visibleRows.Count == 0)
+        {
+            return;
+        }
+
+        builder.OpenElement(sequence++, "section");
+        builder.AddAttribute(sequence++, "class", "profile-detail-section");
+        builder.OpenElement(sequence++, "h3");
+        builder.AddContent(sequence++, title);
+        builder.CloseElement();
+        builder.OpenElement(sequence++, "div");
+        builder.AddAttribute(sequence++, "class", "profile-detail-grid");
+
+        foreach (var row in visibleRows)
+        {
+            Data(builder, ref sequence, row.Label, row.Value);
+        }
+
+        builder.CloseElement();
+        builder.CloseElement();
+    }
+
+    private void Tag(RenderTreeBuilder builder, ref int sequence, string value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return;
+        }
+
+        builder.OpenElement(sequence++, "span");
+        builder.AddContent(sequence++, value);
+        builder.CloseElement();
+    }
+
+    private string AvatarText =>
+        string.Join("", (selectedCandidate?.DisplayName ?? currentLogin?.DisplayName ?? "AH")
+            .Split(' ', StringSplitOptions.RemoveEmptyEntries)
+            .Take(2)
+            .Select(x => x[0]))
+            .ToUpperInvariant();
+
+    private static bool MatchesCandidate(CandidateSummaryDto candidate, string search)
+    {
+        if (string.IsNullOrWhiteSpace(search))
+        {
+            return true;
+        }
+
+        var haystack = $"{candidate.DisplayName} {candidate.Headline} {candidate.PrimarySkill} {candidate.EmailAddress} {candidate.DesiredJobRole} {candidate.PreferredTechnologyStack}";
+        return haystack.Contains(search, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static bool Matches(string value, string search) =>
+        string.IsNullOrWhiteSpace(search) ||
+        (!string.IsNullOrWhiteSpace(value) && value.Contains(search, StringComparison.OrdinalIgnoreCase));
+
+    private static int AverageReadiness(IReadOnlyList<CandidateSummaryDto> visibleCandidates) =>
+        visibleCandidates.Count == 0
+            ? 0
+            : (int)Math.Round(visibleCandidates.Average(x => x.ReadinessScore));
+
+    private static string First(params string?[] values) =>
+        values.FirstOrDefault(x => !string.IsNullOrWhiteSpace(x)) ?? string.Empty;
+
+    private static string YesNo(bool value) => value ? "Yes" : "No";
+
+    private static string DateText(DateTime? value) =>
+        value.HasValue ? value.Value.ToLocalTime().ToString("dd MMM yyyy") : string.Empty;
+
+    private static string NumberText(int? value) =>
+        value.HasValue ? value.Value.ToString() : string.Empty;
+
+    private static string DecimalText(decimal? value) =>
+        value.HasValue ? value.Value.ToString("0.##") : string.Empty;
+
+    private static string JoinClean(params string?[] values) =>
+        string.Join(" - ", values.Where(x => !string.IsNullOrWhiteSpace(x)));
 }

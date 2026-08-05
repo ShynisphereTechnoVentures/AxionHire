@@ -39,6 +39,33 @@
                    @bind:event="oninput" />
         </div>
 
+        @if (mustResetPassword)
+       {
+            <MudAlert Severity="Severity.Warning" Dense="true" Class="mb-3">
+                This is your first login. Set a new password to continue.
+            </MudAlert>
+
+            <div class="form-field mb-3">
+                <label for="new-password">New password</label>
+                <input id="new-password"
+                       class="form-control"
+                       type="password"
+                       autocomplete="new-password"
+                       @bind="newPassword"
+                       @bind:event="oninput" />
+            </div>
+
+            <div class="form-field mb-4">
+                <label for="confirm-password">Confirm password</label>
+                <input id="confirm-password"
+                       class="form-control"
+                       type="password"
+                       autocomplete="new-password"
+                       @bind="confirmPassword"
+                       @bind:event="oninput" />
+            </div>
+        }
+
         @if (!string.IsNullOrEmpty(errorMessage))
        {
             <MudAlert Severity="Severity.Error" Dense="true" Class="mb-4">
@@ -51,7 +78,7 @@
                 class="btn btn-primary w-100"
                 disabled="@isSubmitting"
                 @onclick="HandleLogin">
-            Login
+            @(mustResetPassword ? "Set password and continue" : "Login")
         </button>
     </form>
 
@@ -67,6 +94,9 @@
 @code{      
     private LoginRequestDto loginRequest = new();
     private string errorMessage = string.Empty;
+    private bool mustResetPassword;
+    private string newPassword = string.Empty;
+    private string confirmPassword = string.Empty;
     private bool isSubmitting;
 
     private async Task HandleLogin()
@@ -82,6 +112,13 @@
 
         isSubmitting = true;
 
+        if (mustResetPassword)
+       {
+            await CompleteFirstLoginReset();
+            isSubmitting = false;
+            return;
+        }
+
         var result = await AuthService.LoginAsync(
             loginRequest.Email,
             loginRequest.Password);
@@ -90,6 +127,12 @@
 
         if (result != null)
        {
+            if (result.MustResetPassword)
+           {
+                mustResetPassword = true;
+                return;
+            }
+
             var role = await AuthService.GetRoleAsync();
             role ??= result.Role;
 
@@ -117,7 +160,38 @@
         }
         else
        {
-            errorMessage = "Login failed. Check that the API is running and the email/password are correct.";
+            errorMessage = string.IsNullOrWhiteSpace(AuthService.LastError)
+                ? "Login failed. Check that the API is running and the email/password are correct."
+                : AuthService.LastError;
         }
+    }
+
+    private async Task CompleteFirstLoginReset()
+   {
+        if (string.IsNullOrWhiteSpace(newPassword) ||
+            newPassword != confirmPassword)
+       {
+            errorMessage = "New password and confirmation must match.";
+            return;
+        }
+
+        var reset = await AuthService.CompleteFirstLoginPasswordResetAsync(
+            loginRequest.Email,
+            loginRequest.Password,
+            newPassword);
+
+        if (!reset)
+       {
+            errorMessage = string.IsNullOrWhiteSpace(AuthService.LastError)
+                ? "Password reset failed. Please try again."
+                : AuthService.LastError;
+            return;
+        }
+
+        loginRequest.Password = newPassword;
+        mustResetPassword = false;
+        newPassword = string.Empty;
+        confirmPassword = string.Empty;
+        await HandleLogin();
     }
 }

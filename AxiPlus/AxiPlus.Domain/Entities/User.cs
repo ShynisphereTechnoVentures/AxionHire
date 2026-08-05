@@ -17,6 +17,8 @@ public class User : BaseEntity
 
     public bool IsActive{ get; set; } = true;
 
+    public bool MustResetPassword{ get; set; }
+
     public ICollection<StudentLessonProgress>
     LessonProgresses
    { get; set; }

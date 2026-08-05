@@ -191,6 +191,32 @@ h1:focus{
     box-shadow: none;
 }
 
+.onboarding-card{
+    overflow: hidden;
+}
+
+.onboarding-card .mud-tabs-toolbar{
+    background: #f8fafc;
+    border: 1px solid var(--app-border);
+    border-radius: var(--app-radius);
+    margin-bottom: 10px;
+    padding: 4px;
+}
+
+.onboarding-card .mud-tab{
+    border-radius: 6px;
+    min-height: 42px;
+}
+
+.onboarding-card .mud-tab.mud-tab-active{
+    background: #ffffff;
+    box-shadow: 0 4px 14px rgba(21, 33, 45, 0.08);
+}
+
+.onboarding-card .mud-input-control{
+    margin-bottom: 6px;
+}
+
 .muted-text{
     color: var(--app-muted);
 }

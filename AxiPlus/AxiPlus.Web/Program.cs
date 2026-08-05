@@ -4,6 +4,7 @@ using AxiPlus.Web.Services;
 using AxiPlus.Web.Models;
 using MudBlazor.Services;
 using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.HttpOverrides;
 
 
 var builder = WebApplication.CreateBuilder(args);
@@ -20,9 +21,7 @@ builder.Logging.AddAxiCoreEnvironmentLogging(
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
 
-var dataProtectionPath = Path.Combine(
-    builder.Environment.ContentRootPath,
-    "DataProtectionKeys");
+var dataProtectionPath = ResolveDataProtectionKeysPath(builder, "AxiPlus.Web");
 
 Directory.CreateDirectory(dataProtectionPath);
 
@@ -63,6 +62,12 @@ builder.Services.AddScoped<AdminPortalApiService>();
 builder.Services.AddScoped<OperationsApiService>();
 builder.Services.AddMudServices();
 
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    options.KnownNetworks.Clear();
+    options.KnownProxies.Clear();
+});
 
 var app = builder.Build();
 
@@ -75,6 +80,7 @@ if (!app.Environment.IsDevelopment())
     app.UseHsts();
 }
 
+app.UseForwardedHeaders();
 app.UseHttpsRedirection();
 
 app.UseAntiforgery();
@@ -91,3 +97,19 @@ app.Lifetime.ApplicationStarted.Register(() =>
 });
 
 app.Run();
+
+static string ResolveDataProtectionKeysPath(
+    WebApplicationBuilder builder,
+    string applicationName)
+{
+    var configuredPath = builder.Configuration["DataProtection:KeysPath"];
+    if (!string.IsNullOrWhiteSpace(configuredPath))
+    {
+        return configuredPath;
+    }
+
+    var homePath = Environment.GetEnvironmentVariable("HOME");
+    return !string.IsNullOrWhiteSpace(homePath)
+        ? Path.Combine(homePath, ".aspnet", "DataProtection-Keys", applicationName)
+        : Path.Combine(builder.Environment.ContentRootPath, "DataProtectionKeys");
+}

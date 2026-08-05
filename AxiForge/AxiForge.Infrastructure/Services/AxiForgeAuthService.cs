@@ -64,7 +64,13 @@ public sealed class AxiForgeAuthService : IAuthService
 
             if (!hasAxiForgeAccess)
             {
-                return null;
+                throw new UnauthorizedAccessException(
+                    "Your current plan does not include AxiForge coding practice. Please upgrade to access practice, assessments, and interviews.");
+            }
+
+            if (account.MustResetPassword)
+            {
+                return CreateResponse(account);
             }
 
             account.LastLoginAt = DateTime.UtcNow;
@@ -209,6 +215,49 @@ public sealed class AxiForgeAuthService : IAuthService
     }
 
     /// <summary>
+    /// Replaces the generated temporary password used after AxiPlus registration.
+    /// Returns true only when the temporary password matches the active shared account.
+    /// </summary>
+    public async Task<bool> ResetFirstLoginPasswordAsync(
+        FirstLoginPasswordResetRequestDto request,
+        CancellationToken cancellationToken)
+    {
+        using var trace = FunctionTrace.Enter(_logger, nameof(AxiForgeAuthService), nameof(ResetFirstLoginPasswordAsync));
+        try
+        {
+            var email = request.Email.Trim().ToLowerInvariant();
+            if (string.IsNullOrWhiteSpace(email) ||
+                string.IsNullOrWhiteSpace(request.TemporaryPassword) ||
+                string.IsNullOrWhiteSpace(request.NewPassword) ||
+                request.NewPassword.Length < 8)
+            {
+                return false;
+            }
+
+            var account = await _context.Users
+                .FirstOrDefaultAsync(x => x.Email == email && x.IsActive, cancellationToken);
+
+            if (account == null ||
+                !BCrypt.Net.BCrypt.Verify(request.TemporaryPassword, account.PasswordHash))
+            {
+                return false;
+            }
+
+            account.PasswordHash = BCrypt.Net.BCrypt.HashPassword(request.NewPassword);
+            account.MustResetPassword = false;
+            account.EmailConfirmed = true;
+
+            await _context.SaveChangesAsync(cancellationToken);
+            return true;
+        }
+        catch (Exception ex)
+        {
+            trace.Exception(ex);
+            throw;
+        }
+    }
+
+    /// <summary>
     /// Confirms an AxiForge email address using a signed short-lived token.
     /// Returns true when the token is valid and the account is marked confirmed.
     /// </summary>
@@ -293,7 +342,8 @@ public sealed class AxiForgeAuthService : IAuthService
                 Email = account.Email,
                 FullName = account.FullName,
                 Role = AxiCoreRoleNames.Student,
-                EmailConfirmed = account.EmailConfirmed
+                EmailConfirmed = account.EmailConfirmed,
+                MustResetPassword = account.MustResetPassword
             };
         }
         catch (Exception ex)

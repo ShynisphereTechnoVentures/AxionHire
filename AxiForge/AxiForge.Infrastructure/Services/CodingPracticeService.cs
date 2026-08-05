@@ -124,6 +124,7 @@ public sealed class CodingPracticeService : ICodingPracticeService
                 .FirstAsync(x => x.Id == request.ProblemId, cancellationToken);
 
             var testCases = problem.TestCases
+                .Where(x => !request.UseSampleOnly || !x.IsHidden)
                 .OrderBy(x => x.Order)
                 .Select(x => new CodingTestCaseDto
                 {

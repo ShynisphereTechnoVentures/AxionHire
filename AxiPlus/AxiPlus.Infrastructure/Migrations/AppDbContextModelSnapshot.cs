@@ -12,9 +12,9 @@ namespace AxiPlus.Infrastructure.Migrations
 {
     [DbContext(typeof(AppDbContext))]
     partial class AppDbContextModelSnapshot : ModelSnapshot
-   {
+    {
         protected override void BuildModel(ModelBuilder modelBuilder)
-       {
+        {
 #pragma warning disable 612, 618
             modelBuilder
                 .HasAnnotation("ProductVersion", "9.0.8")
@@ -23,7 +23,7 @@ namespace AxiPlus.Infrastructure.Migrations
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
             modelBuilder.Entity("AxiPlus.Domain.Entities.Assignment", b =>
-               {
+                {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
@@ -81,7 +81,7 @@ namespace AxiPlus.Infrastructure.Migrations
                 });
 
             modelBuilder.Entity("AxiPlus.Domain.Entities.AssignmentSubmission", b =>
-               {
+                {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
@@ -130,7 +130,7 @@ namespace AxiPlus.Infrastructure.Migrations
                 });
 
             modelBuilder.Entity("AxiPlus.Domain.Entities.Attendance", b =>
-               {
+                {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
@@ -156,7 +156,7 @@ namespace AxiPlus.Infrastructure.Migrations
                 });
 
             modelBuilder.Entity("AxiPlus.Domain.Entities.AttendanceDiscrepancy", b =>
-               {
+                {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
@@ -207,7 +207,7 @@ namespace AxiPlus.Infrastructure.Migrations
                 });
 
             modelBuilder.Entity("AxiPlus.Domain.Entities.Batch", b =>
-               {
+                {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
@@ -256,7 +256,7 @@ namespace AxiPlus.Infrastructure.Migrations
                 });
 
             modelBuilder.Entity("AxiPlus.Domain.Entities.Lesson", b =>
-               {
+                {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
@@ -299,7 +299,7 @@ namespace AxiPlus.Infrastructure.Migrations
                 });
 
             modelBuilder.Entity("AxiPlus.Domain.Entities.LessonLiveClass", b =>
-               {
+                {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
@@ -332,7 +332,7 @@ namespace AxiPlus.Infrastructure.Migrations
                 });
 
             modelBuilder.Entity("AxiPlus.Domain.Entities.MeetingRequest", b =>
-               {
+                {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
@@ -390,7 +390,7 @@ namespace AxiPlus.Infrastructure.Migrations
                 });
 
             modelBuilder.Entity("AxiPlus.Domain.Entities.MentorProfile", b =>
-               {
+                {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
@@ -436,7 +436,7 @@ namespace AxiPlus.Infrastructure.Migrations
                 });
 
             modelBuilder.Entity("AxiPlus.Domain.Entities.Module", b =>
-               {
+                {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("integer");
@@ -471,7 +471,7 @@ namespace AxiPlus.Infrastructure.Migrations
                 });
 
             modelBuilder.Entity("AxiPlus.Domain.Entities.ModuleResource", b =>
-               {
+                {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
@@ -500,7 +500,7 @@ namespace AxiPlus.Infrastructure.Migrations
                 });
 
             modelBuilder.Entity("AxiPlus.Domain.Entities.Role", b =>
-               {
+                {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("integer");
@@ -517,7 +517,7 @@ namespace AxiPlus.Infrastructure.Migrations
                 });
 
             modelBuilder.Entity("AxiPlus.Domain.Entities.SalarySlip", b =>
-               {
+                {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
@@ -563,7 +563,7 @@ namespace AxiPlus.Infrastructure.Migrations
                 });
 
             modelBuilder.Entity("AxiPlus.Domain.Entities.Session", b =>
-               {
+                {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
@@ -597,7 +597,7 @@ namespace AxiPlus.Infrastructure.Migrations
                 });
 
             modelBuilder.Entity("AxiPlus.Domain.Entities.Student", b =>
-               {
+                {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
@@ -606,7 +606,7 @@ namespace AxiPlus.Infrastructure.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
-                    b.Property<Guid>("BatchId")
+                    b.Property<Guid?>("BatchId")
                         .HasColumnType("uuid");
 
                     b.Property<string>("CollegeName")
@@ -654,7 +654,7 @@ namespace AxiPlus.Infrastructure.Migrations
                 });
 
             modelBuilder.Entity("AxiPlus.Domain.Entities.StudentBillingAccount", b =>
-               {
+                {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
@@ -703,7 +703,7 @@ namespace AxiPlus.Infrastructure.Migrations
                 });
 
             modelBuilder.Entity("AxiPlus.Domain.Entities.StudentLessonProgress", b =>
-               {
+                {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
@@ -750,7 +750,7 @@ namespace AxiPlus.Infrastructure.Migrations
                 });
 
             modelBuilder.Entity("AxiPlus.Domain.Entities.StudentModule", b =>
-               {
+                {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
@@ -795,7 +795,7 @@ namespace AxiPlus.Infrastructure.Migrations
                 });
 
             modelBuilder.Entity("AxiPlus.Domain.Entities.StudentNotification", b =>
-               {
+                {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
@@ -835,7 +835,7 @@ namespace AxiPlus.Infrastructure.Migrations
                 });
 
             modelBuilder.Entity("AxiPlus.Domain.Entities.StudentPayment", b =>
-               {
+                {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
@@ -888,7 +888,7 @@ namespace AxiPlus.Infrastructure.Migrations
                 });
 
             modelBuilder.Entity("AxiPlus.Domain.Entities.SupportTicket", b =>
-               {
+                {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
@@ -928,7 +928,7 @@ namespace AxiPlus.Infrastructure.Migrations
                 });
 
             modelBuilder.Entity("AxiPlus.Domain.Entities.Track", b =>
-               {
+                {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("integer");
@@ -959,7 +959,7 @@ namespace AxiPlus.Infrastructure.Migrations
                 });
 
             modelBuilder.Entity("AxiPlus.Domain.Entities.TrackModule", b =>
-               {
+                {
                     b.Property<int>("TrackId")
                         .HasColumnType("integer");
 
@@ -977,7 +977,7 @@ namespace AxiPlus.Infrastructure.Migrations
                 });
 
             modelBuilder.Entity("AxiPlus.Domain.Entities.User", b =>
-               {
+                {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
@@ -994,6 +994,9 @@ namespace AxiPlus.Infrastructure.Migrations
                         .HasColumnType("text");
 
                     b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("MustResetPassword")
                         .HasColumnType("boolean");
 
                     b.Property<string>("PasswordHash")
@@ -1014,7 +1017,7 @@ namespace AxiPlus.Infrastructure.Migrations
                 });
 
             modelBuilder.Entity("AxiPlus.Domain.Entities.Assignment", b =>
-               {
+                {
                     b.HasOne("AxiPlus.Domain.Entities.User", "AssignedMentorUser")
                         .WithMany()
                         .HasForeignKey("AssignedMentorUserId")
@@ -1046,7 +1049,7 @@ namespace AxiPlus.Infrastructure.Migrations
                 });
 
             modelBuilder.Entity("AxiPlus.Domain.Entities.AssignmentSubmission", b =>
-               {
+                {
                     b.HasOne("AxiPlus.Domain.Entities.Assignment", "Assignment")
                         .WithMany("Submissions")
                         .HasForeignKey("AssignmentId")
@@ -1065,7 +1068,7 @@ namespace AxiPlus.Infrastructure.Migrations
                 });
 
             modelBuilder.Entity("AxiPlus.Domain.Entities.AttendanceDiscrepancy", b =>
-               {
+                {
                     b.HasOne("AxiPlus.Domain.Entities.User", "ReviewedByUser")
                         .WithMany()
                         .HasForeignKey("ReviewedByUserId")
@@ -1091,7 +1094,7 @@ namespace AxiPlus.Infrastructure.Migrations
                 });
 
             modelBuilder.Entity("AxiPlus.Domain.Entities.Batch", b =>
-               {
+                {
                     b.HasOne("AxiPlus.Domain.Entities.User", "AssistantMentor")
                         .WithMany()
                         .HasForeignKey("AssistantMentorId");
@@ -1114,7 +1117,7 @@ namespace AxiPlus.Infrastructure.Migrations
                 });
 
             modelBuilder.Entity("AxiPlus.Domain.Entities.Lesson", b =>
-               {
+                {
                     b.HasOne("AxiPlus.Domain.Entities.Module", "Module")
                         .WithMany("Lessons")
                         .HasForeignKey("ModuleId")
@@ -1125,7 +1128,7 @@ namespace AxiPlus.Infrastructure.Migrations
                 });
 
             modelBuilder.Entity("AxiPlus.Domain.Entities.LessonLiveClass", b =>
-               {
+                {
                     b.HasOne("AxiPlus.Domain.Entities.Lesson", "Lesson")
                         .WithMany("LiveClasses")
                         .HasForeignKey("LessonId")
@@ -1136,7 +1139,7 @@ namespace AxiPlus.Infrastructure.Migrations
                 });
 
             modelBuilder.Entity("AxiPlus.Domain.Entities.MeetingRequest", b =>
-               {
+                {
                     b.HasOne("AxiPlus.Domain.Entities.Batch", "Batch")
                         .WithMany()
                         .HasForeignKey("BatchId")
@@ -1163,7 +1166,7 @@ namespace AxiPlus.Infrastructure.Migrations
                 });
 
             modelBuilder.Entity("AxiPlus.Domain.Entities.MentorProfile", b =>
-               {
+                {
                     b.HasOne("AxiPlus.Domain.Entities.User", "User")
                         .WithMany()
                         .HasForeignKey("UserId")
@@ -1174,7 +1177,7 @@ namespace AxiPlus.Infrastructure.Migrations
                 });
 
             modelBuilder.Entity("AxiPlus.Domain.Entities.ModuleResource", b =>
-               {
+                {
                     b.HasOne("AxiPlus.Domain.Entities.Module", "Module")
                         .WithMany("Resources")
                         .HasForeignKey("ModuleId")
@@ -1185,7 +1188,7 @@ namespace AxiPlus.Infrastructure.Migrations
                 });
 
             modelBuilder.Entity("AxiPlus.Domain.Entities.SalarySlip", b =>
-               {
+                {
                     b.HasOne("AxiPlus.Domain.Entities.User", "UploadedByUser")
                         .WithMany()
                         .HasForeignKey("UploadedByUserId")
@@ -1204,12 +1207,10 @@ namespace AxiPlus.Infrastructure.Migrations
                 });
 
             modelBuilder.Entity("AxiPlus.Domain.Entities.Student", b =>
-               {
+                {
                     b.HasOne("AxiPlus.Domain.Entities.Batch", "Batch")
                         .WithMany()
-                        .HasForeignKey("BatchId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .HasForeignKey("BatchId");
 
                     b.HasOne("AxiPlus.Domain.Entities.Track", "Track")
                         .WithMany()
@@ -1223,7 +1224,7 @@ namespace AxiPlus.Infrastructure.Migrations
                 });
 
             modelBuilder.Entity("AxiPlus.Domain.Entities.StudentBillingAccount", b =>
-               {
+                {
                     b.HasOne("AxiPlus.Domain.Entities.Student", "Student")
                         .WithOne("BillingAccount")
                         .HasForeignKey("AxiPlus.Domain.Entities.StudentBillingAccount", "StudentId")
@@ -1234,7 +1235,7 @@ namespace AxiPlus.Infrastructure.Migrations
                 });
 
             modelBuilder.Entity("AxiPlus.Domain.Entities.StudentLessonProgress", b =>
-               {
+                {
                     b.HasOne("AxiPlus.Domain.Entities.Lesson", "Lesson")
                         .WithMany("Progresses")
                         .HasForeignKey("LessonId")
@@ -1264,7 +1265,7 @@ namespace AxiPlus.Infrastructure.Migrations
                 });
 
             modelBuilder.Entity("AxiPlus.Domain.Entities.StudentModule", b =>
-               {
+                {
                     b.HasOne("AxiPlus.Domain.Entities.Module", "Module")
                         .WithMany()
                         .HasForeignKey("ModuleId")
@@ -1283,7 +1284,7 @@ namespace AxiPlus.Infrastructure.Migrations
                 });
 
             modelBuilder.Entity("AxiPlus.Domain.Entities.StudentNotification", b =>
-               {
+                {
                     b.HasOne("AxiPlus.Domain.Entities.Student", "Student")
                         .WithMany()
                         .HasForeignKey("StudentId")
@@ -1294,7 +1295,7 @@ namespace AxiPlus.Infrastructure.Migrations
                 });
 
             modelBuilder.Entity("AxiPlus.Domain.Entities.StudentPayment", b =>
-               {
+                {
                     b.HasOne("AxiPlus.Domain.Entities.Student", "Student")
                         .WithMany()
                         .HasForeignKey("StudentId")
@@ -1305,7 +1306,7 @@ namespace AxiPlus.Infrastructure.Migrations
                 });
 
             modelBuilder.Entity("AxiPlus.Domain.Entities.SupportTicket", b =>
-               {
+                {
                     b.HasOne("AxiPlus.Domain.Entities.Student", "Student")
                         .WithMany()
                         .HasForeignKey("StudentId")
@@ -1316,7 +1317,7 @@ namespace AxiPlus.Infrastructure.Migrations
                 });
 
             modelBuilder.Entity("AxiPlus.Domain.Entities.TrackModule", b =>
-               {
+                {
                     b.HasOne("AxiPlus.Domain.Entities.Module", "Module")
                         .WithMany("TrackModules")
                         .HasForeignKey("ModuleId")
@@ -1335,7 +1336,7 @@ namespace AxiPlus.Infrastructure.Migrations
                 });
 
             modelBuilder.Entity("AxiPlus.Domain.Entities.User", b =>
-               {
+                {
                     b.HasOne("AxiPlus.Domain.Entities.Role", "Role")
                         .WithMany("Users")
                         .HasForeignKey("RoleId")
@@ -1346,19 +1347,19 @@ namespace AxiPlus.Infrastructure.Migrations
                 });
 
             modelBuilder.Entity("AxiPlus.Domain.Entities.Assignment", b =>
-               {
+                {
                     b.Navigation("Submissions");
                 });
 
             modelBuilder.Entity("AxiPlus.Domain.Entities.Lesson", b =>
-               {
+                {
                     b.Navigation("LiveClasses");
 
                     b.Navigation("Progresses");
                 });
 
             modelBuilder.Entity("AxiPlus.Domain.Entities.Module", b =>
-               {
+                {
                     b.Navigation("Lessons");
 
                     b.Navigation("Resources");
@@ -1367,24 +1368,24 @@ namespace AxiPlus.Infrastructure.Migrations
                 });
 
             modelBuilder.Entity("AxiPlus.Domain.Entities.Role", b =>
-               {
+                {
                     b.Navigation("Users");
                 });
 
             modelBuilder.Entity("AxiPlus.Domain.Entities.Student", b =>
-               {
+                {
                     b.Navigation("BillingAccount");
 
                     b.Navigation("LessonProgresses");
                 });
 
             modelBuilder.Entity("AxiPlus.Domain.Entities.Track", b =>
-               {
+                {
                     b.Navigation("TrackModules");
                 });
 
             modelBuilder.Entity("AxiPlus.Domain.Entities.User", b =>
-               {
+                {
                     b.Navigation("LessonProgresses");
                 });
 #pragma warning restore 612, 618

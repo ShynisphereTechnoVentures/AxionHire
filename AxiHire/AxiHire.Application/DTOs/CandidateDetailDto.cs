@@ -18,5 +18,15 @@ public sealed class CandidateDetailDto
 
     public DateTime LastSyncedAt { get; set; }
 
+    public bool IsShortlisted { get; set; }
+
+    public DateTime? ShortlistedAt { get; set; }
+
+    public string ShortlistedBy { get; set; } = string.Empty;
+
     public List<CandidateInviteDto> Invites { get; set; } = new();
+
+    public List<CandidateNoteDto> Notes { get; set; } = new();
+
+    public List<CandidateAccessAuditDto> AccessAudit { get; set; } = new();
 }
