@@ -1,21 +1,21 @@
 {
   "$schema": "https://json.schemastore.org/launchsettings.json",
-  "profiles":{
-    "http":{
+  "profiles": {
+    "http": {
       "commandName": "Project",
       "dotnetRunMessages": true,
       "launchBrowser": true,
-      "applicationUrl": "http://localhost:5094",
-      "environmentVariables":{
+      "applicationUrl": "http://localhost:5099",
+      "environmentVariables": {
         "ASPNETCORE_ENVIRONMENT": "Development"
       }
     },
-    "https":{
+    "https": {
       "commandName": "Project",
       "dotnetRunMessages": true,
       "launchBrowser": true,
-      "applicationUrl": "https://localhost:7246;http://localhost:5094",
-      "environmentVariables":{
+      "applicationUrl": "https://localhost:7246;http://localhost:5099",
+      "environmentVariables": {
         "ASPNETCORE_ENVIRONMENT": "Development"
       }
     }

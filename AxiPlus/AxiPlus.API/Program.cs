@@ -22,6 +22,11 @@ using AxiPlus.API.Filters;
 using AxiPlus.API.Seed;
 
 var builder = WebApplication.CreateBuilder(args);
+ProductionSecretGuard.Validate(builder.Environment.IsProduction(),
+    ("Jwt:Key", builder.Configuration["Jwt:Key"], 48),
+    ("SignedTokens:SigningKey", builder.Configuration["SignedTokens:SigningKey"], 48),
+    ("ConnectionStrings:DefaultConnection", builder.Configuration.GetConnectionString("DefaultConnection"), 20),
+    ("ConnectionStrings:AxiCoreDb", builder.Configuration.GetConnectionString("AxiCoreDb"), 20));
 
 builder.Logging.ClearProviders();
 builder.Logging.AddConsole();
@@ -47,32 +52,35 @@ builder.Services.AddScoped<JwtService>();
 builder.Services.AddScoped<BatchAllocationService>();
 builder.Services.AddTracedScoped<IDashboardService, DashboardService>();
 builder.Services.AddTracedScoped<IModuleService, ModuleService>();
+builder.Services.AddTracedScoped<IModuleExaminationService, ModuleExaminationService>();
+builder.Services.AddTracedScoped<IAcademicOperationsService, AcademicOperationsService>();
+builder.Services.AddTracedScoped<ICareerLifecycleService, CareerLifecycleService>();
 builder.Services.Configure<SignedTokenOptions>(
     builder.Configuration.GetSection("SignedTokens"));
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
    {
-        options.TokenValidationParameters = new TokenValidationParameters
-       {        
-            ValidateIssuer = true,
-            ValidateAudience = true,
-            ValidateLifetime = true,
-            ValidateIssuerSigningKey = true,
+       options.TokenValidationParameters = new TokenValidationParameters
+       {
+           ValidateIssuer = true,
+           ValidateAudience = true,
+           ValidateLifetime = true,
+           ValidateIssuerSigningKey = true,
 
-            ValidIssuer = builder.Configuration["Jwt:Issuer"],
-            ValidAudience = builder.Configuration["Jwt:Audience"],
+           ValidIssuer = builder.Configuration["Jwt:Issuer"],
+           ValidAudience = builder.Configuration["Jwt:Audience"],
 
-            IssuerSigningKey = new SymmetricSecurityKey(
-                Encoding.UTF8.GetBytes(
-                    builder.Configuration["Jwt:Key"]!))
-        };
-    });
+           IssuerSigningKey = new SymmetricSecurityKey(
+               Encoding.UTF8.GetBytes(
+                   builder.Configuration["Jwt:Key"]!))
+       };
+   });
 builder.Services.AddSwaggerGen(options =>
 {
     options.SwaggerDoc("v1",
         new OpenApiInfo
-       {        
+        {
             Title = "AxiPlus.API",
             Version = "v1"
         });
@@ -80,7 +88,7 @@ builder.Services.AddSwaggerGen(options =>
     options.AddSecurityDefinition(
         "Bearer",
         new OpenApiSecurityScheme
-       {        
+        {
             Name = "Authorization",
 
             Type = SecuritySchemeType.Http,
@@ -97,13 +105,13 @@ builder.Services.AddSwaggerGen(options =>
 
     options.AddSecurityRequirement(
         new OpenApiSecurityRequirement
-       {        
-           {        
+       {
+           {
                 new OpenApiSecurityScheme
-               {        
+               {
                     Reference =
                         new OpenApiReference
-                       {        
+                       {
                             Type = ReferenceType.SecurityScheme,
 
                             Id = "Bearer"
@@ -149,18 +157,18 @@ builder.Services.AddCors(options =>
     options.AddPolicy("AllowBlazor",
         policy =>
        {
-            policy
-                .AllowAnyHeader()
-                .AllowAnyMethod()
-                .AllowCredentials()
-                .WithOrigins(GetAllowedOrigins(
-                    builder.Configuration,
-                    "http://localhost:5089",
-                    "http://localhost:5090",
-                    "http://localhost:5092",
-                    "http://localhost:5094",
-                    "https://localhost:7246"));
-        });
+           policy
+               .AllowAnyHeader()
+               .AllowAnyMethod()
+               .AllowCredentials()
+               .WithOrigins(GetAllowedOrigins(
+                   builder.Configuration,
+                   "http://localhost:5089",
+                   "http://localhost:5090",
+                   "http://localhost:5092",
+                   "http://localhost:5099",
+                   "https://localhost:7246"));
+       });
 });
 
 builder.Services.AddTracedScoped<ILessonService, LessonService>();
@@ -178,9 +186,9 @@ builder.Services.AddTracedScoped<IMentorPortalService, MentorPortalService>();
 builder.Services.AddTracedScoped<IAdminPortalService, AdminPortalService>();
 
 builder.Services.AddTracedScoped<IOperationsService, OperationsService>();
+builder.Services.AddTracedScoped<ILessonEditorService, LessonEditorService>();
 builder.Services.AddTracedScoped<IPracticeLaunchService, PracticeLaunchService>();
 builder.Services.AddScoped<AxiCoreAccountProvisioningService>();
-builder.Services.AddScoped<RegistrationCredentialEmailService>();
 
 var app = builder.Build();
 
@@ -191,14 +199,6 @@ using (var scope = app.Services.CreateScope())
 
     await dbContext.Database.MigrateAsync();
 
-    if (dbContext.Database.IsNpgsql())
-    {
-        await dbContext.Database.ExecuteSqlRawAsync("""
-            ALTER TABLE "Users" ADD COLUMN IF NOT EXISTS "MustResetPassword" boolean NOT NULL DEFAULT false;
-            ALTER TABLE "Students" ALTER COLUMN "BatchId" DROP NOT NULL;
-            """);
-    }
-
     var axiCoreDbContext = scope.ServiceProvider
         .GetRequiredService<AxiCoreDbContext>();
 
@@ -208,6 +208,27 @@ using (var scope = app.Services.CreateScope())
     {
         await axiCoreDbContext.Database.ExecuteSqlRawAsync("""
             ALTER TABLE "Users" ADD COLUMN IF NOT EXISTS "MustResetPassword" boolean NOT NULL DEFAULT false;
+            ALTER TABLE "Users" ADD COLUMN IF NOT EXISTS "EmailConfirmed" boolean NOT NULL DEFAULT false;
+            ALTER TABLE "Users" ADD COLUMN IF NOT EXISTS "LastLoginAt" timestamp with time zone NULL;
+            ALTER TABLE "Roles" ADD COLUMN IF NOT EXISTS "AxiPlusLegacyId" integer NULL;
+            """);
+    }
+
+    await AxiPlusUserTableMigration.EnsureAsync(
+        dbContext,
+        axiCoreDbContext,
+        CancellationToken.None);
+
+    await AxiCoreFinancialMigration.EnsureAndBackfillAsync(
+        dbContext, axiCoreDbContext, CancellationToken.None);
+
+    if (dbContext.Database.IsNpgsql())
+    {
+        await dbContext.Database.ExecuteSqlRawAsync("""
+            ALTER TABLE "Students" ALTER COLUMN "BatchId" DROP NOT NULL;
+            ALTER TABLE "Tracks" ADD COLUMN IF NOT EXISTS "Priority" integer NOT NULL DEFAULT 0;
+            ALTER TABLE "Tracks" ADD COLUMN IF NOT EXISTS "TargetJobRoles" character varying(500) NOT NULL DEFAULT '';
+            ALTER TABLE "Tracks" ADD COLUMN IF NOT EXISTS "CourseDuration" character varying(80) NOT NULL DEFAULT '';
             """);
     }
 
@@ -221,6 +242,7 @@ using (var scope = app.Services.CreateScope())
 
     await axiHireDbContext.Database.EnsureCreatedAsync();
     await AxiHireSchemaGuard.EnsureAsync(axiHireDbContext);
+    await AxiHireOperationalSchemaGuard.EnsureAsync(axiHireDbContext);
 
     if (axiForgeDbContext.Database.IsNpgsql())
     {
@@ -285,14 +307,27 @@ using (var scope = app.Services.CreateScope())
             """);
     }
 
-    await AxiPlusCatalogSeeder.SeedAsync(
-        dbContext,
-        CancellationToken.None);
+    var seedDataMode = builder.Configuration["SeedData:Mode"];
+    var seedDataDisabled = string.Equals(
+        seedDataMode,
+        "None",
+        StringComparison.OrdinalIgnoreCase);
+
+    if (!seedDataDisabled)
+    {
+        await AxiPlusCatalogSeeder.SeedAsync(
+            dbContext,
+            CancellationToken.None);
+
+        await AxiPlusCurriculumTimetableSeeder.SeedAsync(
+            dbContext,
+            CancellationToken.None);
+    }
 
     await AxiPlusDemoDataSeeder.SeedAsync(
         dbContext,
         axiCoreDbContext,
-        builder.Configuration["SeedData:Mode"],
+        seedDataMode,
         CancellationToken.None);
 }
 
@@ -330,6 +365,9 @@ app.MapModuleEndpoints();
 
 app.Run();
 
+/// <summary>
+/// Resolves data protection keys path for the current component.
+/// </summary>
 static string ResolveDataProtectionKeysPath(
     WebApplicationBuilder builder,
     string applicationName)
@@ -346,6 +384,9 @@ static string ResolveDataProtectionKeysPath(
         : Path.Combine(builder.Environment.ContentRootPath, "DataProtectionKeys");
 }
 
+/// <summary>
+/// Retrieves allowed origins for the current component.
+/// </summary>
 static string[] GetAllowedOrigins(
     IConfiguration configuration,
     params string[] defaults)

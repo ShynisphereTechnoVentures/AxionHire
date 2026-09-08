@@ -38,17 +38,6 @@ AxiPlus student creation now creates or updates a shared AxiCore user and grants
   - `POST /api/auth/confirm-email`
   - `POST /api/auth/resend-confirmation`
 
-## Email Confirmation
-
-The AxiCore user is created with `EmailConfirmed = false`, and AxiForge now issues short-lived signed purpose tokens for email confirmation.
-
-Delivery modes:
-
-- `EmailDelivery:Mode = Console`: local development fallback that writes the confirmation/reset link to logs.
-- `EmailDelivery:Mode = Smtp`: sends through the configured SMTP host, port, credentials, sender, and SSL setting.
-
-External delivery is now a deployment configuration task, not a missing application feature.
-
 ## Verification
 
 - `dotnet build .\AxiCore.sln --configuration Debug`

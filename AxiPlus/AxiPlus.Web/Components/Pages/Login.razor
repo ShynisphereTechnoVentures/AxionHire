@@ -9,35 +9,42 @@
 @inject AuthService AuthService
 @inject NavigationManager Navigation
 
-<PageTitle>Login</PageTitle>
+<PageTitle>AxiPlus Access</PageTitle>
 
-<div class="auth-card">
-    <div class="auth-card-title">
-        <MudText Typo="Typo.h4">Sign in</MudText>
-        <MudText Typo="Typo.body2" Class="muted-text">
-            AxiPlus account access
-        </MudText>
-    </div>
+<section class="auth-card axiplus-auth-card" aria-labelledby="login-heading">
+    <nav class="auth-tabs" aria-label="AxiPlus access options">
+        <a class="active" href="/login" aria-current="page">Login</a>
+        <a href="/forgot-password">Reset</a>
+        <a href="/register">Register</a>
+    </nav>
 
-    <form @onsubmit="HandleLogin" @onsubmit:preventDefault="true">
-        <div class="form-field mb-3">
-            <label for="login-email">Email</label>
+    <p class="auth-eyebrow">Student and mentor access</p>
+    <h2 id="login-heading">Login to AxiPlus</h2>
+    <p class="auth-form-copy">Continue your classes, assignments, progress and verified learning journey.</p>
+
+    <form class="axiplus-auth-form"
+          @onsubmit="HandleLogin"
+          @onsubmit:preventDefault="true"
+          aria-busy="@isSubmitting">
+        <label for="login-email">
+            <span>Email</span>
             <input id="login-email"
-                   class="form-control"
+                   type="email"
                    autocomplete="username"
+                   placeholder="student@example.com"
                    @bind="loginRequest.Email"
                    @bind:event="oninput" />
-        </div>
+        </label>
 
-        <div class="form-field mb-4">
-            <label for="login-password">Password</label>
+        <label for="login-password">
+            <span>Password</span>
             <input id="login-password"
-                   class="form-control"
                    type="password"
                    autocomplete="current-password"
+                   placeholder="Enter password"
                    @bind="loginRequest.Password"
                    @bind:event="oninput" />
-        </div>
+        </label>
 
         @if (mustResetPassword)
        {
@@ -45,51 +52,68 @@
                 This is your first login. Set a new password to continue.
             </MudAlert>
 
-            <div class="form-field mb-3">
-                <label for="new-password">New password</label>
+            <label for="new-password">
+                <span>New password</span>
                 <input id="new-password"
-                       class="form-control"
                        type="password"
                        autocomplete="new-password"
+                       placeholder="Create a new password"
                        @bind="newPassword"
                        @bind:event="oninput" />
-            </div>
+            </label>
 
-            <div class="form-field mb-4">
-                <label for="confirm-password">Confirm password</label>
+            <label for="confirm-password">
+                <span>Confirm password</span>
                 <input id="confirm-password"
-                       class="form-control"
                        type="password"
                        autocomplete="new-password"
+                       placeholder="Confirm new password"
                        @bind="confirmPassword"
                        @bind:event="oninput" />
-            </div>
+            </label>
         }
 
         @if (!string.IsNullOrEmpty(errorMessage))
        {
             <MudAlert Severity="Severity.Error" Dense="true" Class="mb-4">
-                @errorMessage
+                <MudStack Spacing="2">
+                    <MudText Typo="Typo.body2">@errorMessage</MudText>
+
+                    @if (showUpgradeAction)
+                   {
+                        <MudButton Variant="Variant.Filled"
+                                   Color="Color.Primary"
+                                   Href="/upgrade"
+                                   Size="Size.Small">
+                            Upgrade
+                        </MudButton>
+                    }
+                </MudStack>
             </MudAlert>
         }
 
-        <button type="button"
+        @if (isSubmitting)
+        {
+            <MudProgressLinear Color="Color.Primary"
+                               Indeterminate="true"
+                               Rounded="true"
+                               Class="login-progress mb-3" />
+        }
+
+        <button type="submit"
                 id="login-button"
-                class="btn btn-primary w-100"
+                class="auth-submit-button"
                 disabled="@isSubmitting"
-                @onclick="HandleLogin">
-            @(mustResetPassword ? "Set password and continue" : "Login")
+                aria-disabled="@isSubmitting">
+            @LoginButtonText
         </button>
     </form>
 
-    <MudStack Row="true"
-              Justify="Justify.Center"
-              Spacing="3"
-              Class="mt-4">
-        <MudLink Href="/forgot-password">Forgot password?</MudLink>
-        <MudLink Href="/register">Register</MudLink>
-    </MudStack>
-</div>
+    <div class="auth-quick-actions">
+        <a href="/forgot-password">Forgot password?</a>
+        <span>New to AxiPlus? <a href="/register">Create an account</a></span>
+    </div>
+</section>
 
 @code{      
     private LoginRequestDto loginRequest = new();
@@ -98,10 +122,20 @@
     private string newPassword = string.Empty;
     private string confirmPassword = string.Empty;
     private bool isSubmitting;
+    private bool showUpgradeAction;
+
+    private string LoginButtonText =>
+        isSubmitting
+            ? (mustResetPassword ? "Updating password..." : "Signing in...")
+            : (mustResetPassword ? "Set password and continue" : "Login");
 
     private async Task HandleLogin()
    {
+        if (isSubmitting)
+            return;
+
         errorMessage = string.Empty;
+        showUpgradeAction = false;
 
         if (string.IsNullOrWhiteSpace(loginRequest.Email) ||
             string.IsNullOrWhiteSpace(loginRequest.Password))
@@ -163,6 +197,9 @@
             errorMessage = string.IsNullOrWhiteSpace(AuthService.LastError)
                 ? "Login failed. Check that the API is running and the email/password are correct."
                 : AuthService.LastError;
+            showUpgradeAction = errorMessage.Contains(
+                "does not include AxiPlus training",
+                StringComparison.OrdinalIgnoreCase);
         }
     }
 
@@ -192,6 +229,7 @@
         mustResetPassword = false;
         newPassword = string.Empty;
         confirmPassword = string.Empty;
+        isSubmitting = false;
         await HandleLogin();
     }
 }

@@ -7,6 +7,7 @@ using AxiForge.Application.DTOs.Assessments;
 using AxiForge.Application.DTOs.Auth;
 using AxiForge.Application.DTOs.Coding;
 using AxiForge.Application.Interfaces;
+using AxiForge.API.Seed;
 using AxiForge.Infrastructure;
 using AxiForge.Infrastructure.Data;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -17,6 +18,12 @@ using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
 
 var builder = WebApplication.CreateBuilder(args);
+ProductionSecretGuard.Validate(builder.Environment.IsProduction(),
+    ("Jwt:Key", builder.Configuration["Jwt:Key"], 48),
+    ("SignedTokens:SigningKey", builder.Configuration["SignedTokens:SigningKey"], 48),
+    ("ConnectionStrings:AxiForgeDb", builder.Configuration.GetConnectionString("AxiForgeDb"), 20),
+    ("ConnectionStrings:AxiCoreDb", builder.Configuration.GetConnectionString("AxiCoreDb"), 20),
+    ("Judge0:ApiKey", builder.Configuration.GetValue<bool>("Judge0:Enabled") ? builder.Configuration["Judge0:ApiKey"] : "disabled-judge-provider", 16));
 
 builder.Logging.ClearProviders();
 builder.Logging.AddConsole();
@@ -134,70 +141,8 @@ using (var scope = app.Services.CreateScope())
             """);
     }
 
-    await context.Database.EnsureCreatedAsync();
-
-    if (context.Database.IsNpgsql())
-    {
-        await context.Database.ExecuteSqlRawAsync("""
-            ALTER TABLE "CodingProblems" ADD COLUMN IF NOT EXISTS "InputFormat" text NOT NULL DEFAULT '';
-            ALTER TABLE "CodingProblems" ADD COLUMN IF NOT EXISTS "OutputFormat" text NOT NULL DEFAULT '';
-            ALTER TABLE "CodingProblems" ADD COLUMN IF NOT EXISTS "Constraints" text NOT NULL DEFAULT '';
-            ALTER TABLE "CodingProblems" ADD COLUMN IF NOT EXISTS "Examples" text NOT NULL DEFAULT '';
-            ALTER TABLE "CodingProblems" ADD COLUMN IF NOT EXISTS "Explanation" text NOT NULL DEFAULT '';
-            ALTER TABLE "CodingProblems" ADD COLUMN IF NOT EXISTS "Tags" character varying(500) NOT NULL DEFAULT '';
-            ALTER TABLE "CodingProblems" ADD COLUMN IF NOT EXISTS "StarterCodeByLanguage" text NOT NULL DEFAULT '';
-            ALTER TABLE "CodingProblems" ADD COLUMN IF NOT EXISTS "TimeLimitMilliseconds" integer NOT NULL DEFAULT 1000;
-            ALTER TABLE "CodingProblems" ADD COLUMN IF NOT EXISTS "MemoryLimitKb" integer NOT NULL DEFAULT 262144;
-            ALTER TABLE "CodingProblems" ADD COLUMN IF NOT EXISTS "ClassTags" character varying(500) NOT NULL DEFAULT '';
-            ALTER TABLE "CodingProblems" ADD COLUMN IF NOT EXISTS "CompanyTags" character varying(500) NOT NULL DEFAULT '';
-            ALTER TABLE "CodingProblems" ADD COLUMN IF NOT EXISTS "ApprovalStatus" character varying(80) NOT NULL DEFAULT 'Approved';
-            ALTER TABLE "CodingProblems" ADD COLUMN IF NOT EXISTS "SubmittedForApprovalAt" timestamp with time zone NULL;
-            ALTER TABLE "CodingProblems" ADD COLUMN IF NOT EXISTS "ApprovedAt" timestamp with time zone NULL;
-            ALTER TABLE "CodingProblems" ADD COLUMN IF NOT EXISTS "ApprovedBy" character varying(256) NOT NULL DEFAULT '';
-            ALTER TABLE "CodingProblems" ADD COLUMN IF NOT EXISTS "RejectionReason" text NOT NULL DEFAULT '';
-            ALTER TABLE "CodingSubmissions" ADD COLUMN IF NOT EXISTS "LanguageId" integer NOT NULL DEFAULT 0;
-            ALTER TABLE "CodingSubmissions" ADD COLUMN IF NOT EXISTS "RuntimeMilliseconds" double precision NOT NULL DEFAULT 0;
-            ALTER TABLE "CodingSubmissions" ADD COLUMN IF NOT EXISTS "MemoryKb" integer NOT NULL DEFAULT 0;
-            ALTER TABLE "CodingSubmissions" ADD COLUMN IF NOT EXISTS "Judge0Tokens" text NOT NULL DEFAULT '';
-            ALTER TABLE "CodingSubmissions" ADD COLUMN IF NOT EXISTS "Judge0RawResult" text NOT NULL DEFAULT '';
-            ALTER TABLE "RoadmapTemplates" ADD COLUMN IF NOT EXISTS "ClassTags" character varying(500) NOT NULL DEFAULT '';
-            ALTER TABLE "RoadmapTemplates" ADD COLUMN IF NOT EXISTS "CompanyTags" character varying(500) NOT NULL DEFAULT '';
-            ALTER TABLE "RoadmapTemplates" ADD COLUMN IF NOT EXISTS "ApprovalStatus" character varying(80) NOT NULL DEFAULT 'Approved';
-            ALTER TABLE "RoadmapTemplates" ADD COLUMN IF NOT EXISTS "SubmittedForApprovalAt" timestamp with time zone NULL;
-            ALTER TABLE "RoadmapTemplates" ADD COLUMN IF NOT EXISTS "ApprovedAt" timestamp with time zone NULL;
-            ALTER TABLE "RoadmapTemplates" ADD COLUMN IF NOT EXISTS "ApprovedBy" character varying(256) NOT NULL DEFAULT '';
-            ALTER TABLE "RoadmapTemplates" ADD COLUMN IF NOT EXISTS "RejectionReason" text NOT NULL DEFAULT '';
-            ALTER TABLE "AssessmentTemplates" ADD COLUMN IF NOT EXISTS "ClassTags" character varying(500) NOT NULL DEFAULT '';
-            ALTER TABLE "AssessmentTemplates" ADD COLUMN IF NOT EXISTS "CompanyTags" character varying(500) NOT NULL DEFAULT '';
-            ALTER TABLE "AssessmentTemplates" ADD COLUMN IF NOT EXISTS "ApprovalStatus" character varying(80) NOT NULL DEFAULT 'Approved';
-            ALTER TABLE "AssessmentTemplates" ADD COLUMN IF NOT EXISTS "SubmittedForApprovalAt" timestamp with time zone NULL;
-            ALTER TABLE "AssessmentTemplates" ADD COLUMN IF NOT EXISTS "ApprovedAt" timestamp with time zone NULL;
-            ALTER TABLE "AssessmentTemplates" ADD COLUMN IF NOT EXISTS "ApprovedBy" character varying(256) NOT NULL DEFAULT '';
-            ALTER TABLE "AssessmentTemplates" ADD COLUMN IF NOT EXISTS "RejectionReason" text NOT NULL DEFAULT '';
-            CREATE TABLE IF NOT EXISTS "AdminAuditEntries" (
-                "Id" uuid NOT NULL,
-                "EntityType" character varying(80) NOT NULL,
-                "EntityId" uuid NULL,
-                "Action" character varying(80) NOT NULL,
-                "Summary" character varying(500) NOT NULL,
-                "ActorEmail" character varying(256) NOT NULL,
-                "CreatedAt" timestamp with time zone NOT NULL,
-                CONSTRAINT "PK_AdminAuditEntries" PRIMARY KEY ("Id")
-            );
-            CREATE TABLE IF NOT EXISTS "TaxonomyItems" (
-                "Id" uuid NOT NULL,
-                "Type" character varying(40) NOT NULL,
-                "Name" character varying(160) NOT NULL,
-                "Slug" character varying(180) NOT NULL,
-                "IsActive" boolean NOT NULL,
-                "DisplayOrder" integer NOT NULL,
-                "CreatedAt" timestamp with time zone NOT NULL,
-                CONSTRAINT "PK_TaxonomyItems" PRIMARY KEY ("Id")
-            );
-            CREATE UNIQUE INDEX IF NOT EXISTS "IX_TaxonomyItems_Type_Slug" ON "TaxonomyItems" ("Type", "Slug");
-            CREATE INDEX IF NOT EXISTS "IX_AdminAuditEntries_EntityType_EntityId" ON "AdminAuditEntries" ("EntityType", "EntityId");
-            """);
-    }
+    await LegacyMigrationAdopter.MigrateAsync(context, "20260821060421_InitialAxiForgeSchema", "CodingProblems");
+    await AxiForgePracticeSeeder.SeedAsync(context);
 }
 
 app.UseSwagger();
@@ -406,6 +351,20 @@ app.MapGet("/api/coding/submissions/me", async (
 })
 .RequireAuthorization(policy => policy.RequireRole("Student"));
 
+app.MapGet("/api/coding/bookmarks", async (ClaimsPrincipal user, AxiForgeDbContext context, CancellationToken ct) =>
+{
+    if (!Guid.TryParse(user.FindFirstValue(ClaimTypes.NameIdentifier), out var accountId)) return Results.Unauthorized();
+    return Results.Ok(await context.CodingProblemBookmarks.AsNoTracking().Where(x => x.AccountId == accountId).OrderByDescending(x => x.CreatedAt).Select(x => x.ProblemId).ToListAsync(ct));
+}).RequireAuthorization(policy => policy.RequireRole("Student"));
+
+app.MapPut("/api/coding/problems/{problemId:guid}/bookmark", async (Guid problemId, ClaimsPrincipal user, AxiForgeDbContext context, CancellationToken ct) =>
+{
+    if (!Guid.TryParse(user.FindFirstValue(ClaimTypes.NameIdentifier), out var accountId)) return Results.Unauthorized();
+    if (!await context.CodingProblems.AnyAsync(x => x.Id == problemId && x.IsPublished, ct)) return Results.NotFound();
+    var row = await context.CodingProblemBookmarks.SingleOrDefaultAsync(x => x.AccountId == accountId && x.ProblemId == problemId, ct);
+    if (row is null) context.CodingProblemBookmarks.Add(new AxiForge.Domain.Entities.CodingProblemBookmark { AccountId = accountId, ProblemId = problemId }); else context.CodingProblemBookmarks.Remove(row);
+    await context.SaveChangesAsync(ct); return Results.Ok(new { bookmarked = row is null });
+}).RequireAuthorization(policy => policy.RequireRole("Student"));
 app.MapGet("/api/roadmaps", async (
     IRoadmapService roadmapService,
     CancellationToken cancellationToken) =>
@@ -463,6 +422,14 @@ app.MapGet("/api/assessments/{assessmentId:guid}", async (
     return assessment == null ? Results.NotFound() : Results.Ok(assessment);
 });
 
+app.MapPost("/api/assessments/{assessmentId:guid}/start", async (
+    Guid assessmentId, ClaimsPrincipal user, IAssessmentService assessmentService, CancellationToken cancellationToken) =>
+{
+    var value = user.FindFirstValue(ClaimTypes.NameIdentifier);
+    return Guid.TryParse(value, out var accountId)
+        ? Results.Ok(await assessmentService.StartAsync(accountId, assessmentId, cancellationToken))
+        : Results.Unauthorized();
+}).RequireAuthorization(policy => policy.RequireRole("Student"));
 app.MapPost("/api/assessments/submit", async (
     SubmitAssessmentRequestDto request,
     ClaimsPrincipal user,
@@ -490,6 +457,9 @@ app.MapGet("/api/assessments/results/me", async (
 
 app.Run();
 
+/// <summary>
+/// Resolves data protection keys path for the current component.
+/// </summary>
 static string ResolveDataProtectionKeysPath(
     WebApplicationBuilder builder,
     string applicationName)
@@ -506,6 +476,9 @@ static string ResolveDataProtectionKeysPath(
         : Path.Combine(builder.Environment.ContentRootPath, "DataProtectionKeys");
 }
 
+/// <summary>
+/// Retrieves allowed origins for the current component.
+/// </summary>
 static string[] GetAllowedOrigins(
     IConfiguration configuration,
     params string[] defaults)

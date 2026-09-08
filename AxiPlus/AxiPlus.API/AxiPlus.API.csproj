@@ -24,6 +24,7 @@
     <ProjectReference Include="..\..\AxiCore.Shared\AxiCore.Diagnostics\AxiCore.Diagnostics.csproj" />
     <ProjectReference Include="..\..\AxiCore.Shared\AxiCore.Identity\AxiCore.Identity.csproj" />
     <ProjectReference Include="..\..\AxiCore.Shared\AxiCore.Persistence\AxiCore.Persistence.csproj" />
+    <ProjectReference Include="..\..\AxiCore.Shared\AxiCore.Security\AxiCore.Security.csproj" />
   </ItemGroup>
 
 </Project>

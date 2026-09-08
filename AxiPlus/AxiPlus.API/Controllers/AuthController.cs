@@ -20,6 +20,9 @@ public class AuthController : ControllerBase
     private readonly ILogger<AuthController> _logger;
 
 
+    /// <summary>
+    /// Initializes a new instance of AuthController.
+    /// </summary>
     public AuthController(
         AppDbContext context,
         AxiCoreDbContext axiCoreContext,
@@ -43,8 +46,7 @@ public class AuthController : ControllerBase
         try
         {
             var normalizedEmail = request.Email.Trim().ToLowerInvariant();
-            var user = await _context.Users
-                .Include(x => x.Role)
+            var user = await _axiCoreContext.Users
                 .FirstOrDefaultAsync(x => x.Email.ToLower() == normalizedEmail);
 
             if (user == null)
@@ -53,19 +55,14 @@ public class AuthController : ControllerBase
                 return Unauthorized("Invalid email or password");
             }
 
-            var axiCoreUser = await _axiCoreContext.Users
-                .FirstOrDefaultAsync(x => x.Email.ToLower() == normalizedEmail);
+            var roleName = await GetAxiPlusRoleAsync(user.Id);
+
+            if (string.IsNullOrWhiteSpace(roleName))
+            {
+                return Unauthorized("AxiPlus role is not assigned to this account.");
+            }
 
             var validPassword = BCrypt.Net.BCrypt.Verify(request.Password, user.PasswordHash);
-
-            if (!validPassword &&
-                axiCoreUser != null &&
-                BCrypt.Net.BCrypt.Verify(request.Password, axiCoreUser.PasswordHash))
-            {
-                user.PasswordHash = axiCoreUser.PasswordHash;
-                user.MustResetPassword = axiCoreUser.MustResetPassword;
-                validPassword = true;
-            }
 
             if (!validPassword)
             {
@@ -79,14 +76,12 @@ public class AuthController : ControllerBase
                 return Unauthorized("Account is inactive.");
             }
 
-            if (user.Role.Name == "Student")
+            if (roleName == "Student")
             {
-                var access = axiCoreUser == null
-                    ? null
-                    : await _axiCoreContext.UserProductAccess
-                        .FirstOrDefaultAsync(
-                            x => x.UserId == axiCoreUser.Id &&
-                                x.ProductCode == AxiCoreProductCodes.AxiPlus);
+                var access = await _axiCoreContext.UserProductAccess
+                    .FirstOrDefaultAsync(
+                        x => x.UserId == user.Id &&
+                            x.ProductCode == AxiCoreProductCodes.AxiPlus);
 
                 if (!IsActiveAccess(access?.Status))
                 {
@@ -94,14 +89,13 @@ public class AuthController : ControllerBase
                         "Your current plan does not include AxiPlus training. Please upgrade to access tracks, batches, lessons, and mentor support.");
                 }
 
-                if (user.MustResetPassword ||
-                    axiCoreUser?.MustResetPassword == true)
+                if (user.MustResetPassword)
                 {
                     return Ok(new LoginResponseDto
                     {
                         FullName = user.FullName,
                         Email = user.Email,
-                        Role = user.Role.Name,
+                        Role = roleName,
                         MustResetPassword = true
                     });
                 }
@@ -124,19 +118,20 @@ public class AuthController : ControllerBase
                 }
             }
 
-            if (axiCoreUser != null)
-            {
-                axiCoreUser.LastLoginAt = DateTime.UtcNow;
-                await _axiCoreContext.SaveChangesAsync();
-            }
+            user.LastLoginAt = DateTime.UtcNow;
+            await _axiCoreContext.SaveChangesAsync();
 
-            var token = _jwtService.GenerateToken(user);
+            var token = _jwtService.GenerateToken(
+                user.Id,
+                user.FullName,
+                user.Email,
+                roleName);
 
             var response = new LoginResponseDto
             {
                 Token = token,
                 FullName = user.FullName,
-                Role = user.Role.Name,
+                Role = roleName,
                 Email = user.Email,
                 MustResetPassword = false
             };
@@ -176,11 +171,7 @@ public class AuthController : ControllerBase
             }
 
             var normalizedEmail = request.Email.Trim().ToLowerInvariant();
-            var user = await _context.Users
-                .Include(x => x.Role)
-                .FirstOrDefaultAsync(x => x.Email.ToLower() == normalizedEmail);
-
-            var axiCoreUser = await _axiCoreContext.Users
+            var user = await _axiCoreContext.Users
                 .FirstOrDefaultAsync(x => x.Email.ToLower() == normalizedEmail);
 
             if (user == null)
@@ -188,15 +179,11 @@ public class AuthController : ControllerBase
                 return Unauthorized("Invalid temporary credentials.");
             }
 
-            var localPasswordValid = BCrypt.Net.BCrypt.Verify(
+            var passwordValid = BCrypt.Net.BCrypt.Verify(
                 request.TemporaryPassword,
                 user.PasswordHash);
-            var corePasswordValid = axiCoreUser != null &&
-                BCrypt.Net.BCrypt.Verify(
-                    request.TemporaryPassword,
-                    axiCoreUser.PasswordHash);
 
-            if (!localPasswordValid && !corePasswordValid)
+            if (!passwordValid)
             {
                 return Unauthorized("Invalid temporary credentials.");
             }
@@ -204,15 +191,7 @@ public class AuthController : ControllerBase
             var passwordHash = BCrypt.Net.BCrypt.HashPassword(request.NewPassword);
             user.PasswordHash = passwordHash;
             user.MustResetPassword = false;
-
-            if (axiCoreUser != null)
-            {
-                axiCoreUser.PasswordHash = passwordHash;
-                axiCoreUser.MustResetPassword = false;
-                axiCoreUser.EmailConfirmed = true;
-            }
-
-            await _context.SaveChangesAsync();
+            user.EmailConfirmed = true;
             await _axiCoreContext.SaveChangesAsync();
 
             return Ok(new
@@ -227,9 +206,38 @@ public class AuthController : ControllerBase
         }
     }
 
+    /// <summary>
+    /// Determines whether is active access for AuthController.
+    /// </summary>
     private static bool IsActiveAccess(string? status)
     {
         return status == AxiCoreProductAccessStatuses.Active ||
             status == AxiCoreProductAccessStatuses.Trial;
     }
+
+    /// <summary>
+    /// Retrieves axi plus role for AuthController.
+    /// </summary>
+    private async Task<string?> GetAxiPlusRoleAsync(Guid userId)
+    {
+        var roles = await _axiCoreContext.UserRoles
+            .Include(x => x.Role)
+            .Where(x => x.UserId == userId)
+            .Select(x => x.Role.Name)
+            .ToListAsync();
+
+        return AxiPlusRolePriority
+            .FirstOrDefault(role => roles.Contains(role)) ??
+            roles.FirstOrDefault();
+    }
+
+    private static readonly string[] AxiPlusRolePriority =
+    {
+        "SuperAdmin",
+        "Admin",
+        "MainMentor",
+        "AssistantMentor",
+        "Student",
+        "CollegeCoordinator"
+    };
 }

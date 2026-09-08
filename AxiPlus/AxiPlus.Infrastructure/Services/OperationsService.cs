@@ -1,5 +1,6 @@
 using AxiPlus.Application.DTOs.Operations;
 using AxiPlus.Application.Interfaces;
+using AxiCore.Persistence;
 using AxiPlus.Domain.Entities;
 using AxiPlus.Domain.Enums;
 using AxiPlus.Infrastructure.Data;
@@ -8,71 +9,90 @@ using Microsoft.EntityFrameworkCore;
 namespace AxiPlus.Infrastructure.Services;
 
 public class OperationsService : IOperationsService
-{        
+{
     private readonly AppDbContext _context;
+    private readonly AxiCoreDbContext _axiCoreContext;
 
-    public OperationsService(AppDbContext context)
-   {
+    /// <summary>
+    /// Initializes a new instance of OperationsService.
+    /// </summary>
+    public OperationsService(
+        AppDbContext context,
+        AxiCoreDbContext axiCoreContext)
+    {
         _context = context;
+        _axiCoreContext = axiCoreContext;
     }
 
+    /// <summary>
+    /// Retrieves mentor profile for OperationsService.
+    /// </summary>
     public async Task<MentorProfileDto?> GetMentorProfileAsync(Guid userId)
-   {
-        var user = await _context.Users
-            .Include(x => x.Role)
+    {
+        var user = await _axiCoreContext.Users
             .FirstOrDefaultAsync(x => x.Id == userId);
 
         if (user == null)
-       {
+        {
             return null;
         }
 
+        var roleName = await GetPrimaryRoleNameAsync(user.Id);
         var profile = await _context.MentorProfiles
             .FirstOrDefaultAsync(x => x.UserId == userId);
 
         return new MentorProfileDto
-       {        
+        {
             UserId = user.Id,
             FullName = user.FullName,
             Email = user.Email,
-            Role = user.Role.Name,
+            Role = roleName,
             PhoneNumber = profile?.PhoneNumber ?? string.Empty,
             Address = profile?.Address ?? string.Empty,
             EmergencyContact = profile?.EmergencyContact ?? string.Empty,
-            Designation = profile?.Designation ?? user.Role.Name,
+            Designation = profile?.Designation ?? roleName,
             JoinedDate = profile?.JoinedDate ?? user.CreatedAt,
             SalarySlips = await GetSalarySlipsAsync(userId)
         };
     }
 
+    /// <summary>
+    /// Retrieves salary slips for OperationsService.
+    /// </summary>
     public async Task<List<SalarySlipDto>> GetSalarySlipsAsync(Guid userId)
-   {
-        return await _context.SalarySlips
-            .Include(x => x.User)
+    {
+        var slips = await _context.SalarySlips
             .Where(x => x.UserId == userId)
             .OrderByDescending(x => x.Year)
             .ThenByDescending(x => x.Month)
-            .Select(x => MapSalarySlip(x))
             .ToListAsync();
+
+        var userNames = await GetUserNamesAsync(slips.Select(x => x.UserId));
+        return slips
+            .Select(x => MapSalarySlip(x, userNames))
+            .ToList();
     }
 
+    /// <summary>
+    /// Creates salary slip for OperationsService.
+    /// </summary>
     public async Task<SalarySlipDto?> CreateSalarySlipAsync(
         Guid adminUserId,
         CreateSalarySlipDto dto)
-   {
-        var userExists = await _context.Users.AnyAsync(x => x.Id == dto.UserId);
+    {
+        var userExists = await _axiCoreContext.Users.AnyAsync(x => x.Id == dto.UserId);
 
         if (!userExists ||
             dto.Month < 1 ||
             dto.Month > 12 ||
             dto.Year < 2000 ||
             string.IsNullOrWhiteSpace(dto.FileUrl))
-       {
+        {
             return null;
         }
 
         var slip = new SalarySlip
-       {        
+        {
             UserId = dto.UserId,
             Month = dto.Month,
             Year = dto.Year,
@@ -85,51 +105,57 @@ public class OperationsService : IOperationsService
         _context.SalarySlips.Add(slip);
         await _context.SaveChangesAsync();
 
-        return await _context.SalarySlips
-            .Include(x => x.User)
-            .Where(x => x.Id == slip.Id)
-            .Select(x => MapSalarySlip(x))
-            .FirstOrDefaultAsync();
+        var userNames = await GetUserNamesAsync(new[] { slip.UserId });
+        return MapSalarySlip(slip, userNames);
     }
 
+    /// <summary>
+    /// Retrieves mentor meeting requests for OperationsService.
+    /// </summary>
     public async Task<List<MeetingRequestDto>> GetMentorMeetingRequestsAsync(
         Guid mentorUserId)
-   {
-        return await _context.MeetingRequests
+    {
+        var requests = await _context.MeetingRequests
             .Include(x => x.Student)
-            .Include(x => x.MentorUser)
             .Include(x => x.Batch)
             .Where(x => x.MentorUserId == mentorUserId)
             .OrderByDescending(x => x.ScheduledAt)
-            .Select(x => MapMeetingRequest(x))
             .ToListAsync();
+
+        return await MapMeetingRequestsAsync(requests);
     }
 
+    /// <summary>
+    /// Retrieves student meeting requests for OperationsService.
+    /// </summary>
     public async Task<List<MeetingRequestDto>> GetStudentMeetingRequestsAsync(
         Guid studentUserId)
-   {
+    {
         var student = await _context.Students
             .FirstOrDefaultAsync(x => x.UserId == studentUserId);
 
         if (student == null)
-       {
+        {
             return new List<MeetingRequestDto>();
         }
 
-        return await _context.MeetingRequests
+        var requests = await _context.MeetingRequests
             .Include(x => x.Student)
-            .Include(x => x.MentorUser)
             .Include(x => x.Batch)
             .Where(x => x.StudentId == student.Id)
             .OrderByDescending(x => x.ScheduledAt)
-            .Select(x => MapMeetingRequest(x))
             .ToListAsync();
+
+        return await MapMeetingRequestsAsync(requests);
     }
 
+    /// <summary>
+    /// Creates meeting request for OperationsService.
+    /// </summary>
     public async Task<MeetingRequestDto?> CreateMeetingRequestAsync(
         Guid mentorUserId,
         CreateMeetingRequestDto dto)
-   {
+    {
         var batchIds = await GetMentorBatchIdsAsync(mentorUserId);
         var student = await _context.Students
             .FirstOrDefaultAsync(x =>
@@ -138,15 +164,17 @@ public class OperationsService : IOperationsService
                 batchIds.Contains(x.BatchId.Value));
 
         if (student == null || string.IsNullOrWhiteSpace(dto.Reason))
-       {
+        {
             return null;
         }
 
+        var batchId = student.BatchId.GetValueOrDefault();
+
         var request = new MeetingRequest
-       {        
+        {
             MentorUserId = mentorUserId,
             StudentId = student.Id,
-            BatchId = student.BatchId.Value,
+            BatchId = batchId,
             ScheduledAt = DateTime.SpecifyKind(dto.ScheduledAt, DateTimeKind.Utc),
             MeetingLink = dto.MeetingLink.Trim(),
             Reason = dto.Reason.Trim(),
@@ -155,7 +183,7 @@ public class OperationsService : IOperationsService
 
         _context.MeetingRequests.Add(request);
         _context.StudentNotifications.Add(new StudentNotification
-       {        
+        {
             StudentId = student.Id,
             Title = "Meeting request",
             Message = dto.Reason.Trim(),
@@ -167,16 +195,19 @@ public class OperationsService : IOperationsService
         return await GetMeetingRequestAsync(request.Id);
     }
 
+    /// <summary>
+    /// Performs the respond to meeting request operation for OperationsService.
+    /// </summary>
     public async Task<MeetingRequestDto?> RespondToMeetingRequestAsync(
         Guid studentUserId,
         Guid meetingRequestId,
         RespondMeetingRequestDto dto)
-   {
+    {
         var student = await _context.Students
             .FirstOrDefaultAsync(x => x.UserId == studentUserId);
 
         if (student == null)
-       {
+        {
             return null;
         }
 
@@ -186,7 +217,7 @@ public class OperationsService : IOperationsService
                 x.StudentId == student.Id);
 
         if (request == null)
-       {
+        {
             return null;
         }
 
@@ -199,18 +230,21 @@ public class OperationsService : IOperationsService
         return await GetMeetingRequestAsync(request.Id);
     }
 
+    /// <summary>
+    /// Updates meeting follow up for OperationsService.
+    /// </summary>
     public async Task<MeetingRequestDto?> UpdateMeetingFollowUpAsync(
         Guid mentorUserId,
         Guid meetingRequestId,
         UpdateMeetingFollowUpDto dto)
-   {
+    {
         var request = await _context.MeetingRequests
             .FirstOrDefaultAsync(x =>
                 x.Id == meetingRequestId &&
                 x.MentorUserId == mentorUserId);
 
         if (request == null)
-       {
+        {
             return null;
         }
 
@@ -223,14 +257,17 @@ public class OperationsService : IOperationsService
         return await GetMeetingRequestAsync(request.Id);
     }
 
+    /// <summary>
+    /// Retrieves student attendance discrepancies for OperationsService.
+    /// </summary>
     public async Task<List<AttendanceDiscrepancyDto>>
         GetStudentAttendanceDiscrepanciesAsync(Guid studentUserId)
-   {
+    {
         var student = await _context.Students
             .FirstOrDefaultAsync(x => x.UserId == studentUserId);
 
         if (student == null)
-       {
+        {
             return new List<AttendanceDiscrepancyDto>();
         }
 
@@ -243,9 +280,12 @@ public class OperationsService : IOperationsService
             .ToListAsync();
     }
 
+    /// <summary>
+    /// Retrieves mentor attendance discrepancies for OperationsService.
+    /// </summary>
     public async Task<List<AttendanceDiscrepancyDto>>
         GetMentorAttendanceDiscrepanciesAsync(Guid mentorUserId)
-   {
+    {
         var batchIds = await GetMentorBatchIdsAsync(mentorUserId);
 
         return await _context.AttendanceDiscrepancies
@@ -261,15 +301,18 @@ public class OperationsService : IOperationsService
             .ToListAsync();
     }
 
+    /// <summary>
+    /// Creates attendance discrepancy for OperationsService.
+    /// </summary>
     public async Task<AttendanceDiscrepancyDto?> CreateAttendanceDiscrepancyAsync(
         Guid studentUserId,
         CreateAttendanceDiscrepancyDto dto)
-   {
+    {
         var student = await _context.Students
             .FirstOrDefaultAsync(x => x.UserId == studentUserId);
 
         if (student == null)
-       {
+        {
             return null;
         }
 
@@ -279,7 +322,7 @@ public class OperationsService : IOperationsService
                 x.BatchId == student.BatchId);
 
         if (session == null || string.IsNullOrWhiteSpace(dto.Reason))
-       {
+        {
             return null;
         }
 
@@ -289,7 +332,7 @@ public class OperationsService : IOperationsService
                 x.StudentId == student.Id);
 
         var discrepancy = new AttendanceDiscrepancy
-       {        
+        {
             StudentId = student.Id,
             SessionId = session.Id,
             CurrentStatus = attendance?.Status,
@@ -304,11 +347,14 @@ public class OperationsService : IOperationsService
         return await GetAttendanceDiscrepancyAsync(discrepancy.Id);
     }
 
+    /// <summary>
+    /// Reviews attendance discrepancy for OperationsService.
+    /// </summary>
     public async Task<AttendanceDiscrepancyDto?> ReviewAttendanceDiscrepancyAsync(
         Guid mentorUserId,
         Guid discrepancyId,
         ReviewAttendanceDiscrepancyDto dto)
-   {
+    {
         var batchIds = await GetMentorBatchIdsAsync(mentorUserId);
         var discrepancy = await _context.AttendanceDiscrepancies
             .Include(x => x.Student)
@@ -318,7 +364,7 @@ public class OperationsService : IOperationsService
                 batchIds.Contains(x.Student.BatchId.Value));
 
         if (discrepancy == null)
-       {
+        {
             return null;
         }
 
@@ -328,16 +374,16 @@ public class OperationsService : IOperationsService
         discrepancy.UpdatedAt = DateTime.UtcNow;
 
         if (dto.Status == AttendanceDiscrepancyStatus.Approved)
-       {
+        {
             var attendance = await _context.Attendances
                 .FirstOrDefaultAsync(x =>
                     x.SessionId == discrepancy.SessionId &&
                     x.StudentId == discrepancy.StudentId);
 
             if (attendance == null)
-           {
+            {
                 attendance = new Attendance
-               {        
+                {
                     SessionId = discrepancy.SessionId,
                     StudentId = discrepancy.StudentId
                 };
@@ -354,20 +400,32 @@ public class OperationsService : IOperationsService
         return await GetAttendanceDiscrepancyAsync(discrepancy.Id);
     }
 
+    /// <summary>
+    /// Retrieves meeting request for OperationsService.
+    /// </summary>
     private async Task<MeetingRequestDto?> GetMeetingRequestAsync(Guid id)
-   {
-        return await _context.MeetingRequests
+    {
+        var request = await _context.MeetingRequests
             .Include(x => x.Student)
-            .Include(x => x.MentorUser)
             .Include(x => x.Batch)
             .Where(x => x.Id == id)
-            .Select(x => MapMeetingRequest(x))
             .FirstOrDefaultAsync();
+
+        if (request == null)
+        {
+            return null;
+        }
+
+        var mapped = await MapMeetingRequestsAsync(new[] { request });
+        return mapped.FirstOrDefault();
     }
 
+    /// <summary>
+    /// Retrieves attendance discrepancy for OperationsService.
+    /// </summary>
     private async Task<AttendanceDiscrepancyDto?> GetAttendanceDiscrepancyAsync(
         Guid id)
-   {
+    {
         return await _context.AttendanceDiscrepancies
             .Include(x => x.Student)
             .Include(x => x.Session)
@@ -376,8 +434,11 @@ public class OperationsService : IOperationsService
             .FirstOrDefaultAsync();
     }
 
+    /// <summary>
+    /// Retrieves mentor batch ids for OperationsService.
+    /// </summary>
     private async Task<List<Guid>> GetMentorBatchIdsAsync(Guid mentorUserId)
-   {
+    {
         return await _context.Batches
             .Where(x =>
                 x.IsActive &&
@@ -387,13 +448,20 @@ public class OperationsService : IOperationsService
             .ToListAsync();
     }
 
-    private static SalarySlipDto MapSalarySlip(SalarySlip slip)
-   {
+    /// <summary>
+    /// Maps salary slip for OperationsService.
+    /// </summary>
+    private static SalarySlipDto MapSalarySlip(
+        SalarySlip slip,
+        IReadOnlyDictionary<Guid, string> userNames)
+    {
         return new SalarySlipDto
-       {        
+        {
             Id = slip.Id,
             UserId = slip.UserId,
-            UserName = slip.User.FullName,
+            UserName = userNames.TryGetValue(slip.UserId, out var userName)
+                ? userName
+                : string.Empty,
             Month = slip.Month,
             Year = slip.Year,
             GrossAmount = slip.GrossAmount,
@@ -402,16 +470,23 @@ public class OperationsService : IOperationsService
         };
     }
 
-    private static MeetingRequestDto MapMeetingRequest(MeetingRequest request)
-   {
+    /// <summary>
+    /// Maps meeting request for OperationsService.
+    /// </summary>
+    private static MeetingRequestDto MapMeetingRequest(
+        MeetingRequest request,
+        IReadOnlyDictionary<Guid, string> userNames)
+    {
         return new MeetingRequestDto
-       {        
+        {
             Id = request.Id,
             StudentId = request.StudentId,
             StudentName = request.Student.FullName,
             StudentPhoneNumber = request.Student.PhoneNumber,
             MentorUserId = request.MentorUserId,
-            MentorName = request.MentorUser.FullName,
+            MentorName = userNames.TryGetValue(request.MentorUserId, out var mentorName)
+                ? mentorName
+                : string.Empty,
             BatchName = request.Batch.Name,
             ScheduledAt = request.ScheduledAt,
             MeetingLink = request.MeetingLink,
@@ -422,11 +497,72 @@ public class OperationsService : IOperationsService
         };
     }
 
+    /// <summary>
+    /// Maps meeting requests for OperationsService.
+    /// </summary>
+    private async Task<List<MeetingRequestDto>> MapMeetingRequestsAsync(
+        IEnumerable<MeetingRequest> requests)
+    {
+        var requestList = requests.ToList();
+        var userNames = await GetUserNamesAsync(requestList.Select(x => x.MentorUserId));
+
+        return requestList
+            .Select(x => MapMeetingRequest(x, userNames))
+            .ToList();
+    }
+
+    /// <summary>
+    /// Retrieves user names for OperationsService.
+    /// </summary>
+    private async Task<Dictionary<Guid, string>> GetUserNamesAsync(
+        IEnumerable<Guid> userIds)
+    {
+        var idSet = userIds.ToHashSet();
+
+        if (idSet.Count == 0)
+        {
+            return new Dictionary<Guid, string>();
+        }
+
+        return await _axiCoreContext.Users
+            .Where(x => idSet.Contains(x.Id))
+            .ToDictionaryAsync(x => x.Id, x => x.FullName);
+    }
+
+    /// <summary>
+    /// Retrieves primary role name for OperationsService.
+    /// </summary>
+    private async Task<string> GetPrimaryRoleNameAsync(Guid userId)
+    {
+        var roles = await _axiCoreContext.UserRoles
+            .Include(x => x.Role)
+            .Where(x => x.UserId == userId)
+            .Select(x => x.Role.Name)
+            .ToListAsync();
+
+        return AxiPlusRolePriority.FirstOrDefault(roles.Contains) ??
+            roles.FirstOrDefault() ??
+            string.Empty;
+    }
+
+    private static readonly string[] AxiPlusRolePriority =
+    {
+        "SuperAdmin",
+        "Admin",
+        "MainMentor",
+        "AssistantMentor",
+        "Student",
+        "CollegeCoordinator"
+    };
+
+    /// <summary>
+    /// Maps attendance discrepancy for OperationsService.
+    /// </summary>
     private static AttendanceDiscrepancyDto MapAttendanceDiscrepancy(
         AttendanceDiscrepancy discrepancy)
-   {
+    {
         return new AttendanceDiscrepancyDto
-       {        
+        {
             Id = discrepancy.Id,
             StudentId = discrepancy.StudentId,
             StudentName = discrepancy.Student.FullName,

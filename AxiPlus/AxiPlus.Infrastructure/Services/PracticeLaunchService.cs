@@ -22,6 +22,9 @@ public sealed class PracticeLaunchService : IPracticeLaunchService
     private readonly SignedTokenOptions _tokenOptions;
     private readonly ILogger<PracticeLaunchService> _logger;
 
+    /// <summary>
+    /// Initializes a new instance of PracticeLaunchService.
+    /// </summary>
     public PracticeLaunchService(
         AppDbContext context,
         IConfiguration configuration,

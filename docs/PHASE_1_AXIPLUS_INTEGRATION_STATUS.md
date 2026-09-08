@@ -26,7 +26,7 @@ Commands:
 ```powershell
 dotnet ef database update --project .\AxiPlus\AxiPlus.Infrastructure\AxiPlus.Infrastructure.csproj --startup-project .\AxiPlus\AxiPlus.API\AxiPlus.API.csproj
 dotnet build .\AxiCore.sln
-dotnet run --project .\AxiPlus\AxiPlus.API\AxiPlus.API.csproj --no-build --urls http://localhost:5228
+dotnet run --project .\AxiPlus\AxiPlus.API\AxiPlus.API.csproj --no-build --urls http://localhost:5235
 ```
 
 Results:
@@ -35,7 +35,7 @@ Results:
 - Build succeeded.
 - 0 warnings.
 - 0 errors.
-- API started successfully on `http://localhost:5228`.
+- API started successfully on `http://localhost:5235`.
 - `StudentBillingAccounts` table exists in `AxiPlusDb`.
 
 ## Remaining Phase 1 Work

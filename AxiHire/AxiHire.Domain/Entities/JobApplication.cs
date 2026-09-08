@@ -21,4 +21,10 @@ public sealed class JobApplication
     public DateTime AppliedAt { get; set; } = DateTime.UtcNow;
 
     public DateTime? UpdatedAt { get; set; }
+
+    public JobInterview? Interview { get; set; }
+
+    public OfferLetter? OfferLetter { get; set; }
+
+    public ICollection<JobApplicationStatusHistory> StatusHistory { get; set; } = new List<JobApplicationStatusHistory>();
 }

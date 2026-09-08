@@ -10,6 +10,16 @@
                     Icon="@Icons.Material.Filled.Dashboard">
             Mentor Workspace
         </MudNavLink>
+
+        <MudNavLink Href="/mentor/curriculum"
+                    Icon="@Icons.Material.Filled.MenuBook">
+            Curriculum
+        </MudNavLink>
+
+        <MudNavLink Href="/mentor/lessons"
+                    Icon="@Icons.Material.Filled.EditNote">
+            Lesson Editor
+        </MudNavLink>
     }
     else if (userRole == "Admin" || userRole == "SuperAdmin")
    {
@@ -21,6 +31,11 @@
         <MudNavLink Href="/modules"
                     Icon="@Icons.Material.Filled.MenuBook">
             Modules
+        </MudNavLink>
+
+        <MudNavLink Href="/admin/lessons"
+                    Icon="@Icons.Material.Filled.EditNote">
+            Lesson Editor
         </MudNavLink>
 
         <MudNavLink Href="/admin/axiforge"
@@ -40,9 +55,19 @@
             My Modules
         </MudNavLink>
 
+        <MudNavLink Href="/student/track-advancement"
+                    Icon="@Icons.Material.Filled.TrendingUp">
+            Track Test
+        </MudNavLink>
+
         <MudNavLink Href="/student/liveclasses"
                     Icon="@Icons.Material.Filled.VideoCall">
             Live Classes
+        </MudNavLink>
+
+        <MudNavLink Href="/student/timetable"
+                    Icon="@Icons.Material.Filled.CalendarViewWeek">
+            Timetable
         </MudNavLink>
 
         <MudNavLink Href="/student/assignments"

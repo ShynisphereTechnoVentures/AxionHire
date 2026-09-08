@@ -6,14 +6,17 @@ namespace AxiPlus.API.Services;
 
 public sealed class AxiCoreAccountProvisioningService
 {
-    private readonly AxiCoreDbContext _context;
+    private readonly AxiCoreDbContext _axiCoreContext;
 
+    /// <summary>
+    /// Initializes a new instance of AxiCoreAccountProvisioningService.
+    /// </summary>
     public AxiCoreAccountProvisioningService(AxiCoreDbContext context)
     {
         Console.WriteLine("Entering -> AxiPlus.API -> Services -> AxiCoreAccountProvisioningService.cs -> AxiCoreAccountProvisioningService");
         try
         {
-            _context = context;
+            _axiCoreContext = context;
         }
         catch (Exception ex)
         {
@@ -69,7 +72,7 @@ public sealed class AxiCoreAccountProvisioningService
         try
         {
             var normalizedEmail = email.Trim().ToLowerInvariant();
-            var user = await _context.Users
+            var user = await _axiCoreContext.Users
                 .FirstOrDefaultAsync(x => x.Email.ToLower() == normalizedEmail, cancellationToken);
 
             if (user == null)
@@ -85,7 +88,7 @@ public sealed class AxiCoreAccountProvisioningService
                     CreatedAt = DateTime.UtcNow
                 };
 
-                _context.Users.Add(user);
+                _axiCoreContext.Users.Add(user);
             }
             else
             {
@@ -102,7 +105,7 @@ public sealed class AxiCoreAccountProvisioningService
                 EnsureProductAccess(user.Id, productAccess.Key, productAccess.Value);
             }
 
-            await _context.SaveChangesAsync(cancellationToken);
+            await _axiCoreContext.SaveChangesAsync(cancellationToken);
             Console.WriteLine($"AxiCore email confirmation pending for {normalizedEmail} covering {string.Join(",", productAccessStatuses.Keys)}.");
             return user.Id;
         }
@@ -129,21 +132,29 @@ public sealed class AxiCoreAccountProvisioningService
         Console.WriteLine("Entering -> AxiPlus.API -> Services -> AxiCoreAccountProvisioningService.cs -> EnsureRoleAsync");
         try
         {
-            var role = await _context.Roles
+            var role = await _axiCoreContext.Roles
                 .FirstOrDefaultAsync(x => x.Name == roleName, cancellationToken);
 
             if (role == null)
             {
-                role = new AxiCoreRole { Name = roleName };
-                _context.Roles.Add(role);
+                role = new AxiCoreRole
+                {
+                    Name = roleName,
+                    AxiPlusLegacyId = roleName == AxiCoreRoleNames.Student ? 5 : null
+                };
+                _axiCoreContext.Roles.Add(role);
+            }
+            else if (roleName == AxiCoreRoleNames.Student)
+            {
+                role.AxiPlusLegacyId = 5;
             }
 
-            var alreadyAssigned = await _context.UserRoles
+            var alreadyAssigned = await _axiCoreContext.UserRoles
                 .AnyAsync(x => x.UserId == user.Id && x.RoleId == role.Id, cancellationToken);
 
             if (!alreadyAssigned)
             {
-                _context.UserRoles.Add(new AxiCoreUserRole
+                _axiCoreContext.UserRoles.Add(new AxiCoreUserRole
                 {
                     UserId = user.Id,
                     RoleId = role.Id
@@ -170,7 +181,7 @@ public sealed class AxiCoreAccountProvisioningService
         Console.WriteLine("Entering -> AxiPlus.API -> Services -> AxiCoreAccountProvisioningService.cs -> EnsureProductAccess");
         try
         {
-            var localAccess = _context.UserProductAccess.Local.FirstOrDefault(x =>
+            var localAccess = _axiCoreContext.UserProductAccess.Local.FirstOrDefault(x =>
                     x.UserId == userId &&
                     x.ProductCode.Equals(productCode, StringComparison.OrdinalIgnoreCase));
 
@@ -180,7 +191,7 @@ public sealed class AxiCoreAccountProvisioningService
                 return;
             }
 
-            var existing = _context.UserProductAccess.FirstOrDefault(x =>
+            var existing = _axiCoreContext.UserProductAccess.FirstOrDefault(x =>
                 x.UserId == userId &&
                 x.ProductCode == productCode);
 
@@ -190,7 +201,7 @@ public sealed class AxiCoreAccountProvisioningService
                 return;
             }
 
-            _context.UserProductAccess.Add(new AxiCoreProductAccess
+            _axiCoreContext.UserProductAccess.Add(new AxiCoreProductAccess
             {
                 UserId = userId,
                 ProductCode = productCode,

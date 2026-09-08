@@ -16,6 +16,9 @@ public class AuthService
 
     public string LastError { get; private set; } = string.Empty;
 
+    /// <summary>
+    /// Initializes a new instance of AuthService.
+    /// </summary>
     public AuthService(
         HttpClient httpClient,
         IJSRuntime jsRuntime,
@@ -78,6 +81,9 @@ public class AuthService
         }
     }
 
+    /// <summary>
+    /// Completes first login password reset for AuthService.
+    /// </summary>
     public async Task<bool> CompleteFirstLoginPasswordResetAsync(
         string email,
         string temporaryPassword,
@@ -111,6 +117,7 @@ public class AuthService
             return false;
         }
     }
+
     /// <summary>
     /// Saves the JWT token in browser storage.
     /// Returns no value because it updates client-side authentication state.

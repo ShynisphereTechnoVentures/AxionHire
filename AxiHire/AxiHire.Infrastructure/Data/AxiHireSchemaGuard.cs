@@ -4,6 +4,9 @@ namespace AxiHire.Infrastructure.Data;
 
 public static class AxiHireSchemaGuard
 {
+    /// <summary>
+    /// Ensures data for AxiHireSchemaGuard.
+    /// </summary>
     public static async Task EnsureAsync(AxiHireDbContext context)
     {
         if (!context.Database.IsNpgsql())

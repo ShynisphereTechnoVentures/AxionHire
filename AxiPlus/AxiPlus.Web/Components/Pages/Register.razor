@@ -3,178 +3,453 @@
 @layout AxiPlus.Web.Components.Layout.AuthLayout
 
 @using System.Net.Http.Json
+@using System.Text.Json
 @using AxiPlus.Application.DTOs.Students
-@using AxiPlus.Application.DTOs.Tracks
 
 @inject HttpClient Http
+@inject IJSRuntime JS
 @inject NavigationManager Navigation
 
 <PageTitle>Student Registration</PageTitle>
 
 <div class="auth-card">
-    <div class="auth-card-title">
-        <MudText Typo="Typo.h4">Create account</MudText>
-        <MudText Typo="Typo.body2" Class="muted-text">
-            Student registration
-        </MudText>
-    </div>
+    @if (registrationComplete)
+    {
+        <div class="auth-card-title">
+            <MudText Typo="Typo.h4">Registration successful</MudText>
+            <MudText Typo="Typo.body2" Class="muted-text">
+                Your learning account is ready.
+            </MudText>
+        </div>
 
-    <MudTextField T="string"
-                  Label="Full name"
-                  Variant="Variant.Outlined"
-                  @bind-Value="model.FullName"
-                  Class="mb-3" />
-
-    <MudTextField T="string"
-                  Label="Email"
-                  Variant="Variant.Outlined"
-                  @bind-Value="model.Email"
-                  Class="mb-3" />
-
-    <MudTextField T="string"
-                  Label="Phone number"
-                  Variant="Variant.Outlined"
-                  @bind-Value="model.PhoneNumber"
-                  Class="mb-3" />
-
-    <div class="form-field mb-3">
-        <label for="plan-code">Plan</label>
-        <select id="plan-code"
-                class="form-control"
-                @bind="model.PlanCode">
-            <option value="basic">Basic - coding practice only</option>
-            <option value="training">Training - AxiPlus learning only</option>
-            <option value="premium">Premium - training and coding practice</option>
-        </select>
-    </div>
-
-    <div class="form-field mb-3">
-        <label for="track-id">Preferred track</label>
-        <select id="track-id"
-                class="form-control"
-                @bind="selectedTrackId">
-            <option value="">Foundation</option>
-            @foreach (var track in tracks)
-           {
-                <option value="@track.Id">@track.Name</option>
-            }
-        </select>
-    </div>
-
-    <MudTextField T="string"
-                  Label="College / institution"
-                  Variant="Variant.Outlined"
-                  @bind-Value="model.CollegeName"
-                  Class="mb-3" />
-
-    <MudTextField T="string"
-                  Label="Gender"
-                  Variant="Variant.Outlined"
-                  @bind-Value="model.Gender"
-                  Class="mb-3" />
-
-    <MudTextField T="string"
-                  Label="Current address"
-                  Variant="Variant.Outlined"
-                  @bind-Value="model.CurrentAddress"
-                  Class="mb-3" />
-
-    <MudCheckBox T="bool"
-                 Label="I agree to the Terms of Service."
-                 @bind-Value="model.TermsAccepted"
-                 Class="mb-1" />
-
-    <MudCheckBox T="bool"
-                 Label="I have read and agree to the Privacy Policy."
-                 @bind-Value="model.PrivacyPolicyAccepted"
-                 Class="mb-1" />
-
-    <MudCheckBox T="bool"
-                 Label="I consent to Axionora collecting and processing my personal, educational, and learning data to provide its services."
-                 @bind-Value="model.DataProcessingConsent"
-                 Class="mb-4" />
-
-    @if (!string.IsNullOrEmpty(message))
-   {
-        <MudAlert Severity="@messageSeverity" Dense="true" Class="mb-4">
-            @message
+        <MudAlert Severity="Severity.Success" Dense="true" Class="mb-4">
+            Registration successful. You can now sign in with your email and password. Your Foundation track modules and lessons are assigned automatically, and you can take the track test later if you are ready to move ahead.
         </MudAlert>
+
+        <MudButton Variant="Variant.Filled"
+                   Color="Color.Primary"
+                   FullWidth="true"
+                   Href="/login">
+            Go to Login
+        </MudButton>
     }
+    else
+    {
+        <div class="auth-card-title">
+            <MudText Typo="Typo.h4">Create account</MudText>
+            <MudText Typo="Typo.body2" Class="muted-text">
+                Student registration
+            </MudText>
+        </div>
 
-    <MudButton Variant="Variant.Filled"
-               Color="Color.Primary"
-               FullWidth="true"
-               Disabled="@isSubmitting"
-               OnClick="RegisterStudent">
-        Register
-    </MudButton>
+        <MudTextField T="string"
+                      Label="Full name"
+                      Variant="Variant.Outlined"
+                      Immediate="true"
+                      @bind-Value="model.FullName"
+                      Class="mb-3" />
 
-    <MudStack Row="true" Justify="Justify.Center" Class="mt-4">
-        <MudLink Href="/login">Back to login</MudLink>
-    </MudStack>
+        <MudTextField T="string"
+                      Label="Email"
+                      Variant="Variant.Outlined"
+                      Immediate="true"
+                      @bind-Value="model.Email"
+                      Class="mb-3" />
+
+        <MudTextField T="string"
+                      Label="Phone number"
+                      Variant="Variant.Outlined"
+                      Immediate="true"
+                      @bind-Value="model.PhoneNumber"
+                      Class="mb-3" />
+
+        <div class="form-field mb-3">
+            <label for="plan-code">Plan</label>
+            <select id="plan-code"
+                    class="form-control"
+                    @bind="model.PlanCode">
+                <option value="basic">Basic - coding practice only</option>
+                <option value="training">AxiPlus - learning only</option>
+                <option value="premium">Premium - AxiPlus and coding practice</option>
+            </select>
+        </div>
+
+        <MudTextField T="string"
+                      Label="College / institution"
+                      Variant="Variant.Outlined"
+                      Immediate="true"
+                      @bind-Value="model.CollegeName"
+                      Class="mb-3" />
+
+        <MudTextField T="string"
+                      Label="Current address"
+                      Variant="Variant.Outlined"
+                      Immediate="true"
+                      @bind-Value="model.CurrentAddress"
+                      Class="mb-3" />
+
+        <div class="form-field mb-3">
+            <label for="register-password">Password</label>
+            <input id="register-password"
+                   class="form-control"
+                   type="password"
+                   autocomplete="new-password"
+                   @bind="model.Password"
+                   @bind:event="oninput" />
+        </div>
+
+        <div class="password-strength mb-3">
+            <div class="password-strength-header">
+                <span>Password strength</span>
+                <strong class="@PasswordStrengthClass">@PasswordStrengthLabel</strong>
+            </div>
+            <div class="password-strength-meter">
+                <span class="@PasswordStrengthBarClass"></span>
+            </div>
+            <ul>
+                <li class="@PasswordRuleClass(model.Password.Length >= 8)">At least 8 characters</li>
+                <li class="@PasswordRuleClass(model.Password.Any(char.IsUpper))">One uppercase letter</li>
+                <li class="@PasswordRuleClass(model.Password.Any(char.IsLower))">One lowercase letter</li>
+                <li class="@PasswordRuleClass(model.Password.Any(char.IsDigit))">One number</li>
+                <li class="@PasswordRuleClass(model.Password.Any(ch => !char.IsLetterOrDigit(ch)))">One special character</li>
+            </ul>
+        </div>
+
+        <div class="form-field mb-3">
+            <label for="confirm-register-password">Confirm password</label>
+            <input id="confirm-register-password"
+                   class="form-control"
+                   type="password"
+                   autocomplete="new-password"
+                   @bind="confirmPassword"
+                   @bind:event="oninput" />
+        </div>
+
+        @if (ShowPasswordMismatch)
+        {
+            <MudAlert Severity="Severity.Warning" Dense="true" Class="password-mismatch-alert mb-3">
+                Password mismatch. Please enter the same password in both fields.
+            </MudAlert>
+        }
+
+        <div class="consent-list mb-4">
+            <label class="consent-row">
+                <input type="checkbox"
+                       class="form-check-input"
+                       @bind="model.TermsAccepted" />
+                <span>
+                    I agree to the <a href="/terms-of-service"
+                                      class="legal-link"
+                                      @onclick="OpenTermsAsync"
+                                      @onclick:preventDefault="true"
+                                      @onclick:stopPropagation="true">Terms of Service</a>.
+                </span>
+            </label>
+
+            <label class="consent-row">
+                <input type="checkbox"
+                       class="form-check-input"
+                       @bind="model.PrivacyPolicyAccepted" />
+                <span>
+                    I have read and agree to the <a href="/privacy-policy"
+                                                    class="legal-link"
+                                                    @onclick="OpenPrivacyAsync"
+                                                    @onclick:preventDefault="true"
+                                                    @onclick:stopPropagation="true">Privacy Policy</a>.
+                </span>
+            </label>
+
+            <label class="consent-row">
+                <input type="checkbox"
+                       class="form-check-input"
+                       @bind="model.DataProcessingConsent" />
+                <span>
+                    I consent to Axionora collecting and processing my personal, educational, and learning data to provide its services.
+                </span>
+            </label>
+        </div>
+
+        @if (!string.IsNullOrEmpty(message))
+        {
+            <MudAlert Severity="@messageSeverity" Dense="true" Class="mb-4">
+                @message
+            </MudAlert>
+        }
+
+        <MudButton Variant="Variant.Filled"
+                   Color="Color.Primary"
+                   Size="Size.Large"
+                   FullWidth="true"
+                   StartIcon="@(isSubmitting ? Icons.Material.Filled.HourglassTop : Icons.Material.Filled.HowToReg)"
+                   Class="register-submit-button"
+                   Disabled="@(!CanSubmit || isSubmitting)"
+                   OnClick="RegisterStudent">
+            @(isSubmitting ? "Creating account..." : "Create account")
+        </MudButton>
+
+        <MudStack Row="true" Justify="Justify.Center" Class="mt-4">
+            <MudLink Href="/login">Back to login</MudLink>
+        </MudStack>
+    }
 </div>
 
 @code{
-    private RegisterStudentDto model = new();
-    private List<TrackDto> tracks = new();
-    private string selectedTrackId = string.Empty;
+    private const string DefaultGender = "Prefer not to say";
+
+    private static readonly JsonSerializerOptions JsonOptions =
+        new(JsonSerializerDefaults.Web);
+
+    private RegisterStudentDto model = CreateDefaultModel();
     private string message = string.Empty;
+    private string confirmPassword = string.Empty;
     private Severity messageSeverity = Severity.Info;
     private bool isSubmitting;
+    private bool registrationComplete;
 
-    protected override async Task OnInitializedAsync()
-   {
-        tracks = await Http.GetFromJsonAsync<List<TrackDto>>("/api/tracks")
-            ?? new List<TrackDto>();
+    private bool AllConsentsAccepted =>
+        model.TermsAccepted &&
+        model.PrivacyPolicyAccepted &&
+        model.DataProcessingConsent;
+
+    private int PasswordScore =>
+        (model.Password.Length >= 8 ? 1 : 0) +
+        (model.Password.Any(char.IsUpper) ? 1 : 0) +
+        (model.Password.Any(char.IsLower) ? 1 : 0) +
+        (model.Password.Any(char.IsDigit) ? 1 : 0) +
+        (model.Password.Any(ch => !char.IsLetterOrDigit(ch)) ? 1 : 0);
+
+    private bool IsStrongPassword => PasswordScore == 5;
+
+    private bool PasswordsMatch =>
+        !string.IsNullOrWhiteSpace(model.Password) &&
+        model.Password == confirmPassword;
+
+    private bool ShowPasswordMismatch =>
+        !string.IsNullOrWhiteSpace(model.Password) &&
+        !string.IsNullOrWhiteSpace(confirmPassword) &&
+        model.Password != confirmPassword;
+
+    private bool CanSubmit =>
+        AllConsentsAccepted &&
+        IsStrongPassword &&
+        PasswordsMatch;
+
+    private string PasswordStrengthLabel => PasswordScore switch
+    {
+        <= 1 => "Weak",
+        <= 3 => "Medium",
+        4 => "Good",
+        _ => "Strong"
+    };
+
+    private string PasswordStrengthClass => PasswordScore switch
+    {
+        <= 1 => "password-strength-weak",
+        <= 3 => "password-strength-medium",
+        4 => "password-strength-good",
+        _ => "password-strength-strong"
+    };
+
+    private string PasswordStrengthBarClass =>
+        $"password-strength-fill {PasswordStrengthClass}";
+
+    private static string PasswordRuleClass(bool isValid) =>
+        isValid ? "password-rule-valid" : "password-rule-missing";
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+            return;
+
+        if (await RestoreDraftAsync())
+            StateHasChanged();
     }
 
     private async Task RegisterStudent()
-   {
+    {
         message = string.Empty;
+        model.Gender = DefaultGender;
 
         if (string.IsNullOrWhiteSpace(model.FullName) ||
             string.IsNullOrWhiteSpace(model.Email) ||
             string.IsNullOrWhiteSpace(model.PhoneNumber))
-       {
+        {
             messageSeverity = Severity.Warning;
             message = "Full name, email, and mobile number are required.";
             return;
         }
 
-        if (!model.TermsAccepted ||
-            !model.PrivacyPolicyAccepted ||
-            !model.DataProcessingConsent)
-       {
+        if (!IsStrongPassword)
+        {
+            messageSeverity = Severity.Warning;
+            message = "Password must include 8 characters, uppercase, lowercase, number, and special character.";
+            return;
+        }
+
+        if (!PasswordsMatch)
+        {
+            messageSeverity = Severity.Warning;
+            message = "Password and confirmation must match.";
+            return;
+        }
+
+        if (!AllConsentsAccepted)
+        {
             messageSeverity = Severity.Warning;
             message = "Terms, privacy policy, and data processing consent are required.";
             return;
         }
 
-        model.TrackId = int.TryParse(selectedTrackId, out var trackId)
-            ? trackId
-            : null;
-
+        model.TrackId = null;
         isSubmitting = true;
 
-        var response = await Http.PostAsJsonAsync(
-            "/api/students/register",
-            model);
+        try
+        {
+            var response = await Http.PostAsJsonAsync(
+                "/api/students/register",
+                model);
 
-        isSubmitting = false;
+            if (response.IsSuccessStatusCode)
+            {
+                registrationComplete = true;
+                await ClearDraftAsync();
+                return;
+            }
 
-        if (response.IsSuccessStatusCode)
-       {
-            messageSeverity = Severity.Success;
-            message = "Registration successful. Temporary credentials have been generated. Reset your password on first login.";
-
-            await Task.Delay(1200);
-
-            Navigation.NavigateTo("/login");
-        }
-        else
-       {
             messageSeverity = Severity.Error;
             message = await response.Content.ReadAsStringAsync();
         }
+        catch
+        {
+            messageSeverity = Severity.Error;
+            message = "Registration failed. Check that the API is running and try again.";
+        }
+        finally
+        {
+            isSubmitting = false;
+        }
+    }
+
+    private async Task OpenTermsAsync() =>
+        await OpenLegalPageAsync("/terms-of-service");
+
+    private async Task OpenPrivacyAsync() =>
+        await OpenLegalPageAsync("/privacy-policy");
+
+    private async Task OpenLegalPageAsync(string path)
+    {
+        await SaveDraftAsync();
+        Navigation.NavigateTo(path);
+    }
+
+    private async Task SaveDraftAsync()
+    {
+        model.Gender = DefaultGender;
+
+        var draft = new RegistrationDraft
+        {
+            FullName = model.FullName,
+            Email = model.Email,
+            PhoneNumber = model.PhoneNumber,
+            Password = model.Password,
+            ConfirmPassword = confirmPassword,
+            PlanCode = model.PlanCode,
+            CollegeName = model.CollegeName,
+            CurrentAddress = model.CurrentAddress,
+            TermsAccepted = model.TermsAccepted,
+            PrivacyPolicyAccepted = model.PrivacyPolicyAccepted,
+            DataProcessingConsent = model.DataProcessingConsent
+        };
+
+        var json = JsonSerializer.Serialize(draft, JsonOptions);
+        await JS.InvokeVoidAsync("registrationDraft.save", json);
+    }
+
+    private async Task<bool> RestoreDraftAsync()
+    {
+        var json = await JS.InvokeAsync<string?>("registrationDraft.load");
+
+        if (string.IsNullOrWhiteSpace(json))
+            return false;
+
+        RegistrationDraft? draft;
+
+        try
+        {
+            draft = JsonSerializer.Deserialize<RegistrationDraft>(
+                json,
+                JsonOptions);
+        }
+        catch (JsonException)
+        {
+            await ClearDraftAsync();
+            return false;
+        }
+
+        if (draft == null)
+            return false;
+
+        model = new RegisterStudentDto
+        {
+            FullName = draft.FullName ?? string.Empty,
+            Email = draft.Email ?? string.Empty,
+            PhoneNumber = draft.PhoneNumber ?? string.Empty,
+            Password = draft.Password ?? string.Empty,
+            PlanCode = string.IsNullOrWhiteSpace(draft.PlanCode)
+                ? "basic"
+                : draft.PlanCode,
+            TrackId = null,
+            CollegeName = draft.CollegeName ?? string.Empty,
+            Gender = DefaultGender,
+            CurrentAddress = draft.CurrentAddress ?? string.Empty,
+            TermsAccepted = draft.TermsAccepted,
+            PrivacyPolicyAccepted = draft.PrivacyPolicyAccepted,
+            DataProcessingConsent = draft.DataProcessingConsent
+        };
+
+        confirmPassword = draft.ConfirmPassword ?? string.Empty;
+        return true;
+    }
+
+    private async Task ClearDraftAsync()
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("registrationDraft.clear");
+        }
+        catch (InvalidOperationException)
+        {
+        }
+    }
+
+    private static RegisterStudentDto CreateDefaultModel() =>
+        new()
+        {
+            Gender = DefaultGender
+        };
+
+    private sealed class RegistrationDraft
+    {
+        public string? FullName{ get; set; }
+
+        public string? Email{ get; set; }
+
+        public string? PhoneNumber{ get; set; }
+
+        public string? Password{ get; set; }
+
+        public string? ConfirmPassword{ get; set; }
+
+        public string? PlanCode{ get; set; }
+
+        public string? CollegeName{ get; set; }
+
+        public string? CurrentAddress{ get; set; }
+
+        public bool TermsAccepted{ get; set; }
+
+        public bool PrivacyPolicyAccepted{ get; set; }
+
+        public bool DataProcessingConsent{ get; set; }
     }
 }

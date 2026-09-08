@@ -2,11 +2,11 @@
 
 @using AxiPlus.Web.Models
 @using AxiPlus.Web.Models.Assignments
+@using AxiPlus.Web.Models.LessonEditor
 @using AxiPlus.Web.Models.Modules
 @using AxiPlus.Web.Services
 
 @inject LessonApiService LessonService
-@inject LessonLiveClassApiService LiveClassService
 @inject AssignmentApiService AssignmentService
 @inject StudentPortalApiService StudentPortalService
 @inject NavigationManager Navigation
@@ -21,34 +21,187 @@
     }
     else
    {
-        <div class="page-header">
-            <div>
-                <MudText Typo="Typo.h4">@lesson.Title</MudText>
-                <MudText Typo="Typo.body2">@lesson.Description</MudText>
+        <section class="student-lesson-hero">
+            <div class="student-lesson-hero-copy">
+                <MudChip T="string" Color="@GetStatusColor()" Variant="Variant.Filled">
+                    @lesson.Status
+                </MudChip>
+                <MudText Typo="Typo.h3">@lesson.Title</MudText>
+                <MudText Typo="Typo.body1">@lesson.Description</MudText>
+
+                <div class="student-lesson-hero-meta">
+                    <span>
+                        <MudIcon Icon="@Icons.Material.Filled.ViewAgenda" Size="Size.Small" />
+                        @VisibleLessonBlocks.Count sections
+                    </span>
+                    <span>
+                        <MudIcon Icon="@Icons.Material.Filled.Timer" Size="Size.Small" />
+                        @GetLessonDurationLabel()
+                    </span>
+                    <span>
+                        <MudIcon Icon="@Icons.Material.Filled.AssignmentTurnedIn" Size="Size.Small" />
+                        @lessonAssignments.Count assignments
+                    </span>
+                </div>
             </div>
 
-            <MudChip T="string" Color="@GetStatusColor()" Variant="Variant.Filled">
-                @lesson.Status
-            </MudChip>
-        </div>
+            <div class="student-lesson-hero-panel">
+                <MudText Typo="Typo.caption" Class="muted-text">Review progress</MudText>
+                <MudProgressLinear Value="@LessonReviewPercent"
+                                   Color="@GetReviewProgressColor()"
+                                   Rounded="true"
+                                   Class="student-lesson-progress" />
+                <MudText Typo="Typo.subtitle2">
+                    @ReviewSummary
+                </MudText>
+
+                <div class="student-lesson-hero-actions">
+                    <MudButton Variant="Variant.Filled"
+                               Color="Color.Primary"
+                               StartIcon="@Icons.Material.Filled.PlayArrow"
+                               OnClick="ContinueLesson">
+                        Continue
+                    </MudButton>
+                    <MudButton Variant="Variant.Outlined"
+                               Color="Color.Success"
+                               StartIcon="@Icons.Material.Filled.CheckCircle"
+                               OnClick="CompleteLessonAsync"
+                               Disabled="@(!CanCompleteLesson || isCompleting || lesson.IsCompleted)">
+                        @(lesson.IsCompleted ? "Completed" : "Mark Complete")
+                    </MudButton>
+                </div>
+            </div>
+        </section>
 
         <MudGrid>
-            <MudItem xs="12" md="8">
-                <MudPaper Class="surface-card pa-5 mb-4">
-                    <MudText Typo="Typo.h6">Lesson Notes</MudText>
-                    <MudDivider Class="my-3" />
+            <MudItem xs="12" md="@ContentColumnWidth">
+                <section class="student-lesson-content lesson-preview">
+                    <div class="student-lesson-toolbar">
+                        <div>
+                            <MudText Typo="Typo.h5">Lesson Content</MudText>
+                            <MudText Typo="Typo.body2" Class="muted-text">@ReviewSummary</MudText>
+                        </div>
 
-                    @if (string.IsNullOrWhiteSpace(lesson.Content))
+                        <div class="student-lesson-toolbar-actions">
+                            <MudButton Variant="Variant.Outlined"
+                                       Color="Color.Primary"
+                                       Size="Size.Small"
+                                       StartIcon="@Icons.Material.Filled.UnfoldMore"
+                                       OnClick="ExpandAllBlocks">
+                                Expand All
+                            </MudButton>
+                            <MudButton Variant="Variant.Outlined"
+                                       Color="Color.Primary"
+                                       Size="Size.Small"
+                                       StartIcon="@Icons.Material.Filled.UnfoldLess"
+                                       OnClick="CollapseAllBlocks">
+                                Collapse All
+                            </MudButton>
+                            <MudButton Variant="Variant.Filled"
+                                       Color="Color.Primary"
+                                       Size="Size.Small"
+                                       StartIcon="@Icons.Material.Filled.CenterFocusStrong"
+                                       OnClick="ToggleFocusMode">
+                                @(focusMode ? "Show Journey" : "Focus Mode")
+                            </MudButton>
+                        </div>
+                    </div>
+
+                    @if (VisibleLessonBlocks.Count == 0 &&
+                        string.IsNullOrWhiteSpace(lesson.Content))
                    {
                         <MudAlert Severity="Severity.Info">
                             Notes will appear when the mentor publishes this lesson.
                         </MudAlert>
                     }
+                    else if (VisibleLessonBlocks.Count > 0)
+                   {
+                        @foreach (var block in VisibleLessonBlocks)
+                       {
+                            var nextBlock = GetNextBlock(block);
+
+                            <article id="@($"lesson-block-{GetBlockDomId(block)}")"
+                                     class="@GetBlockCardClass(block)">
+                                <header class="student-lesson-block-header">
+                                    <button type="button"
+                                            class="student-lesson-block-title-button"
+                                            @onclick="() => ToggleBlock(block)">
+                                        <span class="student-lesson-block-icon">
+                                            <MudIcon Icon="@GetBlockIcon(block.Type)" />
+                                        </span>
+                                        <span>
+                                            <span class="student-lesson-block-kicker">
+                                                Section @(VisibleLessonBlocks.IndexOf(block) + 1) · @block.Type
+                                            </span>
+                                            <span class="student-lesson-block-title">
+                                                @GetBlockDisplayTitle(block)
+                                            </span>
+                                            <span class="student-lesson-block-subtitle">
+                                                @GetBlockSubtitle(block)
+                                            </span>
+                                        </span>
+                                    </button>
+
+                                    <div class="student-lesson-block-actions">
+                                        @if (block.IsRequired)
+                                       {
+                                            <MudChip T="string" Size="Size.Small" Color="Color.Warning" Variant="Variant.Outlined">
+                                                Required
+                                            </MudChip>
+                                        }
+                                        @if (IsBlockReviewed(block))
+                                       {
+                                            <MudChip T="string" Size="Size.Small" Color="Color.Success" Variant="Variant.Filled">
+                                                Reviewed
+                                            </MudChip>
+                                        }
+                                        <MudTooltip Text="Expand or collapse section">
+                                            <MudIconButton Icon="@(IsBlockExpanded(block) ? Icons.Material.Filled.ExpandLess : Icons.Material.Filled.ExpandMore)"
+                                                           Color="Color.Primary"
+                                                           Size="Size.Small"
+                                                           OnClick="() => ToggleBlock(block)" />
+                                        </MudTooltip>
+                                    </div>
+                                </header>
+
+                                @if (IsBlockExpanded(block))
+                               {
+                                    <div class="student-lesson-block-body">
+                                        @RenderStudentBlock(block)
+
+                                        <footer class="student-lesson-block-footer">
+                                            <MudButton Variant="Variant.Filled"
+                                                       Color="@(IsBlockReviewed(block) ? Color.Success : Color.Primary)"
+                                                       StartIcon="@(IsBlockReviewSaving(block) ? Icons.Material.Filled.HourglassTop : Icons.Material.Filled.Done)"
+                                                       OnClick="@(() => MarkBlockReviewedAsync(block))"
+                                                       Disabled="@(IsBlockReviewed(block) || IsBlockReviewSaving(block))">
+                                                @(IsBlockReviewSaving(block) ? "Saving..." : IsBlockReviewed(block) ? "Reviewed" : "Mark Reviewed")
+                                            </MudButton>
+
+                                            @if (nextBlock != null)
+                                           {
+                                                <MudButton Variant="Variant.Outlined"
+                                                           Color="Color.Primary"
+                                                           EndIcon="@Icons.Material.Filled.ArrowForward"
+                                                           OnClick="() => OpenBlock(nextBlock)">
+                                                    Next Section
+                                                </MudButton>
+                                            }
+                                        </footer>
+                                    </div>
+                                }
+                            </article>
+                        }
+                    }
                     else
                    {
-                        <MudText Typo="Typo.body1">@lesson.Content</MudText>
+                        <article class="student-lesson-block is-expanded">
+                            <div class="preview-block preview-block-explanation">
+                                @RenderLegacyContent(lesson.Content)
+                            </div>
+                        </article>
                     }
-                </MudPaper>
+                </section>
 
                 <MudPaper Class="surface-card pa-5">
                     <MudStack Row="true"
@@ -127,69 +280,36 @@
                 </MudPaper>
             </MudItem>
 
+            @if (!focusMode)
+           {
             <MudItem xs="12" md="4">
-                <MudPaper Class="surface-card pa-5 mb-4">
-                    <MudText Typo="Typo.h6">Live Classes</MudText>
-                    <MudDivider Class="my-3" />
+                <MudPaper Class="surface-card pa-5 mb-4 student-lesson-side-card">
+                    <MudStack Row="true" Justify="Justify.SpaceBetween" AlignItems="AlignItems.Center">
+                        <div>
+                            <MudText Typo="Typo.h6">Lesson Journey</MudText>
+                            <MudText Typo="Typo.body2" Class="muted-text">@ReviewSummary</MudText>
+                        </div>
+                        <MudIcon Icon="@Icons.Material.Filled.Route" Color="Color.Primary" />
+                    </MudStack>
 
-                    @if (liveClasses == null)
-                   {
-                        <MudProgressCircular Indeterminate="true" />
-                    }
-                    else if (!liveClasses.Any())
-                   {
-                        <MudAlert Severity="Severity.Info">
-                            No live classes scheduled yet.
-                        </MudAlert>
-                    }
-                    else
-                   {
-                        <MudStack Spacing="2">
-                            @foreach (var cls in liveClasses)
-                           {
-                                <MudPaper Class="list-card pa-3">
-                                    <MudStack Row="true"
-                                              Justify="Justify.SpaceBetween"
-                                              AlignItems="AlignItems.Start">
-                                        <div>
-                                            <MudText Typo="Typo.subtitle2">
-                                                @cls.ScheduledAt.ToLocalTime().ToString("dd MMM yyyy")
-                                            </MudText>
-                                            <MudText Typo="Typo.caption" Class="muted-text">
-                                                @cls.ScheduledAt.ToLocalTime().ToString("hh:mm tt")
-                                            </MudText>
-                                        </div>
+                    <MudProgressLinear Value="@LessonReviewPercent"
+                                       Color="@GetReviewProgressColor()"
+                                       Rounded="true"
+                                       Class="student-lesson-progress mt-3" />
 
-                                        <MudChip T="string" Color="@GetClassColor(cls)">
-                                            @GetClassStatus(cls)
-                                        </MudChip>
-                                    </MudStack>
-
-                                    <div class="action-row mt-3">
-                                        @if (GetClassStatus(cls) == "Live")
-                                       {
-                                            <MudButton Variant="Variant.Filled"
-                                                       Color="Color.Success"
-                                                       Href="@cls.MeetingLink"
-                                                       Target="_blank">
-                                                Join
-                                            </MudButton>
-                                        }
-
-                                        @if (!string.IsNullOrWhiteSpace(cls.RecordingLink))
-                                       {
-                                            <MudButton Variant="Variant.Outlined"
-                                                       Color="Color.Primary"
-                                                       Href="@cls.RecordingLink"
-                                                       Target="_blank">
-                                                Recording
-                                            </MudButton>
-                                        }
-                                    </div>
-                                </MudPaper>
-                            }
-                        </MudStack>
-                    }
+                    <div class="student-lesson-nav-list">
+                        @foreach (var block in VisibleLessonBlocks)
+                       {
+                            <button type="button"
+                                    class="@GetJourneyItemClass(block)"
+                                    @onclick="() => OpenBlock(block)">
+                                <MudIcon Icon="@(IsBlockReviewed(block) ? Icons.Material.Filled.CheckCircle : GetBlockIcon(block.Type))"
+                                         Size="Size.Small"
+                                         Color="@(IsBlockReviewed(block) ? Color.Success : Color.Primary)" />
+                                <span>@GetBlockDisplayTitle(block)</span>
+                            </button>
+                        }
+                    </div>
                 </MudPaper>
 
                 <MudPaper Class="surface-card pa-5 mb-4">
@@ -197,8 +317,8 @@
                     <MudDivider Class="my-3" />
 
                     <MudAlert Severity="Severity.Info" Class="mb-3">
-                        Lesson progress is updated from live class schedule,
-                        attendance, assignment review, and mentor approval.
+                        Lesson progress is updated from attendance,
+                        assignment review, practice completion, and mentor approval.
                     </MudAlert>
 
                     <MudButton Variant="Variant.Outlined"
@@ -235,6 +355,7 @@
                     </MudStack>
                 </MudPaper>
             </MudItem>
+           }
         </MudGrid>
     }
 </div>
@@ -244,7 +365,6 @@
     public Guid LessonId{get;set; }
 
     private LessonDetailsModel? lesson;
-    private List<LessonLiveClassModel>? liveClasses;
     private List<LessonModel> moduleLessons = new();
     private readonly List<StudentAssignmentModel> lessonAssignments = new();
     private LessonModel? previousLesson;
@@ -252,6 +372,39 @@
     private Guid loadedLessonId;
     private bool isLoading;
     private bool isPracticeLaunching;
+    private bool isCompleting;
+    private bool focusMode;
+    private readonly HashSet<string> expandedBlockIds = new();
+    private readonly HashSet<string> reviewedBlockIds = new();
+    private readonly HashSet<string> savingReviewBlockIds = new();
+    private List<LessonContentBlockModel> VisibleLessonBlocks =>
+        lesson?.Blocks?
+            .Where(x => !x.IsHidden)
+            .OrderBy(x => x.Order)
+            .ToList()
+        ?? new List<LessonContentBlockModel>();
+    private int ContentColumnWidth => focusMode ? 12 : 8;
+    private int RequiredBlockCount => VisibleLessonBlocks.Count(x => x.IsRequired);
+    private int ReviewableBlockCount =>
+        RequiredBlockCount > 0
+            ? RequiredBlockCount
+            : VisibleLessonBlocks.Count;
+    private int ReviewedBlockCount =>
+        VisibleLessonBlocks.Count(x =>
+            IsBlockReviewed(x) &&
+            (RequiredBlockCount == 0 || x.IsRequired));
+    private double LessonReviewPercent =>
+        ReviewableBlockCount == 0
+            ? lesson?.IsCompleted == true ? 100 : 0
+            : Math.Round((double)ReviewedBlockCount * 100 / ReviewableBlockCount);
+    private bool CanCompleteLesson =>
+        lesson?.IsCompleted == true ||
+        ReviewableBlockCount == 0 ||
+        ReviewedBlockCount >= ReviewableBlockCount;
+    private string ReviewSummary =>
+        ReviewableBlockCount == 0
+            ? "No required sections"
+            : $"{ReviewedBlockCount} of {ReviewableBlockCount} required sections reviewed";
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
    {
@@ -269,10 +422,12 @@
    {
         isLoading = true;
         lesson = null;
-        liveClasses = null;
         previousLesson = null;
         nextLesson = null;
         lessonAssignments.Clear();
+        expandedBlockIds.Clear();
+        reviewedBlockIds.Clear();
+        savingReviewBlockIds.Clear();
 
         var currentLessonId = LessonId;
 
@@ -286,7 +441,6 @@
             return;
         }
 
-        liveClasses = await LiveClassService.GetByLessonAsync(currentLessonId);
         var assignments = await AssignmentService.GetMineAsync();
         lessonAssignments.AddRange(assignments
             .Where(x => x.LessonId == currentLessonId)
@@ -306,9 +460,304 @@
                 ? moduleLessons[currentIndex + 1]
                 : null;
 
+        InitializeLessonWorkspace();
+
         loadedLessonId = currentLessonId;
         isLoading = false;
     }
+
+    private void InitializeLessonWorkspace()
+   {
+        if (lesson != null)
+       {
+            foreach (var blockId in lesson.ReviewedBlockIds)
+           {
+                reviewedBlockIds.Add(blockId);
+            }
+        }
+
+        if (VisibleLessonBlocks.Count == 0)
+       {
+            return;
+        }
+
+        expandedBlockIds.Add(GetBlockKey(VisibleLessonBlocks[0]));
+
+        if (lesson?.IsCompleted == true)
+       {
+            foreach (var block in VisibleLessonBlocks)
+           {
+                reviewedBlockIds.Add(GetBlockKey(block));
+            }
+        }
+    }
+
+    private void ToggleBlock(LessonContentBlockModel block)
+   {
+        var key = GetBlockKey(block);
+        if (!expandedBlockIds.Add(key))
+       {
+            expandedBlockIds.Remove(key);
+        }
+    }
+
+    private void OpenBlock(LessonContentBlockModel block)
+   {
+        expandedBlockIds.Add(GetBlockKey(block));
+        NavigateToBlock(block);
+    }
+
+    private void ExpandAllBlocks()
+   {
+        foreach (var block in VisibleLessonBlocks)
+       {
+            expandedBlockIds.Add(GetBlockKey(block));
+        }
+    }
+
+    private void CollapseAllBlocks()
+   {
+        expandedBlockIds.Clear();
+    }
+
+    private void ToggleFocusMode()
+   {
+        focusMode = !focusMode;
+    }
+
+    private void ContinueLesson()
+   {
+        var target = VisibleLessonBlocks
+            .FirstOrDefault(x =>
+                !IsBlockReviewed(x) &&
+                (RequiredBlockCount == 0 || x.IsRequired))
+            ?? VisibleLessonBlocks.FirstOrDefault();
+
+        if (target != null)
+       {
+            OpenBlock(target);
+        }
+    }
+
+    private async Task MarkBlockReviewedAsync(LessonContentBlockModel block)
+   {
+        if (lesson == null)
+       {
+            return;
+        }
+
+        var blockKey = GetBlockKey(block);
+        if (reviewedBlockIds.Contains(blockKey) ||
+            !savingReviewBlockIds.Add(blockKey))
+       {
+            return;
+        }
+
+        var savedBlockIds =
+            await LessonService.MarkBlockReviewedAsync(
+                lesson.LessonId,
+                blockKey);
+
+        savingReviewBlockIds.Remove(blockKey);
+
+        if (!savedBlockIds.Contains(blockKey, StringComparer.OrdinalIgnoreCase))
+       {
+            Snackbar.Add("Could not save the reviewed section. Please try again.", Severity.Error);
+            return;
+        }
+
+        reviewedBlockIds.Clear();
+        foreach (var savedBlockId in savedBlockIds)
+       {
+            reviewedBlockIds.Add(savedBlockId);
+        }
+
+        var nextBlock = GetNextBlock(block);
+        if (nextBlock != null)
+       {
+            expandedBlockIds.Add(GetBlockKey(nextBlock));
+        }
+
+        if (CanCompleteLesson && lesson?.IsCompleted != true)
+       {
+            Snackbar.Add("All required sections are reviewed. You can mark the lesson complete.", Severity.Success);
+        }
+    }
+
+    private async Task CompleteLessonAsync()
+   {
+        if (lesson == null || isCompleting || !CanCompleteLesson)
+       {
+            return;
+        }
+
+        isCompleting = true;
+        try
+       {
+            await LessonService.CompleteLessonAsync(lesson.LessonId);
+            lesson.Status = AxiPlus.Domain.Enums.LessonStatus.Completed;
+            lesson.IsCompleted = true;
+
+            foreach (var block in VisibleLessonBlocks)
+           {
+                reviewedBlockIds.Add(GetBlockKey(block));
+            }
+
+            Snackbar.Add("Lesson marked complete.", Severity.Success);
+        }
+        finally
+       {
+            isCompleting = false;
+        }
+    }
+
+    private bool IsBlockExpanded(LessonContentBlockModel block) =>
+        expandedBlockIds.Contains(GetBlockKey(block));
+
+    private bool IsBlockReviewed(LessonContentBlockModel block) =>
+        reviewedBlockIds.Contains(GetBlockKey(block));
+
+    private bool IsBlockReviewSaving(LessonContentBlockModel block) =>
+        savingReviewBlockIds.Contains(GetBlockKey(block));
+
+    private LessonContentBlockModel? GetNextBlock(LessonContentBlockModel block)
+   {
+        var index = VisibleLessonBlocks.IndexOf(block);
+        return index >= 0 && index < VisibleLessonBlocks.Count - 1
+            ? VisibleLessonBlocks[index + 1]
+            : null;
+    }
+
+    private string GetBlockCardClass(LessonContentBlockModel block)
+   {
+        var classes = new List<string>
+       {
+            "student-lesson-block",
+            $"student-lesson-block-{CssToken(block.Type)}"
+        };
+
+        if (IsBlockExpanded(block))
+       {
+            classes.Add("is-expanded");
+        }
+
+        if (IsBlockReviewed(block))
+       {
+            classes.Add("is-reviewed");
+        }
+
+        return string.Join(" ", classes);
+    }
+
+    private string GetJourneyItemClass(LessonContentBlockModel block)
+   {
+        var classes = new List<string>
+       {
+            "student-lesson-nav-item"
+        };
+
+        if (IsBlockExpanded(block))
+       {
+            classes.Add("is-active");
+        }
+
+        if (IsBlockReviewed(block))
+       {
+            classes.Add("is-reviewed");
+        }
+
+        return string.Join(" ", classes);
+    }
+
+    private void NavigateToBlock(LessonContentBlockModel block)
+   {
+        Navigation.NavigateTo(
+            $"{Navigation.Uri.Split('#')[0]}#lesson-block-{GetBlockDomId(block)}");
+    }
+
+    private string GetBlockDomId(LessonContentBlockModel block) =>
+        CssToken(GetBlockKey(block));
+
+    private static string GetBlockKey(LessonContentBlockModel block) =>
+        !string.IsNullOrWhiteSpace(block.Id)
+            ? block.Id
+            : $"{block.Order}-{block.Type}-{block.Title}";
+
+    private static string GetBlockDisplayTitle(LessonContentBlockModel block)
+   {
+        if (!string.IsNullOrWhiteSpace(block.Title))
+       {
+            return block.Title;
+        }
+
+        return block.Type == "Heading"
+            ? "Lesson section"
+            : block.Type;
+    }
+
+    private static string GetBlockSubtitle(LessonContentBlockModel block)
+   {
+        if (!string.IsNullOrWhiteSpace(block.Subtitle))
+       {
+            return block.Subtitle;
+        }
+
+        if (!string.IsNullOrWhiteSpace(block.Objective))
+       {
+            return block.Objective;
+        }
+
+        if (!string.IsNullOrWhiteSpace(block.Content))
+       {
+            var compact = block.Content.Replace("\r", " ").Replace("\n", " ").Trim();
+            return compact.Length > 120
+                ? $"{compact[..120]}..."
+                : compact;
+        }
+
+        return FormatDuration(block.DurationMinutes);
+    }
+
+    private string GetLessonDurationLabel()
+   {
+        var totalMinutes = VisibleLessonBlocks.Sum(x => x.DurationMinutes);
+        return totalMinutes > 0
+            ? $"{totalMinutes} min"
+            : "Self paced";
+    }
+
+    private Color GetReviewProgressColor()
+   {
+        if (lesson?.IsCompleted == true || LessonReviewPercent >= 100)
+       {
+            return Color.Success;
+        }
+
+        return LessonReviewPercent > 0 ? Color.Primary : Color.Warning;
+    }
+
+    private static string GetBlockIcon(string type) =>
+        type switch
+       {
+            "Heading" => Icons.Material.Filled.Title,
+            "Image" => Icons.Material.Filled.Image,
+            "Image Hotspot" => Icons.Material.Filled.TravelExplore,
+            "Video" => Icons.Material.Filled.PlayCircle,
+            "Audio" => Icons.Material.Filled.GraphicEq,
+            "Code Example" => Icons.Material.Filled.Code,
+            "Table" => Icons.Material.Filled.TableChart,
+            "Step-by-Step" => Icons.Material.Filled.FormatListNumbered,
+            "Practical Activity" => Icons.Material.Filled.Handyman,
+            "Assignment" => Icons.Material.Filled.Assignment,
+            "Assessment" => Icons.Material.Filled.Quiz,
+            "Resource" => Icons.Material.Filled.AttachFile,
+            "Summary" => Icons.Material.Filled.FactCheck,
+            "Callout" => Icons.Material.Filled.Lightbulb,
+            "Reflection" => Icons.Material.Filled.Psychology,
+            "Project" => Icons.Material.Filled.AccountTree,
+            "Example" => Icons.Material.Filled.AutoStories,
+            _ => Icons.Material.Filled.Article
+        };
 
     private Color GetStatusColor()
    {
@@ -318,30 +767,6 @@
             AxiPlus.Domain.Enums.LessonStatus.NeedsRevision => Color.Error,
             AxiPlus.Domain.Enums.LessonStatus.Pending => Color.Default,
             _ => Color.Warning
-        };
-    }
-
-    private static string GetClassStatus(LessonLiveClassModel cls)
-   {
-        var start = cls.ScheduledAt.ToLocalTime();
-        var end = start.AddHours(2);
-        var now = DateTime.Now;
-
-        if (start <= now && end >= now)
-       {
-            return "Live";
-        }
-
-        return start > now ? "Upcoming" : "Completed";
-    }
-
-    private static Color GetClassColor(LessonLiveClassModel cls)
-   {
-        return GetClassStatus(cls) switch
-       {
-            "Live" => Color.Success,
-            "Upcoming" => Color.Info,
-            _ => Color.Default
         };
     }
 
@@ -402,4 +827,647 @@
             isPracticeLaunching = false;
         }
     }
+
+    private RenderFragment RenderLegacyContent(string content) => builder =>
+    {
+        var sequence = 0;
+        AddFormattedText(builder, ref sequence, content);
+    };
+
+    private RenderFragment RenderStudentBlock(LessonContentBlockModel block) => builder =>
+    {
+        var sequence = 0;
+        var blockType = string.IsNullOrWhiteSpace(block.Type)
+            ? "Explanation"
+            : block.Type.Trim();
+
+        builder.OpenElement(sequence++, "div");
+        builder.AddAttribute(sequence++, "class", $"preview-block preview-block-{CssToken(blockType)}");
+
+        switch (blockType)
+       {
+            case "Heading":
+                AddHeadingPreview(builder, ref sequence, block);
+                break;
+
+            case "Image":
+            case "Image Hotspot":
+                AddImagePreview(builder, ref sequence, block);
+                break;
+
+            case "Video":
+                AddPreviewTitleAndText(builder, ref sequence, block);
+                AddMediaLink(builder, ref sequence, block.MediaUrl, "Open video");
+                break;
+
+            case "Audio":
+                AddPreviewTitleAndText(builder, ref sequence, block);
+                AddMediaLink(builder, ref sequence, block.MediaUrl, "Open audio");
+                break;
+
+            case "Code Example":
+                AddCodePreview(builder, ref sequence, block);
+                break;
+
+            case "Table":
+                AddPreviewTitleAndText(builder, ref sequence, block);
+                AddTablePreview(builder, ref sequence, block);
+                break;
+
+            case "Step-by-Step":
+                AddStepByStepPreview(builder, ref sequence, block);
+                break;
+
+            case "Practical Activity":
+                AddPracticalActivityPreview(builder, ref sequence, block);
+                break;
+
+            case "Assignment":
+                AddAssignmentPreview(builder, ref sequence, block);
+                break;
+
+            case "Assessment":
+                AddAssessmentPreview(builder, ref sequence, block);
+                break;
+
+            case "Resource":
+                AddPreviewTitleAndText(builder, ref sequence, block);
+                AddMediaLink(builder, ref sequence, block.MediaUrl, "Open resource");
+                break;
+
+            default:
+                AddPreviewTitleAndText(builder, ref sequence, block);
+                AddExpectedOutput(builder, ref sequence, block);
+                break;
+        }
+
+        builder.CloseElement();
+    };
+
+    private static void AddHeadingPreview(
+        Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder builder,
+        ref int sequence,
+        LessonContentBlockModel block)
+    {
+        var headingTag = (block.HeadingLevel ?? string.Empty).Trim().ToLowerInvariant() switch
+       {
+            "h3" => "h3",
+            "h4" => "h4",
+            _ => "h2"
+        };
+
+        builder.OpenElement(sequence++, headingTag);
+        if (!string.IsNullOrWhiteSpace(block.AnchorId))
+       {
+            builder.AddAttribute(sequence++, "id", block.AnchorId.Trim());
+        }
+
+        builder.AddAttribute(sequence++, "class", $"lesson-preview-heading align-{CssToken(block.Alignment)}");
+        builder.AddContent(sequence++, block.Title);
+        builder.CloseElement();
+
+        if (!string.IsNullOrWhiteSpace(block.Subtitle))
+       {
+            builder.OpenElement(sequence++, "p");
+            builder.AddAttribute(sequence++, "class", $"lesson-preview-subtitle align-{CssToken(block.Alignment)}");
+            builder.AddContent(sequence++, block.Subtitle);
+            builder.CloseElement();
+        }
+
+        if (block.ShowDivider)
+       {
+            builder.OpenElement(sequence++, "hr");
+            builder.AddAttribute(sequence++, "class", "lesson-preview-divider");
+            builder.CloseElement();
+        }
+    }
+
+    private static void AddImagePreview(
+        Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder builder,
+        ref int sequence,
+        LessonContentBlockModel block)
+    {
+        AddPreviewTitle(builder, ref sequence, block);
+
+        if (!string.IsNullOrWhiteSpace(block.MediaUrl))
+       {
+            builder.OpenElement(sequence++, "img");
+            builder.AddAttribute(sequence++, "src", block.MediaUrl);
+            builder.AddAttribute(sequence++, "alt", block.AltText);
+            builder.AddAttribute(sequence++, "class", $"lesson-preview-image align-{CssToken(block.Alignment)}");
+            builder.CloseElement();
+        }
+
+        AddFormattedText(builder, ref sequence, block.Content);
+        AddCaption(builder, ref sequence, block.Caption);
+    }
+
+    private static void AddCodePreview(
+        Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder builder,
+        ref int sequence,
+        LessonContentBlockModel block)
+    {
+        AddPreviewTitle(builder, ref sequence, block);
+
+        if (!string.IsNullOrWhiteSpace(block.Content))
+       {
+            builder.OpenElement(sequence++, "pre");
+            builder.OpenElement(sequence++, "code");
+            builder.AddContent(sequence++, block.Content);
+            builder.CloseElement();
+            builder.CloseElement();
+        }
+
+        AddExpectedOutput(builder, ref sequence, block);
+        AddMediaLink(builder, ref sequence, block.AxiForgePracticeLink, "Open AxiForge practice");
+    }
+
+    private static void AddStepByStepPreview(
+        Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder builder,
+        ref int sequence,
+        LessonContentBlockModel block)
+    {
+        AddPreviewTitleAndText(builder, ref sequence, block);
+        AddPreviewLabelValue(builder, ref sequence, "Prerequisites", block.Prerequisites);
+        AddPreviewLabelValue(builder, ref sequence, "Required tools", block.RequiredTools);
+        AddPreviewLabelValue(builder, ref sequence, "Estimated duration", FormatDuration(block.DurationMinutes));
+        AddPreviewLabelValue(builder, ref sequence, "Required", block.IsRequired ? "Yes" : "No");
+        AddPreviewLabelValue(builder, ref sequence, "Sequential completion", block.SequentialCompletion ? "Yes" : "No");
+        AddPreviewLabelValue(builder, ref sequence, "Completion rule", block.CompletionRule);
+        AddStepPreview(builder, ref sequence, block);
+    }
+
+    private static void AddPracticalActivityPreview(
+        Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder builder,
+        ref int sequence,
+        LessonContentBlockModel block)
+    {
+        AddPreviewTitle(builder, ref sequence, block);
+        AddPreviewLabelValue(builder, ref sequence, "Objective", block.Objective);
+        AddPreviewLabelValue(builder, ref sequence, "Estimated duration", FormatDuration(block.DurationMinutes));
+        AddPreviewLabelValue(builder, ref sequence, "Required", block.IsRequired ? "Yes" : "No");
+        AddPreviewLabelValue(builder, ref sequence, "Submission required", block.SubmissionRequired ? "Yes" : "No");
+        AddPreviewLabelValue(builder, ref sequence, "Submission type", block.SubmissionType);
+        AddPreviewLabelValue(builder, ref sequence, "Attempts", FormatNumber(block.MaxAttempts));
+        AddPreviewLabelValue(builder, ref sequence, "Maximum marks", FormatNumber(block.MaximumMarks));
+        AddPreviewLabelValue(builder, ref sequence, "Passing marks", FormatNumber(block.PassingMarks));
+        AddPreviewLabelValue(builder, ref sequence, "Trainer approval required", block.TrainerApprovalRequired ? "Yes" : "No");
+        AddFormattedText(builder, ref sequence, block.Content);
+        AddTablePreview(builder, ref sequence, block);
+        AddExpectedOutput(builder, ref sequence, block);
+        AddRubricPreview(builder, ref sequence, block);
+        AddMediaLink(builder, ref sequence, block.AxiForgePracticeLink, "Open AxiForge practice");
+    }
+
+    private static void AddAssignmentPreview(
+        Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder builder,
+        ref int sequence,
+        LessonContentBlockModel block)
+    {
+        AddPreviewTitleAndText(builder, ref sequence, block);
+        AddPreviewLabelValue(builder, ref sequence, "Submission type", block.SubmissionType);
+        AddPreviewLabelValue(builder, ref sequence, "Group mode", block.GroupMode);
+        AddPreviewLabelValue(builder, ref sequence, "Maximum marks", FormatNumber(block.MaximumMarks));
+        AddPreviewLabelValue(builder, ref sequence, "Passing marks", FormatNumber(block.PassingMarks));
+        AddPreviewLabelValue(builder, ref sequence, "Attempts", FormatNumber(block.MaxAttempts));
+        AddPreviewDate(builder, ref sequence, "Opening date", block.OpeningDate);
+        AddPreviewDate(builder, ref sequence, "Due date", block.DueDate);
+        AddPreviewLabelValue(builder, ref sequence, "AI usage policy", block.AiUsagePolicy);
+        AddPreviewLabelValue(builder, ref sequence, "Result release", block.ResultReleaseRule);
+        AddTablePreview(builder, ref sequence, block);
+        AddRubricPreview(builder, ref sequence, block);
+    }
+
+    private static void AddAssessmentPreview(
+        Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder builder,
+        ref int sequence,
+        LessonContentBlockModel block)
+    {
+        AddPreviewTitle(builder, ref sequence, block);
+        AddPreviewLabelValue(builder, ref sequence, "Purpose", block.AssessmentPurpose);
+        AddPreviewLabelValue(builder, ref sequence, "Question type", block.QuestionType);
+        AddPreviewLabelValue(builder, ref sequence, "Passing percentage", FormatPercentage(block.PassingPercentage));
+        AddPreviewLabelValue(builder, ref sequence, "Attempts", FormatNumber(block.MaxAttempts));
+        AddFormattedText(builder, ref sequence, block.Content);
+        AddExpectedOutput(builder, ref sequence, block);
+        AddTablePreview(builder, ref sequence, block);
+    }
+
+    private static void AddPreviewTitle(
+        Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder builder,
+        ref int sequence,
+        LessonContentBlockModel block)
+    {
+        if (string.IsNullOrWhiteSpace(block.Title))
+       {
+            return;
+        }
+
+        builder.OpenElement(sequence++, "h3");
+        builder.AddContent(sequence++, block.Title);
+        builder.CloseElement();
+    }
+
+    private static void AddPreviewTitleAndText(
+        Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder builder,
+        ref int sequence,
+        LessonContentBlockModel block)
+    {
+        AddPreviewTitle(builder, ref sequence, block);
+        AddFormattedText(builder, ref sequence, block.Content);
+        AddCaption(builder, ref sequence, block.Caption);
+    }
+
+    private static void AddCaption(
+        Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder builder,
+        ref int sequence,
+        string caption)
+    {
+        if (string.IsNullOrWhiteSpace(caption))
+       {
+            return;
+        }
+
+        builder.OpenElement(sequence++, "span");
+        builder.AddAttribute(sequence++, "class", "lesson-preview-caption");
+        builder.AddContent(sequence++, caption);
+        builder.CloseElement();
+    }
+
+    private static void AddExpectedOutput(
+        Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder builder,
+        ref int sequence,
+        LessonContentBlockModel block)
+    {
+        if (string.IsNullOrWhiteSpace(block.ExpectedOutput))
+       {
+            return;
+        }
+
+        builder.OpenElement(sequence++, "div");
+        builder.AddAttribute(sequence++, "class", "lesson-preview-output");
+        builder.OpenElement(sequence++, "strong");
+        builder.AddContent(sequence++, "Expected output");
+        builder.CloseElement();
+        builder.AddContent(sequence++, ": ");
+        builder.AddContent(sequence++, block.ExpectedOutput);
+        builder.CloseElement();
+    }
+
+    private static void AddFormattedText(
+        Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder builder,
+        ref int sequence,
+        string value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+       {
+            return;
+        }
+
+        builder.OpenElement(sequence++, "div");
+        builder.AddAttribute(sequence++, "class", "lesson-preview-text");
+        builder.AddMarkupContent(sequence++, FormatLessonText(value));
+        builder.CloseElement();
+    }
+
+    private static string FormatLessonText(string value)
+    {
+        var lines = value
+            .Replace("\r\n", "\n", StringComparison.Ordinal)
+            .Split('\n');
+        var html = new System.Text.StringBuilder();
+        var inUnorderedList = false;
+        var inOrderedList = false;
+
+        foreach (var line in lines)
+       {
+            var trimmed = line.Trim();
+            if (string.IsNullOrWhiteSpace(trimmed))
+           {
+                CloseLists(html, ref inUnorderedList, ref inOrderedList);
+                continue;
+            }
+
+            var orderedMatch = System.Text.RegularExpressions.Regex.Match(
+                trimmed,
+                @"^\d+\.\s+(.+)$");
+
+            if (trimmed.StartsWith("- ", StringComparison.Ordinal) ||
+                trimmed.StartsWith("* ", StringComparison.Ordinal))
+           {
+                if (!inUnorderedList)
+               {
+                    CloseLists(html, ref inUnorderedList, ref inOrderedList);
+                    html.Append("<ul>");
+                    inUnorderedList = true;
+                }
+
+                html.Append("<li>");
+                html.Append(FormatInlineText(trimmed[2..]));
+                html.Append("</li>");
+                continue;
+            }
+
+            if (orderedMatch.Success)
+           {
+                if (!inOrderedList)
+               {
+                    CloseLists(html, ref inUnorderedList, ref inOrderedList);
+                    html.Append("<ol>");
+                    inOrderedList = true;
+                }
+
+                html.Append("<li>");
+                html.Append(FormatInlineText(orderedMatch.Groups[1].Value));
+                html.Append("</li>");
+                continue;
+            }
+
+            CloseLists(html, ref inUnorderedList, ref inOrderedList);
+            html.Append("<p>");
+            html.Append(FormatInlineText(trimmed));
+            html.Append("</p>");
+        }
+
+        CloseLists(html, ref inUnorderedList, ref inOrderedList);
+
+        return html.ToString();
+    }
+
+    private static void CloseLists(
+        System.Text.StringBuilder html,
+        ref bool inUnorderedList,
+        ref bool inOrderedList)
+    {
+        if (inUnorderedList)
+       {
+            html.Append("</ul>");
+            inUnorderedList = false;
+        }
+
+        if (inOrderedList)
+       {
+            html.Append("</ol>");
+            inOrderedList = false;
+        }
+    }
+
+    private static string FormatInlineText(string value)
+    {
+        var encoded = System.Net.WebUtility.HtmlEncode(value);
+        encoded = System.Text.RegularExpressions.Regex.Replace(
+            encoded,
+            @"\[(.+?)\]\((https?://[^\s]+?)\)",
+            "<a href=\"$2\" target=\"_blank\" rel=\"noopener noreferrer\">$1</a>");
+        encoded = System.Text.RegularExpressions.Regex.Replace(
+            encoded,
+            @"`(.+?)`",
+            "<code>$1</code>");
+        encoded = System.Text.RegularExpressions.Regex.Replace(
+            encoded,
+            @"\*\*(.+?)\*\*",
+            "<strong>$1</strong>");
+        encoded = System.Text.RegularExpressions.Regex.Replace(
+            encoded,
+            @"__(.+?)__",
+            "<u>$1</u>");
+        encoded = System.Text.RegularExpressions.Regex.Replace(
+            encoded,
+            @"==(.+?)==",
+            "<mark>$1</mark>");
+        encoded = System.Text.RegularExpressions.Regex.Replace(
+            encoded,
+            @"(?<!\*)\*(?!\*)(.+?)(?<!\*)\*(?!\*)",
+            "<em>$1</em>");
+
+        return encoded;
+    }
+
+    private static void AddPreviewLabelValue(
+        Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder builder,
+        ref int sequence,
+        string label,
+        string value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+       {
+            return;
+        }
+
+        builder.OpenElement(sequence++, "p");
+        builder.AddAttribute(sequence++, "class", "lesson-preview-meta");
+        builder.OpenElement(sequence++, "strong");
+        builder.AddContent(sequence++, $"{label}: ");
+        builder.CloseElement();
+        builder.AddContent(sequence++, value);
+        builder.CloseElement();
+    }
+
+    private static void AddPreviewDate(
+        Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder builder,
+        ref int sequence,
+        string label,
+        DateTime? value)
+    {
+        if (!value.HasValue)
+       {
+            return;
+        }
+
+        AddPreviewLabelValue(
+            builder,
+            ref sequence,
+            label,
+            value.Value.ToLocalTime().ToString("dd MMM yyyy"));
+    }
+
+    private static void AddMediaLink(
+        Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder builder,
+        ref int sequence,
+        string url,
+        string label)
+    {
+        if (string.IsNullOrWhiteSpace(url))
+       {
+            return;
+        }
+
+        builder.OpenElement(sequence++, "a");
+        builder.AddAttribute(sequence++, "href", url);
+        builder.AddAttribute(sequence++, "target", "_blank");
+        builder.AddAttribute(sequence++, "rel", "noopener noreferrer");
+        builder.AddAttribute(sequence++, "class", "lesson-preview-link");
+        builder.AddContent(sequence++, label);
+        builder.CloseElement();
+    }
+
+    private static void AddTablePreview(
+        Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder builder,
+        ref int sequence,
+        LessonContentBlockModel block)
+    {
+        var columns = block.TableColumns ?? new List<string>();
+        var rows = block.TableRows ?? new List<LessonTableRowModel>();
+
+        if (columns.Count == 0 || rows.Count == 0)
+       {
+            return;
+        }
+
+        builder.OpenElement(sequence++, "div");
+        builder.AddAttribute(sequence++, "class", "lesson-preview-table-wrap");
+        builder.OpenElement(sequence++, "table");
+        builder.AddAttribute(sequence++, "class", "lesson-preview-table");
+        builder.OpenElement(sequence++, "thead");
+        builder.OpenElement(sequence++, "tr");
+
+        foreach (var column in columns)
+       {
+            builder.OpenElement(sequence++, "th");
+            builder.AddContent(sequence++, column);
+            builder.CloseElement();
+        }
+
+        builder.CloseElement();
+        builder.CloseElement();
+        builder.OpenElement(sequence++, "tbody");
+
+        foreach (var row in rows)
+       {
+            builder.OpenElement(sequence++, "tr");
+            for (var index = 0; index < columns.Count; index++)
+           {
+                var cell = row.Cells != null && index < row.Cells.Count
+                    ? row.Cells[index]
+                    : string.Empty;
+
+                builder.OpenElement(sequence++, "td");
+                builder.AddContent(sequence++, cell);
+                builder.CloseElement();
+            }
+
+            builder.CloseElement();
+        }
+
+        builder.CloseElement();
+        builder.CloseElement();
+        builder.CloseElement();
+    }
+
+    private static void AddStepPreview(
+        Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder builder,
+        ref int sequence,
+        LessonContentBlockModel block)
+    {
+        var steps = block.Steps ?? new List<LessonStepItemModel>();
+        if (steps.Count == 0)
+       {
+            return;
+        }
+
+        builder.OpenElement(sequence++, "ol");
+        builder.AddAttribute(sequence++, "class", "lesson-preview-steps");
+
+        foreach (var step in steps)
+       {
+            builder.OpenElement(sequence++, "li");
+            if (!string.IsNullOrWhiteSpace(step.Title))
+           {
+                builder.OpenElement(sequence++, "strong");
+                builder.AddContent(sequence++, step.Title);
+                builder.CloseElement();
+            }
+
+            AddFormattedText(builder, ref sequence, step.Instructions);
+            AddPreviewLabelValue(builder, ref sequence, "Expected result", step.ExpectedResult);
+            builder.CloseElement();
+        }
+
+        builder.CloseElement();
+    }
+
+    private static void AddRubricPreview(
+        Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder builder,
+        ref int sequence,
+        LessonContentBlockModel block)
+    {
+        var rows = block.RubricRows ?? new List<LessonRubricRowModel>();
+
+        if (rows.Count == 0)
+       {
+            AddFormattedText(builder, ref sequence, block.Rubric);
+            return;
+        }
+
+        builder.OpenElement(sequence++, "div");
+        builder.AddAttribute(sequence++, "class", "lesson-preview-rubric");
+        builder.OpenElement(sequence++, "h4");
+        builder.AddContent(sequence++, "Evaluation rubric");
+        builder.CloseElement();
+
+        builder.OpenElement(sequence++, "table");
+        builder.AddAttribute(sequence++, "class", "lesson-preview-table");
+        builder.OpenElement(sequence++, "thead");
+        builder.OpenElement(sequence++, "tr");
+        builder.OpenElement(sequence++, "th");
+        builder.AddContent(sequence++, "Criterion");
+        builder.CloseElement();
+        builder.OpenElement(sequence++, "th");
+        builder.AddContent(sequence++, "Marks");
+        builder.CloseElement();
+        builder.CloseElement();
+        builder.CloseElement();
+        builder.OpenElement(sequence++, "tbody");
+
+        foreach (var row in rows)
+       {
+            builder.OpenElement(sequence++, "tr");
+            builder.OpenElement(sequence++, "td");
+            builder.AddContent(sequence++, row.Criterion);
+            builder.CloseElement();
+            builder.OpenElement(sequence++, "td");
+            builder.AddContent(sequence++, row.Marks);
+            builder.CloseElement();
+            builder.CloseElement();
+        }
+
+        builder.OpenElement(sequence++, "tr");
+        builder.OpenElement(sequence++, "td");
+        builder.OpenElement(sequence++, "strong");
+        builder.AddContent(sequence++, "Total");
+        builder.CloseElement();
+        builder.CloseElement();
+        builder.OpenElement(sequence++, "td");
+        builder.OpenElement(sequence++, "strong");
+        builder.AddContent(sequence++, rows.Sum(x => x.Marks));
+        builder.CloseElement();
+        builder.CloseElement();
+        builder.CloseElement();
+
+        builder.CloseElement();
+        builder.CloseElement();
+        builder.CloseElement();
+    }
+
+    private static string FormatDuration(int minutes) =>
+        minutes > 0
+            ? $"{minutes} minutes"
+            : string.Empty;
+
+    private static string FormatNumber(int value) =>
+        value > 0
+            ? value.ToString()
+            : string.Empty;
+
+    private static string FormatPercentage(int value) =>
+        value > 0
+            ? $"{value}%"
+            : string.Empty;
+
+    private static string CssToken(string value) =>
+        string.IsNullOrWhiteSpace(value)
+            ? "default"
+            : value.ToLowerInvariant()
+                .Replace(" ", "-")
+                .Replace("/", "-");
 }

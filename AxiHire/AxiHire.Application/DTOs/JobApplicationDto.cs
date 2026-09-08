@@ -27,4 +27,14 @@ public sealed class JobApplicationDto
     public string CoverNote { get; set; } = string.Empty;
 
     public DateTime AppliedAt { get; set; }
+
+    public DateTime? UpdatedAt { get; set; }
+
+    public string CandidateEmploymentStatus { get; set; } = string.Empty;
+
+    public JobInterviewDto? Interview { get; set; }
+
+    public OfferLetterDto? OfferLetter { get; set; }
+
+    public List<ApplicationStatusHistoryDto> StatusHistory { get; set; } = new();
 }

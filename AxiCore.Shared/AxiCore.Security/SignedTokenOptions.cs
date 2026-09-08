@@ -6,9 +6,9 @@ namespace AxiCore.Security;
 /// </summary>
 public sealed class SignedTokenOptions
 {
-    public string Issuer{ get; set; } = "AxiCore";
+    public string Issuer { get; set; } = "AxiCore";
 
-    public string Audience{ get; set; } = "AxiCore.Products";
+    public string Audience { get; set; } = "AxiCore.Products";
 
-    public string SigningKey{ get; set; } = string.Empty;
+    public string SigningKey { get; set; } = string.Empty;
 }

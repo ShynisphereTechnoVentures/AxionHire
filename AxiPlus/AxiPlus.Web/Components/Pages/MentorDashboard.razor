@@ -422,6 +422,67 @@
                                 }
                             </MudStack>
                         </MudPaper>
+
+                        <MudPaper Class="surface-card pa-5 mt-4">
+                            <MudText Typo="Typo.h6" Class="mb-4">Batch Live Sessions</MudText>
+
+                            @if (!FilteredSessions.Any())
+                           {
+                                <MudAlert Severity="Severity.Info">
+                                    Weekly batch live links will appear here after upload.
+                                </MudAlert>
+                            }
+                            else
+                           {
+                                <MudStack Spacing="2">
+                                    @foreach (var session in FilteredSessions.OrderByDescending(x => x.StartTime))
+                                   {
+                                        <MudPaper Class="list-card pa-4">
+                                            <MudStack Row="true"
+                                                      Justify="Justify.SpaceBetween"
+                                                      AlignItems="AlignItems.Start">
+                                                <div>
+                                                    <MudText Typo="Typo.subtitle1">
+                                                        @session.Title
+                                                    </MudText>
+                                                    <MudText Typo="Typo.body2" Class="muted-text">
+                                                        @session.BatchName /
+                                                        @session.StartTime.ToLocalTime().ToString("dd MMM yyyy, hh:mm tt")
+                                                        -
+                                                        @session.EndTime.ToLocalTime().ToString("hh:mm tt")
+                                                    </MudText>
+                                                    <MudText Typo="Typo.caption" Class="muted-text">
+                                                        @session.StudentCount students /
+                                                        @session.MarkedCount attendance marked
+                                                    </MudText>
+                                                </div>
+
+                                                <MudChip T="string"
+                                                         Color="@GetSessionStatusColor(session)">
+                                                    @GetSessionStatus(session)
+                                                </MudChip>
+                                            </MudStack>
+
+                                            <div class="action-row mt-3">
+                                                <MudButton Variant="Variant.Outlined"
+                                                           Color="Color.Primary"
+                                                           Href="@session.MeetLink"
+                                                           Target="_blank"
+                                                           Disabled="@string.IsNullOrWhiteSpace(session.MeetLink)">
+                                                    Meeting
+                                                </MudButton>
+                                                <MudButton Variant="Variant.Outlined"
+                                                           Color="Color.Error"
+                                                           Disabled="@isSaving"
+                                                           OnClick="@(() => DeleteSessionAsync(session.SessionId))">
+                                                    Delete
+                                                </MudButton>
+                                            </div>
+                                        </MudPaper>
+                                    }
+                                </MudStack>
+                            }
+                        </MudPaper>
                     </MudItem>
                 </MudGrid>
             </MudTabPanel>
@@ -1985,6 +2046,30 @@
             MeetingRequestStatus.Called => Color.Warning,
             MeetingRequestStatus.Rejected => Color.Error,
             _ => Color.Info
+        };
+    }
+
+    private static string GetSessionStatus(MentorSessionModel session)
+   {
+        var now = DateTime.Now;
+        var start = session.StartTime.ToLocalTime();
+        var end = session.EndTime.ToLocalTime();
+
+        if (start <= now && end >= now)
+       {
+            return "Live";
+        }
+
+        return start > now ? "Upcoming" : "Completed";
+    }
+
+    private static Color GetSessionStatusColor(MentorSessionModel session)
+   {
+        return GetSessionStatus(session) switch
+       {
+            "Live" => Color.Success,
+            "Upcoming" => Color.Info,
+            _ => Color.Default
         };
     }
 

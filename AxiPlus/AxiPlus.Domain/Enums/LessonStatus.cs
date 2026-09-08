@@ -1,7 +1,7 @@
 namespace AxiPlus.Domain.Enums;
 
 public enum LessonStatus
-{      
+{
     Pending = 1,
 
     LiveSessionPending = 2,

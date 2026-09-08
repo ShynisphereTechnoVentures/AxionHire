@@ -36,7 +36,7 @@ builder.Services.AddScoped(sp =>
             Microsoft.Extensions.Options.IOptions<ApiSettings>>();
 
     return new HttpClient
-   {
+    {
         BaseAddress =
             new Uri(config.Value.BaseUrl)
     };
@@ -59,6 +59,7 @@ builder.Services.AddScoped<AttendanceApiService>();
 builder.Services.AddScoped<StudentPortalApiService>();
 builder.Services.AddScoped<MentorPortalApiService>();
 builder.Services.AddScoped<AdminPortalApiService>();
+builder.Services.AddScoped<LessonEditorApiService>();
 builder.Services.AddScoped<OperationsApiService>();
 builder.Services.AddMudServices();
 
@@ -92,12 +93,15 @@ app.MapRazorComponents<App>()
 
 app.Lifetime.ApplicationStarted.Register(() =>
 {
-    Console.WriteLine("READY -> AxiPlus.Web -> Open http://localhost:5094/login");
+    Console.WriteLine("READY -> AxiPlus.Web -> Open http://localhost:5099/login");
     Console.WriteLine($"READY -> AxiPlus.Web -> Listening URLs: {string.Join(", ", app.Urls)}");
 });
 
 app.Run();
 
+/// <summary>
+/// Resolves data protection keys path for the current component.
+/// </summary>
 static string ResolveDataProtectionKeysPath(
     WebApplicationBuilder builder,
     string applicationName)

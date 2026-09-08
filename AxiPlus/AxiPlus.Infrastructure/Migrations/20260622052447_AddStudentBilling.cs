@@ -7,14 +7,14 @@ namespace AxiPlus.Infrastructure.Migrations
 {
     /// <inheritdoc />
     public partial class AddStudentBilling : Migration
-   {
+    {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
-       {
+        {
             migrationBuilder.CreateTable(
                 name: "StudentBillingAccounts",
                 columns: table => new
-               {
+                {
                     Id = table.Column<Guid>(type: "uuid", nullable: false),
                     StudentId = table.Column<Guid>(type: "uuid", nullable: false),
                     MonthlyFee = table.Column<decimal>(type: "numeric", nullable: false),
@@ -30,19 +30,19 @@ namespace AxiPlus.Infrastructure.Migrations
                 },
                 constraints: table =>
                {
-                    table.PrimaryKey("PK_StudentBillingAccounts", x => x.Id);
-                    table.ForeignKey(
-                        name: "FK_StudentBillingAccounts_Students_StudentId",
-                        column: x => x.StudentId,
-                        principalTable: "Students",
-                        principalColumn: "Id",
-                        onDelete: ReferentialAction.Cascade);
-                });
+                   table.PrimaryKey("PK_StudentBillingAccounts", x => x.Id);
+                   table.ForeignKey(
+                       name: "FK_StudentBillingAccounts_Students_StudentId",
+                       column: x => x.StudentId,
+                       principalTable: "Students",
+                       principalColumn: "Id",
+                       onDelete: ReferentialAction.Cascade);
+               });
 
             migrationBuilder.CreateTable(
                 name: "StudentPayments",
                 columns: table => new
-               {
+                {
                     Id = table.Column<Guid>(type: "uuid", nullable: false),
                     StudentId = table.Column<Guid>(type: "uuid", nullable: false),
                     Amount = table.Column<decimal>(type: "numeric", nullable: false),
@@ -59,14 +59,14 @@ namespace AxiPlus.Infrastructure.Migrations
                 },
                 constraints: table =>
                {
-                    table.PrimaryKey("PK_StudentPayments", x => x.Id);
-                    table.ForeignKey(
-                        name: "FK_StudentPayments_Students_StudentId",
-                        column: x => x.StudentId,
-                        principalTable: "Students",
-                        principalColumn: "Id",
-                        onDelete: ReferentialAction.Cascade);
-                });
+                   table.PrimaryKey("PK_StudentPayments", x => x.Id);
+                   table.ForeignKey(
+                       name: "FK_StudentPayments_Students_StudentId",
+                       column: x => x.StudentId,
+                       principalTable: "Students",
+                       principalColumn: "Id",
+                       onDelete: ReferentialAction.Cascade);
+               });
 
             migrationBuilder.CreateIndex(
                 name: "IX_StudentBillingAccounts_StudentId",
@@ -82,7 +82,7 @@ namespace AxiPlus.Infrastructure.Migrations
 
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
-       {
+        {
             migrationBuilder.DropTable(
                 name: "StudentBillingAccounts");
 

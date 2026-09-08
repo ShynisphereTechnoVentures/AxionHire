@@ -13,18 +13,27 @@ public class AssignmentController : ControllerBase
 {
     private readonly IAssignmentService _assignmentService;
 
+    /// <summary>
+    /// Initializes a new instance of AssignmentController.
+    /// </summary>
     public AssignmentController(IAssignmentService assignmentService)
-   {        Console.WriteLine("Entered  -> AxiPlus.API.AssignmentController.AssignmentController");
+    {
+        Console.WriteLine("Entered  -> AxiPlus.API.AssignmentController.AssignmentController");
         _assignmentService = assignmentService;
     }
 
+    /// <summary>
+    /// Retrieves mine for AssignmentController.
+    /// </summary>
     [HttpGet("me")]
     public async Task<IActionResult> GetMine()
-   {        Console.WriteLine("Entered  -> AxiPlus.API.AssignmentController.GetMine");
+    {
+        Console.WriteLine("Entered  -> AxiPlus.API.AssignmentController.GetMine");
         var email = User.FindFirstValue(ClaimTypes.Email);
 
         if (string.IsNullOrWhiteSpace(email))
-       {        Console.WriteLine("Entered  -> AxiPlus.API.AssignmentController.IsNullOrWhiteSpace");
+        {
+            Console.WriteLine("Entered  -> AxiPlus.API.AssignmentController.IsNullOrWhiteSpace");
             return Unauthorized();
         }
 
@@ -34,20 +43,26 @@ public class AssignmentController : ControllerBase
         return Ok(assignments);
     }
 
+    /// <summary>
+    /// Submits data for AssignmentController.
+    /// </summary>
     [HttpPost("{assignmentId:guid}/submit")]
     public async Task<IActionResult> Submit(
         Guid assignmentId,
         SubmitAssignmentDto dto)
-   {        Console.WriteLine("Entered  -> AxiPlus.API.AssignmentController.Submit");
+    {
+        Console.WriteLine("Entered  -> AxiPlus.API.AssignmentController.Submit");
         if (string.IsNullOrWhiteSpace(dto.SubmissionLink))
-       {        Console.WriteLine("Entered  -> AxiPlus.API.AssignmentController.");
+        {
+            Console.WriteLine("Entered  -> AxiPlus.API.AssignmentController.");
             return BadRequest("Submission link is required.");
         }
 
         var email = User.FindFirstValue(ClaimTypes.Email);
 
         if (string.IsNullOrWhiteSpace(email))
-       {        Console.WriteLine("Entered  -> AxiPlus.API.AssignmentController.");
+        {
+            Console.WriteLine("Entered  -> AxiPlus.API.AssignmentController.");
             return Unauthorized();
         }
 

@@ -2,6 +2,7 @@ using AxiPlus.Application.DTOs.Students;
 using AxiPlus.API.Filters;
 using AxiPlus.Domain.Entities;
 using AxiPlus.Infrastructure.Data;
+using AxiPlus.Infrastructure.Services;
 using BCrypt.Net;
 using Microsoft.EntityFrameworkCore;
 using AxiPlus.API.Services;
@@ -12,12 +13,14 @@ using AxiCore.Identity;
 using AxiCore.Persistence;
 using AxiHire.Application.DTOs;
 using AxiHire.Application.Interfaces;
-using System.Security.Cryptography;
 
 namespace AxiPlus.API.Endpoints;
 
 public static class StudentEndpoints
-{        
+{
+    /// <summary>
+    /// Maps student endpoints for StudentEndpoints.
+    /// </summary>
     public static void MapStudentEndpoints(
         this WebApplication app)
    {
@@ -27,10 +30,10 @@ public static class StudentEndpoints
         group.MapPost("/register", async (
     RegisterStudentDto dto,
     AppDbContext context,
+    AxiCoreDbContext axiCoreContext,
     BatchAllocationService batchService,
     AxiCoreAccountProvisioningService axiCoreProvisioningService,
     IAxiPassportService passportService,
-    RegistrationCredentialEmailService credentialEmailService,
     CancellationToken cancellationToken) =>
        {
             var normalizedEmail = dto.Email.Trim().ToLowerInvariant();
@@ -50,6 +53,12 @@ public static class StudentEndpoints
                     "Full name, email, and mobile number are required.");
             }
 
+           var passwordValidationMessage = ValidateRegistrationPassword(dto.Password);
+           if (!string.IsNullOrWhiteSpace(passwordValidationMessage))
+           {
+               return Results.BadRequest(passwordValidationMessage);
+           }
+
             if (!dto.TermsAccepted ||
                 !dto.PrivacyPolicyAccepted ||
                 !dto.DataProcessingConsent)
@@ -58,7 +67,9 @@ public static class StudentEndpoints
                     "Terms, privacy policy, and data processing consent are required.");
             }
 
-            var exists = await context.Users
+           var exists = await axiCoreContext.Users
+               .AnyAsync(x => x.Email.ToLower() == normalizedEmail, cancellationToken) ||
+               await context.Students
                 .AnyAsync(x => x.Email.ToLower() == normalizedEmail, cancellationToken);
 
             if (exists)
@@ -69,59 +80,34 @@ public static class StudentEndpoints
 
             var selectedTrack = await ResolveRegistrationTrackAsync(
                 context,
-                dto.TrackId,
                 cancellationToken);
 
             if (selectedTrack == null)
            {
                 return Results.BadRequest(
-                    "Selected track not found.");
+                   "Foundation track not found.");
             }
 
-            var studentRole = await context.Roles
-                .FirstOrDefaultAsync(x => x.Name == "Student", cancellationToken);
+           var batchAllocation =
+               await batchService.AllocateBatchWithDetailsAsync(selectedTrack);
+           var allocatedBatch = batchAllocation.Batch;
 
-            if (studentRole == null)
-           {
-                return Results.BadRequest(
-                    "Student role not found. Run seed data before registration.");
-            }
-
-            var allocatedBatch = plan.IncludesAxiPlus
-                ? await batchService.AllocateBatchAsync(selectedTrack)
-                : null;
-
-            var temporaryPassword = GenerateTemporaryPassword();
-            var passwordHash = BCrypt.Net.BCrypt.HashPassword(temporaryPassword);
-
-            var user = new User
-           {        
-                Id = Guid.NewGuid(),
-
-                FullName = dto.FullName.Trim(),
-
-                Email = normalizedEmail,
-
-                PasswordHash = passwordHash,
-
-                RoleId = studentRole.Id,
-
-                IsActive = true,
-
-                MustResetPassword = true,
-
-                CreatedAt = DateTime.UtcNow
-            };
-
-            context.Users.Add(user);
+           var passwordHash = BCrypt.Net.BCrypt.HashPassword(dto.Password);
+           var axiCoreUserId = await axiCoreProvisioningService.ProvisionStudentAsync(
+               dto.FullName.Trim(),
+               normalizedEmail,
+               passwordHash,
+               plan.GetProductStatuses(),
+               false,
+               cancellationToken);
 
             var student = new Student
-           {      
+           {
                 Id = Guid.NewGuid(),
 
-                UserId = user.Id,
+               UserId = axiCoreUserId,
 
-                BatchId = allocatedBatch?.Id,
+               BatchId = allocatedBatch.Id,
 
                 TrackId = selectedTrack.Id,
 
@@ -156,31 +142,17 @@ public static class StudentEndpoints
                 plan.IncludesAxiPlus,
                 cancellationToken);
 
-            await context.SaveChangesAsync(cancellationToken);
 
-            var axiCoreUserId = await axiCoreProvisioningService.ProvisionStudentAsync(
-                dto.FullName.Trim(),
-                normalizedEmail,
-                passwordHash,
-                plan.GetProductStatuses(),
-                true,
-                cancellationToken);
+           await context.SaveChangesAsync(cancellationToken);
 
             await passportService.SaveAsync(
                 axiCoreUserId,
                 ToInitialPassportRequest(dto, axiCoreUserId, student),
                 cancellationToken);
 
-            await credentialEmailService.SendTemporaryCredentialsAsync(
-                normalizedEmail,
-                dto.FullName.Trim(),
-                temporaryPassword,
-                plan,
-                cancellationToken);
-
             return Results.Ok(new
            {
-                message = "Student registered successfully. Temporary login credentials have been generated and first-login password reset is required.",
+               message = "Student registered successfully. Foundation track modules and lessons are assigned automatically. Please login with the password you created.",
                 plan = plan.Name,
                 axiPlusStatus = plan.IncludesAxiPlus
                     ? AxiCoreProductAccessStatuses.Active
@@ -189,7 +161,7 @@ public static class StudentEndpoints
                     ? AxiCoreProductAccessStatuses.Active
                     : AxiCoreProductAccessStatuses.Inactive,
                 track = selectedTrack.Name,
-                batch = allocatedBatch?.Name
+               batch = allocatedBatch.Name
             });
         });
 
@@ -224,7 +196,7 @@ public static class StudentEndpoints
 
         return Results.Ok(
             new StudentProfileDto
-           {       
+           {
                 FullName = student.FullName,
 
                 Email = student.Email,
@@ -380,7 +352,7 @@ public static class StudentEndpoints
         var billing = await EnsureBillingAccountAsync(context, student);
 
         return Results.Ok(new StudentPaymentDto
-       {      
+       {
             PaymentId = Guid.Empty,
             Amount = billing.MonthlyFee,
             Currency = billing.Currency,
@@ -411,6 +383,179 @@ public static class StudentEndpoints
 
         return Results.Ok(GetPlans(billing));
     });
+
+        group.MapGet("/me/track-advancement/options",
+        [Authorize(Roles = "Student")]
+        async (
+        ClaimsPrincipal user,
+        AppDbContext context,
+        CancellationToken cancellationToken) =>
+   {
+       var student = await GetStudentAsync(user, context);
+
+       if (student == null)
+       {
+           return Results.NotFound();
+       }
+
+       var tracks = await context.Tracks
+           .Include(x => x.TrackModules)
+               .ThenInclude(x => x.Module)
+                   .ThenInclude(x => x.Lessons)
+           .Where(x => x.IsActive)
+           .OrderBy(x => x.Priority == 0 ? int.MaxValue : x.Priority)
+           .ThenBy(x => x.Name)
+           .Select(x => new TrackAdvancementOptionDto
+           {
+               TrackId = x.Id,
+               TrackName = x.Name,
+               Level = x.Level,
+               Priority = x.Priority,
+               TargetJobRoles = x.TargetJobRoles,
+               CourseDuration = x.CourseDuration,
+               IsCurrentTrack = x.Id == student.TrackId,
+               ModuleCount = x.TrackModules.Count,
+               LessonCount = x.TrackModules.Sum(tm => tm.Module.Lessons.Count)
+           })
+           .ToListAsync(cancellationToken);
+
+       return Results.Ok(tracks);
+   });
+
+        group.MapGet("/me/track-advancement/test/{targetTrackId:int}",
+        [Authorize(Roles = "Student")]
+        async (
+        int targetTrackId,
+        ClaimsPrincipal user,
+        AppDbContext context,
+        CancellationToken cancellationToken) =>
+   {
+       var student = await GetStudentAsync(user, context);
+
+       if (student == null)
+       {
+           return Results.NotFound();
+       }
+
+       var targetTrack = await context.Tracks
+           .FirstOrDefaultAsync(
+               x => x.Id == targetTrackId && x.IsActive,
+               cancellationToken);
+
+       if (targetTrack == null)
+       {
+           return Results.NotFound();
+       }
+
+       if (targetTrack.Id == student.TrackId)
+       {
+           return Results.BadRequest("You are already assigned to this track.");
+       }
+
+       return Results.Ok(BuildTrackAdvancementTest(targetTrack));
+   });
+
+        group.MapPost("/me/track-advancement/submit",
+        [Authorize(Roles = "Student")]
+        async (
+        SubmitTrackAdvancementTestDto dto,
+        ClaimsPrincipal user,
+        AppDbContext context,
+        BatchAllocationService batchService,
+        CancellationToken cancellationToken) =>
+   {
+       var student = await GetStudentAsync(user, context);
+
+       if (student == null)
+       {
+           return Results.NotFound();
+       }
+
+       var targetTrack = await context.Tracks
+           .FirstOrDefaultAsync(
+               x => x.Id == dto.TargetTrackId && x.IsActive,
+               cancellationToken);
+
+       if (targetTrack == null)
+       {
+           return Results.NotFound();
+       }
+
+       if (targetTrack.Id == student.TrackId)
+       {
+           return Results.BadRequest("You are already assigned to this track.");
+       }
+
+       var currentTrackName = student.Track.Name;
+       var answers = dto.Answers ?? new List<TrackAdvancementAnswerDto>();
+       var questions = GetTrackAdvancementQuestionSeeds(targetTrack);
+       var answerMap = answers
+           .GroupBy(x => x.QuestionId)
+           .ToDictionary(
+               x => x.Key,
+               x => x.Last().SelectedAnswer?.Trim() ?? string.Empty,
+               EqualityComparer<int>.Default);
+
+       var correctCount = questions.Count(question =>
+           answerMap.TryGetValue(question.QuestionId, out var selected) &&
+           selected.Equals(question.CorrectAnswer, StringComparison.OrdinalIgnoreCase));
+
+       var score = questions.Count == 0
+           ? 0
+           : (int)Math.Round(correctCount * 100m / questions.Count);
+       const int requiredScore = 80;
+
+       if (score < requiredScore)
+       {
+           return Results.Ok(new TrackAdvancementResultDto
+           {
+               Passed = false,
+               Score = score,
+               RequiredScore = requiredScore,
+               CurrentTrackName = currentTrackName,
+               TargetTrackName = targetTrack.Name,
+               Message = "The test score is below the required threshold. Continue the assigned lessons and try again when ready."
+           });
+       }
+
+       var previousBatchId = student.BatchId;
+       var previousBatch = previousBatchId.HasValue
+           ? await context.Batches.FirstOrDefaultAsync(
+               x => x.Id == previousBatchId.Value,
+               cancellationToken)
+           : null;
+
+       var allocatedBatch = await batchService.AllocateBatchAsync(targetTrack);
+
+       if (previousBatch != null &&
+           previousBatch.Id != allocatedBatch.Id &&
+           previousBatch.CurrentStrength > 0)
+       {
+           previousBatch.CurrentStrength--;
+       }
+
+       student.TrackId = targetTrack.Id;
+       student.BatchId = allocatedBatch.Id;
+       student.UpdatedAt = DateTime.UtcNow;
+
+       await MoveStudentToTrackModulesAsync(
+           context,
+           student,
+           targetTrack.Id,
+           cancellationToken);
+
+       await context.SaveChangesAsync(cancellationToken);
+
+       return Results.Ok(new TrackAdvancementResultDto
+       {
+           Passed = true,
+           Score = score,
+           RequiredScore = requiredScore,
+           CurrentTrackName = currentTrackName,
+           TargetTrackName = targetTrack.Name,
+           Message = $"You passed with {score}% and moved to {targetTrack.Name}."
+       });
+   });
 
         group.MapPost("/me/plans/{planCode}",
         [Authorize(Roles = "Student")]
@@ -510,7 +655,7 @@ public static class StudentEndpoints
         billing.UpdatedAt = DateTime.UtcNow;
 
         var payment = new StudentPayment
-       {      
+       {
             StudentId = student.Id,
             Amount = billing.MonthlyFee,
             Currency = billing.Currency,
@@ -529,25 +674,25 @@ public static class StudentEndpoints
 
     }
 
+    /// <summary>
+    /// Resolves registration track for StudentEndpoints.
+    /// </summary>
     private static async Task<Track?> ResolveRegistrationTrackAsync(
         AppDbContext context,
-        int? trackId,
         CancellationToken cancellationToken)
     {
-        if (trackId.HasValue)
-        {
-            return await context.Tracks
-                .FirstOrDefaultAsync(
-                    x => x.Id == trackId.Value && x.IsActive,
-                    cancellationToken);
-        }
-
+        // New students always begin in Foundation; paid product access controls
+        // whether those Foundation modules are unlocked immediately.
         return await context.Tracks
             .FirstOrDefaultAsync(
                 x => x.Name == "Foundation" && x.IsActive,
                 cancellationToken);
     }
 
+
+    /// <summary>
+    /// Assigns track modules for StudentEndpoints.
+    /// </summary>
     private static async Task AssignTrackModulesAsync(
         AppDbContext context,
         Student student,
@@ -579,31 +724,56 @@ public static class StudentEndpoints
                     : ModuleStatus.Locked,
                 AssignedAt = DateTime.UtcNow
             });
+
+            await StudentCurriculumSynchronizer.SynchronizeModuleLessonsAsync(
+                context,
+                student.Id,
+                moduleIds[index],
+                cancellationToken);
         }
     }
 
-    private static string GenerateTemporaryPassword()
+    /// <summary>
+    /// Validates registration password for StudentEndpoints.
+    /// </summary>
+    private static string? ValidateRegistrationPassword(string password)
     {
-        const string lower = "abcdefghijkmnopqrstuvwxyz";
-        const string upper = "ABCDEFGHJKLMNPQRSTUVWXYZ";
-        const string digits = "23456789";
-        const string symbols = "!@#$%";
-        const string all = lower + upper + digits + symbols;
-
-        var password = new char[12];
-        password[0] = upper[RandomNumberGenerator.GetInt32(upper.Length)];
-        password[1] = lower[RandomNumberGenerator.GetInt32(lower.Length)];
-        password[2] = digits[RandomNumberGenerator.GetInt32(digits.Length)];
-        password[3] = symbols[RandomNumberGenerator.GetInt32(symbols.Length)];
-
-        for (var index = 4; index < password.Length; index++)
-        {
-            password[index] = all[RandomNumberGenerator.GetInt32(all.Length)];
+        if (string.IsNullOrWhiteSpace(password))
+    {
+            return "Password is required.";
         }
 
-        return new string(password.OrderBy(_ => RandomNumberGenerator.GetInt32(int.MaxValue)).ToArray());
+        if (password.Length < 8)
+        {
+            return "Password must be at least 8 characters.";
+        }
+
+        if (!password.Any(char.IsUpper))
+        {
+            return "Password must include at least one uppercase letter.";
+        }
+
+        if (!password.Any(char.IsLower))
+        {
+            return "Password must include at least one lowercase letter.";
     }
 
+        if (!password.Any(char.IsDigit))
+        {
+            return "Password must include at least one number.";
+        }
+
+        if (!password.Any(ch => !char.IsLetterOrDigit(ch)))
+        {
+            return "Password must include at least one special character.";
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// Retrieves student for StudentEndpoints.
+    /// </summary>
     private static async Task<Student?> GetStudentAsync(
         ClaimsPrincipal user,
         AppDbContext context)
@@ -621,6 +791,9 @@ public static class StudentEndpoints
             .FirstOrDefaultAsync(x => x.Email == email);
     }
 
+    /// <summary>
+    /// Creates billing account for StudentEndpoints.
+    /// </summary>
     private static StudentBillingAccount CreateBillingAccount(
         Guid studentId,
         StudentRegistrationPlan? plan = null)
@@ -637,6 +810,9 @@ public static class StudentEndpoints
         };
     }
 
+    /// <summary>
+    /// Ensures billing account for StudentEndpoints.
+    /// </summary>
     private static async Task<StudentBillingAccount> EnsureBillingAccountAsync(
         AppDbContext context,
         Student student)
@@ -658,6 +834,9 @@ public static class StudentEndpoints
         return billing;
     }
 
+    /// <summary>
+    /// Normalizes billing status for StudentEndpoints.
+    /// </summary>
     private static void NormalizeBillingStatus(StudentBillingAccount billing)
    {
         var now = DateTime.UtcNow;
@@ -672,6 +851,9 @@ public static class StudentEndpoints
             : BillingStatus.GracePeriod;
     }
 
+    /// <summary>
+    /// Maps billing for StudentEndpoints.
+    /// </summary>
     private static StudentBillingDto MapBilling(StudentBillingAccount billing)
    {
         NormalizeBillingStatus(billing);
@@ -694,6 +876,9 @@ public static class StudentEndpoints
         };
     }
 
+    /// <summary>
+    /// Maps payment for StudentEndpoints.
+    /// </summary>
     private static StudentPaymentDto MapPayment(StudentPayment payment)
    {
         return new StudentPaymentDto
@@ -712,6 +897,9 @@ public static class StudentEndpoints
         };
     }
 
+    /// <summary>
+    /// Performs the to onboarding dto operation for StudentEndpoints.
+    /// </summary>
     private static StudentOnboardingDto ToOnboardingDto(
         Student student,
         AxiPassportProfileDto? passport)
@@ -805,6 +993,9 @@ public static class StudentEndpoints
         };
     }
 
+    /// <summary>
+    /// Performs the to initial passport request operation for StudentEndpoints.
+    /// </summary>
     private static SaveAxiPassportProfileRequestDto ToInitialPassportRequest(
         RegisterStudentDto dto,
         Guid axiCoreUserId,
@@ -829,6 +1020,9 @@ public static class StudentEndpoints
             student);
     }
 
+    /// <summary>
+    /// Performs the to passport request operation for StudentEndpoints.
+    /// </summary>
     private static SaveAxiPassportProfileRequestDto ToPassportRequest(
         StudentOnboardingDto dto,
         Guid axiCoreUserId,
@@ -932,6 +1126,9 @@ public static class StudentEndpoints
         return request;
     }
 
+    /// <summary>
+    /// Applies product access for StudentEndpoints.
+    /// </summary>
     private static async Task ApplyProductAccessAsync(
         AxiCoreDbContext context,
         Guid userId,
@@ -967,6 +1164,9 @@ public static class StudentEndpoints
         }
     }
 
+    /// <summary>
+    /// Performs the activate axi plus training operation for StudentEndpoints.
+    /// </summary>
     private static async Task ActivateAxiPlusTrainingAsync(
         AppDbContext context,
         BatchAllocationService batchService,
@@ -982,21 +1182,24 @@ public static class StudentEndpoints
             student.BatchId = allocatedBatch.Id;
         }
 
-        await EnsureStudentTrackModulesAsync(
+        await StudentCurriculumSynchronizer.SynchronizeStudentAsync(
             context,
             student,
             true,
             cancellationToken);
     }
 
-    private static async Task EnsureStudentTrackModulesAsync(
+    /// <summary>
+    /// Performs the move student to track modules operation for StudentEndpoints.
+    /// </summary>
+    private static async Task MoveStudentToTrackModulesAsync(
         AppDbContext context,
         Student student,
-        bool unlockFirstModule,
+        int targetTrackId,
         CancellationToken cancellationToken)
     {
-        var moduleIds = await context.TrackModules
-            .Where(x => x.TrackId == student.TrackId)
+        var targetModuleIds = await context.TrackModules
+            .Where(x => x.TrackId == targetTrackId)
             .OrderBy(x => x.Order)
             .Select(x => x.ModuleId)
             .ToListAsync(cancellationToken);
@@ -1005,11 +1208,18 @@ public static class StudentEndpoints
             .Where(x => x.StudentId == student.Id)
             .ToListAsync(cancellationToken);
 
-        for (var index = 0; index < moduleIds.Count; index++)
+        foreach (var module in existingModules
+            .Where(x => !targetModuleIds.Contains(x.ModuleId) && !x.IsCompleted))
+        {
+            module.IsUnlocked = false;
+            module.Status = ModuleStatus.Locked;
+        }
+
+        for (var index = 0; index < targetModuleIds.Count; index++)
        {
-            var moduleId = moduleIds[index];
+            var moduleId = targetModuleIds[index];
             var existing = existingModules.FirstOrDefault(x => x.ModuleId == moduleId);
-            var isFirstUnlockedModule = unlockFirstModule && index == 0;
+            var shouldUnlock = index == 0;
 
             if (existing == null)
            {
@@ -1018,27 +1228,130 @@ public static class StudentEndpoints
                     Id = Guid.NewGuid(),
                     StudentId = student.Id,
                     ModuleId = moduleId,
-                    IsUnlocked = isFirstUnlockedModule,
+                    IsUnlocked = shouldUnlock,
                     IsCompleted = false,
                     ExamPassed = false,
                     ExamAttempts = 0,
                     ProgressPercentage = 0,
-                    Status = isFirstUnlockedModule
+                    Status = shouldUnlock
                         ? ModuleStatus.Active
                         : ModuleStatus.Locked,
                     AssignedAt = DateTime.UtcNow
                 });
-                continue;
+            }
+            else if (!existing.IsCompleted)
+            {
+                existing.IsUnlocked = shouldUnlock;
+                existing.Status = shouldUnlock
+                    ? ModuleStatus.Active
+                    : ModuleStatus.Locked;
+                existing.AssignedAt = DateTime.UtcNow;
             }
 
-            if (isFirstUnlockedModule && !existing.IsCompleted)
-           {
-                existing.IsUnlocked = true;
-                existing.Status = ModuleStatus.Active;
-            }
+            await StudentCurriculumSynchronizer.SynchronizeModuleLessonsAsync(
+                context,
+                student.Id,
+                moduleId,
+                cancellationToken);
         }
     }
 
+    /// <summary>
+    /// Builds track advancement test for StudentEndpoints.
+    /// </summary>
+    private static TrackAdvancementTestDto BuildTrackAdvancementTest(Track targetTrack)
+    {
+        return new TrackAdvancementTestDto
+        {
+            TargetTrackId = targetTrack.Id,
+            TargetTrackName = targetTrack.Name,
+            RequiredScore = 80,
+            Questions = GetTrackAdvancementQuestionSeeds(targetTrack)
+                .Select(x => new TrackAdvancementQuestionDto
+                {
+                    QuestionId = x.QuestionId,
+                    QuestionText = x.QuestionText,
+                    Options = x.Options
+                })
+                .ToList()
+        };
+            }
+
+    /// <summary>
+    /// Retrieves track advancement question seeds for StudentEndpoints.
+    /// </summary>
+    private static List<TrackAdvancementQuestionSeed> GetTrackAdvancementQuestionSeeds(
+        Track targetTrack)
+           {
+        var name = targetTrack.Name.ToLowerInvariant();
+
+        if (name.Contains("full stack"))
+        {
+            return
+            [
+                new(1, "Which HTTP method is normally used to create a new resource?", "POST", ["GET", "POST", "TRACE", "HEAD"]),
+                new(2, "Which JavaScript concept allows a function to wait for an asynchronous operation?", "async/await", ["boxing", "async/await", "inheritance only", "static binding"]),
+                new(3, "Which database feature helps connect records across two tables?", "Foreign key", ["Foreign key", "CSS selector", "Route parameter", "Package lock"]),
+                new(4, "What is the main purpose of Git branching?", "Work on changes independently", ["Compress files", "Work on changes independently", "Encrypt passwords", "Host a database"]),
+                new(5, "In a web API, what should validation protect first?", "Incoming request data", ["Only CSS files", "Incoming request data", "Browser bookmarks", "Image alt text"])
+            ];
+            }
+
+        if (name.Contains("data science"))
+        {
+            return
+            [
+                new(1, "What is the usual first step before training a model?", "Clean and understand the data", ["Deploy to production", "Clean and understand the data", "Delete all outliers", "Skip validation"]),
+                new(2, "Which metric is commonly used for classification quality?", "Accuracy", ["Latency only", "Accuracy", "File size", "Pixel width"]),
+                new(3, "What does overfitting mean?", "The model performs well on training data but poorly on new data", ["The app has too many pages", "The model performs well on training data but poorly on new data", "The database is offline", "The chart has no legend"]),
+                new(4, "Which Python library is commonly used for tabular data analysis?", "pandas", ["pandas", "MudBlazor", "SignalR", "Swagger"]),
+                new(5, "Why do we split data into train and test sets?", "To evaluate generalization", ["To reduce monitor brightness", "To evaluate generalization", "To rename columns", "To create passwords"])
+            ];
+        }
+
+        if (name.Contains("ai") || name.Contains("ml"))
+        {
+            return
+            [
+                new(1, "What is a feature in machine learning?", "An input variable used by a model", ["A button color", "An input variable used by a model", "A database backup", "A browser tab"]),
+                new(2, "Why is validation data used?", "To check model performance during development", ["To check model performance during development", "To hide errors", "To store invoices", "To replace source control"]),
+                new(3, "What does model inference mean?", "Using a trained model to make predictions", ["Deleting a model", "Using a trained model to make predictions", "Writing CSS", "Creating a batch"]),
+                new(4, "Which issue happens when training data is not representative?", "Biased or unreliable results", ["Biased or unreliable results", "Faster CSS loading", "More database tables", "Automatic deployment"]),
+                new(5, "What should AI-generated scores include for trust?", "Clear explanation", ["Clear explanation", "Only a random number", "No audit trail", "Hidden prompts only"])
+            ];
+        }
+
+        if (name.Contains("placement") || name.Contains("interview"))
+        {
+            return
+            [
+                new(1, "What should a project explanation include in an interview?", "Problem, approach, contribution, and result", ["Only the title", "Problem, approach, contribution, and result", "Salary expectation only", "Random code snippets"]),
+                new(2, "What does the STAR method help structure?", "Behavioral interview answers", ["Database indexes", "Behavioral interview answers", "CSS layouts", "Git commits"]),
+                new(3, "What is the purpose of a resume summary?", "Show relevant strengths quickly", ["Hide work history", "Show relevant strengths quickly", "Replace interviews", "List passwords"]),
+                new(4, "What is best when you do not know an interview answer?", "Explain your thought process honestly", ["Stay silent", "Explain your thought process honestly", "Invent experience", "Blame the question"]),
+                new(5, "What should coding interview practice improve?", "Problem solving and communication", ["Only typing speed", "Problem solving and communication", "Logo design", "Payment setup"])
+            ];
+    }
+
+        return
+        [
+            new(1, "What is the safest way to move to a harder track?", "Pass a readiness test and start the new track modules", ["Skip all checks", "Pass a readiness test and start the new track modules", "Delete previous progress", "Use another account"]),
+            new(2, "What should a student understand before moving beyond Foundation?", "Core concepts and practice basics", ["Only the login page", "Core concepts and practice basics", "Payment screens", "Profile photo upload"]),
+            new(3, "Why are modules linked to tracks?", "So the correct curriculum is assigned to students", ["To hide lessons", "So the correct curriculum is assigned to students", "To remove mentors", "To block registrations"]),
+            new(4, "What happens after passing a track movement test?", "The student is moved to the selected track", ["The student is moved to the selected track", "The account is deleted", "The mentor role changes", "The database is reset"]),
+            new(5, "What should students do if they do not pass?", "Continue current lessons and retry later", ["Continue current lessons and retry later", "Stop learning", "Create duplicate emails", "Remove the batch"])
+        ];
+    }
+
+    private sealed record TrackAdvancementQuestionSeed(
+        int QuestionId,
+        string QuestionText,
+        string CorrectAnswer,
+        List<string> Options);
+
+    /// <summary>
+    /// Performs the lock axi plus modules operation for StudentEndpoints.
+    /// </summary>
     private static async Task LockAxiPlusModulesAsync(
         AppDbContext context,
         Guid studentId,
@@ -1055,6 +1368,9 @@ public static class StudentEndpoints
         }
     }
 
+    /// <summary>
+    /// Builds document dtos for StudentEndpoints.
+    /// </summary>
     private static List<AxiPassportDocumentDto> BuildDocumentDtos(StudentOnboardingDto dto)
     {
         var documents = new List<AxiPassportDocumentDto>();
@@ -1068,6 +1384,9 @@ public static class StudentEndpoints
         return documents;
     }
 
+    /// <summary>
+    /// Builds verification items for StudentEndpoints.
+    /// </summary>
     private static List<AxiPassportVerificationItemDto> BuildVerificationItems(
         StudentOnboardingDto dto)
     {
@@ -1126,6 +1445,9 @@ public static class StudentEndpoints
         ];
     }
 
+    /// <summary>
+    /// Builds skill summary for StudentEndpoints.
+    /// </summary>
     private static string BuildSkillSummary(StudentOnboardingDto dto)
     {
         var parts = new[]
@@ -1146,6 +1468,9 @@ public static class StudentEndpoints
             : string.Join(" | ", parts);
     }
 
+    /// <summary>
+    /// Adds document for StudentEndpoints.
+    /// </summary>
     private static void AddDocument(
         List<AxiPassportDocumentDto> documents,
         string documentType,
@@ -1166,6 +1491,9 @@ public static class StudentEndpoints
         });
     }
 
+    /// <summary>
+    /// Finds document url for StudentEndpoints.
+    /// </summary>
     private static string FindDocumentUrl(
         AxiPassportProfileDto? passport,
         string documentType)
@@ -1177,6 +1505,9 @@ public static class StudentEndpoints
             ?.FileUrl ?? string.Empty;
     }
 
+    /// <summary>
+    /// Retrieves plans for StudentEndpoints.
+    /// </summary>
     private static List<StudentPlanDto> GetPlans(StudentBillingAccount? billing)
    {
         var currentCode = billing == null
@@ -1202,6 +1533,9 @@ public static class StudentEndpoints
         return plans;
     }
 
+    /// <summary>
+    /// Retrieves current plan code for StudentEndpoints.
+    /// </summary>
     private static string GetCurrentPlanCode(decimal monthlyFee)
    {
         return StudentRegistrationPlan.All
@@ -1210,12 +1544,18 @@ public static class StudentEndpoints
             ?.Code ?? "basic";
     }
 
+    /// <summary>
+    /// Retrieves current plan name for StudentEndpoints.
+    /// </summary>
     private static string GetCurrentPlanName(decimal monthlyFee)
    {
         var code = GetCurrentPlanCode(monthlyFee);
         return StudentRegistrationPlan.Find(code)?.Name ?? "Basic";
     }
 
+    /// <summary>
+    /// Performs the clean operation for StudentEndpoints.
+    /// </summary>
     private static string Clean(string? value, string fallback = "") =>
         string.IsNullOrWhiteSpace(value) ? fallback : value.Trim();
 

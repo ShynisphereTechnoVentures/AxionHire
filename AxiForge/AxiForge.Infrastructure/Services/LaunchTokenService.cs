@@ -16,6 +16,9 @@ public sealed class LaunchTokenService : ILaunchTokenService
     private readonly SignedTokenOptions _tokenOptions;
     private readonly ILogger<LaunchTokenService> _logger;
 
+    /// <summary>
+    /// Initializes a new instance of LaunchTokenService.
+    /// </summary>
     public LaunchTokenService(
         IOptions<SignedTokenOptions> tokenOptions,
         ILogger<LaunchTokenService> logger)

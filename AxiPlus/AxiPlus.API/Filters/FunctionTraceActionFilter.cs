@@ -11,6 +11,9 @@ public sealed class FunctionTraceActionFilter : IAsyncActionFilter
 {
     private readonly ILogger<FunctionTraceActionFilter> _logger;
 
+    /// <summary>
+    /// Initializes a new instance of FunctionTraceActionFilter.
+    /// </summary>
     public FunctionTraceActionFilter(ILogger<FunctionTraceActionFilter> logger)
     {
         _logger = logger;

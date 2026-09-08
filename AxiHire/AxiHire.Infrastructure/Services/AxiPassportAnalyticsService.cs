@@ -16,7 +16,7 @@ namespace AxiHire.Infrastructure.Services;
 
 public sealed class AxiPassportAnalyticsService : IAxiPassportAnalyticsService
 {
-    private const string CalculationVersion = "2026.07.20.1";
+    private const string CalculationVersion = "2026.08.19.1";
 
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
     {
@@ -29,6 +29,9 @@ public sealed class AxiPassportAnalyticsService : IAxiPassportAnalyticsService
     private readonly AxiForgeDbContext _axiForgeContext;
     private readonly ILogger<AxiPassportAnalyticsService> _logger;
 
+    /// <summary>
+    /// Initializes a new instance of AxiPassportAnalyticsService.
+    /// </summary>
     public AxiPassportAnalyticsService(
         AxiHireDbContext hireContext,
         AxiCoreDbContext coreContext,
@@ -43,6 +46,9 @@ public sealed class AxiPassportAnalyticsService : IAxiPassportAnalyticsService
         _logger = logger;
     }
 
+    /// <summary>
+    /// Retrieves by candidate id for AxiPassportAnalyticsService.
+    /// </summary>
     public async Task<AxiPassportAnalyticsDto?> GetByCandidateIdAsync(
         Guid candidateId,
         bool refresh,
@@ -70,6 +76,9 @@ public sealed class AxiPassportAnalyticsService : IAxiPassportAnalyticsService
         }
     }
 
+    /// <summary>
+    /// Retrieves by axi core user id for AxiPassportAnalyticsService.
+    /// </summary>
     public async Task<AxiPassportAnalyticsDto?> GetByAxiCoreUserIdAsync(
         Guid axiCoreUserId,
         bool refresh,
@@ -97,6 +106,9 @@ public sealed class AxiPassportAnalyticsService : IAxiPassportAnalyticsService
         }
     }
 
+    /// <summary>
+    /// Retrieves or calculate for AxiPassportAnalyticsService.
+    /// </summary>
     private async Task<AxiPassportAnalyticsDto> GetOrCalculateAsync(
         CandidatePassportSnapshot passport,
         bool refresh,
@@ -141,6 +153,9 @@ public sealed class AxiPassportAnalyticsService : IAxiPassportAnalyticsService
         return analytics;
     }
 
+    /// <summary>
+    /// Calculates data for AxiPassportAnalyticsService.
+    /// </summary>
     private async Task<AxiPassportAnalyticsDto> CalculateAsync(
         CandidatePassportSnapshot passport,
         CancellationToken cancellationToken)
@@ -296,6 +311,13 @@ public sealed class AxiPassportAnalyticsService : IAxiPassportAnalyticsService
             assessmentAttempts,
             roadmaps);
         var skills = BuildSkillSignals(profile, codingSubmissions, assessmentAttempts);
+        var talentEvidence = await _hireContext.TalentEvidenceRecords
+            .AsNoTracking()
+            .Where(x => x.CandidatePassportSnapshotId == passport.Id && x.CandidateConsent)
+            .OrderByDescending(x => x.ObservedAt)
+            .ToListAsync(cancellationToken);
+        var talentPassport = TalentPassportBuilder.Build(
+            profile, academic, coding, behaviour, career, trust, talentEvidence);
 
         var executive = BuildExecutiveMetrics(
             profile,
@@ -339,6 +361,7 @@ public sealed class AxiPassportAnalyticsService : IAxiPassportAnalyticsService
             AxiCoreUserId = passport.AxiCoreUserId,
             CalculatedAt = DateTime.UtcNow,
             CalculationVersion = CalculationVersion,
+            TalentPassport = talentPassport,
             Profile = profile,
             Executive = executive,
             Academic = academic,
@@ -355,6 +378,9 @@ public sealed class AxiPassportAnalyticsService : IAxiPassportAnalyticsService
         };
     }
 
+    /// <summary>
+    /// Saves snapshot for AxiPassportAnalyticsService.
+    /// </summary>
     private async Task SaveSnapshotAsync(
         AxiPassportAnalyticsDto analytics,
         CancellationToken cancellationToken)
@@ -376,6 +402,9 @@ public sealed class AxiPassportAnalyticsService : IAxiPassportAnalyticsService
         await _hireContext.SaveChangesAsync(cancellationToken);
     }
 
+    /// <summary>
+    /// Maps profile for AxiPassportAnalyticsService.
+    /// </summary>
     private async Task<AxiPassportProfileDto> MapProfileAsync(
         CandidatePassportSnapshot passport,
         CancellationToken cancellationToken)
@@ -418,6 +447,9 @@ public sealed class AxiPassportAnalyticsService : IAxiPassportAnalyticsService
         return dto;
     }
 
+    /// <summary>
+    /// Builds academic analytics for AxiPassportAnalyticsService.
+    /// </summary>
     private static AxiPassportAcademicAnalyticsDto BuildAcademicAnalytics(
         AxiPassportProfileDto profile,
         IReadOnlyList<AxiPlus.Domain.Entities.StudentModule> modules,
@@ -469,6 +501,9 @@ public sealed class AxiPassportAnalyticsService : IAxiPassportAnalyticsService
         };
     }
 
+    /// <summary>
+    /// Builds coding analytics for AxiPassportAnalyticsService.
+    /// </summary>
     private static AxiPassportCodingAnalyticsDto BuildCodingAnalytics(
         IReadOnlyList<AxiForge.Domain.Entities.CodingSubmission> submissions)
     {
@@ -541,6 +576,9 @@ public sealed class AxiPassportAnalyticsService : IAxiPassportAnalyticsService
         };
     }
 
+    /// <summary>
+    /// Builds behaviour analytics for AxiPassportAnalyticsService.
+    /// </summary>
     private static AxiPassportBehaviourAnalyticsDto BuildBehaviourAnalytics(
         AxiPassportAcademicAnalyticsDto academic,
         AxiPassportCodingAnalyticsDto coding,
@@ -773,11 +811,17 @@ public sealed class AxiPassportAnalyticsService : IAxiPassportAnalyticsService
         };
     }
 
+    /// <summary>
+    /// Determines whether is submitted assignment status for AxiPassportAnalyticsService.
+    /// </summary>
     private static bool IsSubmittedAssignmentStatus(AssignmentSubmissionStatus status) =>
         status is AssignmentSubmissionStatus.Submitted or
             AssignmentSubmissionStatus.Reviewed or
             AssignmentSubmissionStatus.RevisionRequested;
 
+    /// <summary>
+    /// Performs the weighted average operation for AxiPassportAnalyticsService.
+    /// </summary>
     private static int WeightedAverage(params (int Score, int Weight, bool Available)[] factors)
     {
         var available = factors
@@ -795,6 +839,9 @@ public sealed class AxiPassportAnalyticsService : IAxiPassportAnalyticsService
         return ClampPercent((int)Math.Round((decimal)weightedTotal / weightTotal));
     }
 
+    /// <summary>
+    /// Calculates recent activity score for AxiPassportAnalyticsService.
+    /// </summary>
     private static int CalculateRecentActivityScore(
         IReadOnlyList<DateTime> activityDates,
         DateTime now)
@@ -826,6 +873,9 @@ public sealed class AxiPassportAnalyticsService : IAxiPassportAnalyticsService
             (recencyScore, 35, true));
     }
 
+    /// <summary>
+    /// Calculates recent streak days for AxiPassportAnalyticsService.
+    /// </summary>
     private static int CalculateRecentStreakDays(
         IReadOnlyList<DateTime> activityDates,
         DateTime now)
@@ -854,6 +904,9 @@ public sealed class AxiPassportAnalyticsService : IAxiPassportAnalyticsService
         return streak;
     }
 
+    /// <summary>
+    /// Calculates inactivity risk for AxiPassportAnalyticsService.
+    /// </summary>
     private static int CalculateInactivityRisk(
         IReadOnlyList<DateTime> activityDates,
         DateTime now)
@@ -874,6 +927,9 @@ public sealed class AxiPassportAnalyticsService : IAxiPassportAnalyticsService
         };
     }
 
+    /// <summary>
+    /// Performs the describe commitment level operation for AxiPassportAnalyticsService.
+    /// </summary>
     private static string DescribeCommitmentLevel(int score, bool hasEvidence)
     {
         if (!hasEvidence)
@@ -891,6 +947,9 @@ public sealed class AxiPassportAnalyticsService : IAxiPassportAnalyticsService
         };
     }
 
+    /// <summary>
+    /// Performs the describe risk level operation for AxiPassportAnalyticsService.
+    /// </summary>
     private static string DescribeRiskLevel(int riskScore) => riskScore switch
     {
         <= 25 => "Low Risk",
@@ -899,6 +958,9 @@ public sealed class AxiPassportAnalyticsService : IAxiPassportAnalyticsService
         _ => "Critical Risk"
     };
 
+    /// <summary>
+    /// Builds behaviour summary for AxiPassportAnalyticsService.
+    /// </summary>
     private static string BuildBehaviourSummary(
         int commitmentScore,
         int disciplineScore,
@@ -908,6 +970,9 @@ public sealed class AxiPassportAnalyticsService : IAxiPassportAnalyticsService
         return $"{DescribeCommitmentLevel(commitmentScore, true)} with {DescribeScore(disciplineScore).ToLowerInvariant()} discipline, {DescribeScore(consistencyScore).ToLowerInvariant()} consistency, and {DescribeRiskLevel(riskScore).ToLowerInvariant()}.";
     }
 
+    /// <summary>
+    /// Builds next behaviour action for AxiPassportAnalyticsService.
+    /// </summary>
     private static string BuildNextBehaviourAction(
         int attendanceScore,
         int assignmentCompletionScore,
@@ -950,6 +1015,9 @@ public sealed class AxiPassportAnalyticsService : IAxiPassportAnalyticsService
         return "Maintain the current rhythm and add mentor-reviewed evidence to strengthen the profile.";
     }
 
+    /// <summary>
+    /// Performs the signal operation for AxiPassportAnalyticsService.
+    /// </summary>
     private static AxiPassportTableRowDto Signal(
         string label,
         string value,
@@ -962,6 +1030,9 @@ public sealed class AxiPassportAnalyticsService : IAxiPassportAnalyticsService
             Score = ClampPercent(score)
         };
 
+    /// <summary>
+    /// Builds career analytics for AxiPassportAnalyticsService.
+    /// </summary>
     private static AxiPassportCareerAnalyticsDto BuildCareerAnalytics(
         AxiPassportProfileDto profile,
         AxiPassportCodingAnalyticsDto coding,
@@ -1021,6 +1092,9 @@ public sealed class AxiPassportAnalyticsService : IAxiPassportAnalyticsService
         };
     }
 
+    /// <summary>
+    /// Builds trust analytics for AxiPassportAnalyticsService.
+    /// </summary>
     private static AxiPassportTrustAnalyticsDto BuildTrustAnalytics(AxiPassportProfileDto profile)
     {
         var verifiedItems = profile.VerificationItems.Count(x =>
@@ -1062,6 +1136,9 @@ public sealed class AxiPassportAnalyticsService : IAxiPassportAnalyticsService
         };
     }
 
+    /// <summary>
+    /// Builds executive metrics for AxiPassportAnalyticsService.
+    /// </summary>
     private static AxiPassportExecutiveMetricsDto BuildExecutiveMetrics(
         AxiPassportProfileDto profile,
         AxiPassportAcademicAnalyticsDto academic,
@@ -1127,6 +1204,9 @@ public sealed class AxiPassportAnalyticsService : IAxiPassportAnalyticsService
         };
     }
 
+    /// <summary>
+    /// Builds recruiter analytics for AxiPassportAnalyticsService.
+    /// </summary>
     private static AxiPassportRecruiterAnalyticsDto BuildRecruiterAnalytics(
         AxiPassportExecutiveMetricsDto executive,
         AxiPassportBehaviourAnalyticsDto behaviour,
@@ -1151,6 +1231,9 @@ public sealed class AxiPassportAnalyticsService : IAxiPassportAnalyticsService
         };
     }
 
+    /// <summary>
+    /// Builds skill signals for AxiPassportAnalyticsService.
+    /// </summary>
     private static List<AxiPassportSkillSignalDto> BuildSkillSignals(
         AxiPassportProfileDto profile,
         IReadOnlyList<AxiForge.Domain.Entities.CodingSubmission> submissions,
@@ -1207,6 +1290,9 @@ public sealed class AxiPassportAnalyticsService : IAxiPassportAnalyticsService
         }).ToList();
     }
 
+    /// <summary>
+    /// Builds source coverage for AxiPassportAnalyticsService.
+    /// </summary>
     private static List<AxiPassportSourceSignalDto> BuildSourceCoverage(
         AxiCoreUser? coreUser,
         IReadOnlyList<AxiCoreProductAccess> productAccess,
@@ -1231,6 +1317,9 @@ public sealed class AxiPassportAnalyticsService : IAxiPassportAnalyticsService
             Source("Internship and employer feedback", profile.InternshipCompleted || profile.VerificationItems.Any(x => x.InformationName.Contains("Employment", StringComparison.OrdinalIgnoreCase)) ? "Evidence available through profile or verification records" : "No internship/employer evidence yet", profile.InternshipCompleted, "AxiHireDb")
         };
 
+        /// <summary>
+        /// Performs the source operation for the current component.
+        /// </summary>
         static AxiPassportSourceSignalDto Source(
             string source,
             string detail,
@@ -1244,6 +1333,9 @@ public sealed class AxiPassportAnalyticsService : IAxiPassportAnalyticsService
             };
     }
 
+    /// <summary>
+    /// Builds score breakdown for AxiPassportAnalyticsService.
+    /// </summary>
     private static List<AxiPassportScoreContributionDto> BuildScoreBreakdown(
         AxiPassportExecutiveMetricsDto executive,
         AxiPassportAcademicAnalyticsDto academic,
@@ -1262,6 +1354,9 @@ public sealed class AxiPassportAnalyticsService : IAxiPassportAnalyticsService
             Contribution("Profile completeness", 10, executive.ProfileCompletionPercent, "AxiPassport profile")
         };
 
+        /// <summary>
+        /// Performs the contribution operation for the current component.
+        /// </summary>
         static AxiPassportScoreContributionDto Contribution(
             string area,
             int weight,
@@ -1276,6 +1371,9 @@ public sealed class AxiPassportAnalyticsService : IAxiPassportAnalyticsService
             };
     }
 
+    /// <summary>
+    /// Builds charts for AxiPassportAnalyticsService.
+    /// </summary>
     private static List<AxiPassportChartSeriesDto> BuildCharts(
         AxiPassportExecutiveMetricsDto executive,
         AxiPassportAcademicAnalyticsDto academic,
@@ -1371,6 +1469,9 @@ public sealed class AxiPassportAnalyticsService : IAxiPassportAnalyticsService
             BuildCodingProgressChart(submissions)
         };
 
+        /// <summary>
+        /// Performs the point operation for the current component.
+        /// </summary>
         static AxiPassportChartPointDto Point(string label, decimal value) => new()
         {
             Label = label,
@@ -1378,6 +1479,9 @@ public sealed class AxiPassportAnalyticsService : IAxiPassportAnalyticsService
         };
     }
 
+    /// <summary>
+    /// Builds coding progress chart for AxiPassportAnalyticsService.
+    /// </summary>
     private static AxiPassportChartSeriesDto BuildCodingProgressChart(
         IReadOnlyList<AxiForge.Domain.Entities.CodingSubmission> submissions)
     {
@@ -1400,6 +1504,9 @@ public sealed class AxiPassportAnalyticsService : IAxiPassportAnalyticsService
         };
     }
 
+    /// <summary>
+    /// Builds timeline for AxiPassportAnalyticsService.
+    /// </summary>
     private static List<AxiPassportTimelineItemDto> BuildTimeline(
         AxiPassportProfileDto profile,
         IReadOnlyList<AxiPlus.Domain.Entities.StudentModule> modules,
@@ -1467,6 +1574,9 @@ public sealed class AxiPassportAnalyticsService : IAxiPassportAnalyticsService
             .ToList();
     }
 
+    /// <summary>
+    /// Calculates profile completion for AxiPassportAnalyticsService.
+    /// </summary>
     private static int CalculateProfileCompletion(AxiPassportProfileDto profile)
     {
         var checks = new[]
@@ -1494,6 +1604,9 @@ public sealed class AxiPassportAnalyticsService : IAxiPassportAnalyticsService
         return RatioPercent(checks.Count(x => x), checks.Length);
     }
 
+    /// <summary>
+    /// Builds suitable roles for AxiPassportAnalyticsService.
+    /// </summary>
     private static List<string> BuildSuitableRoles(
         AxiPassportProfileDto profile,
         AxiPassportCodingAnalyticsDto coding)
@@ -1542,6 +1655,9 @@ public sealed class AxiPassportAnalyticsService : IAxiPassportAnalyticsService
             .ToList();
     }
 
+    /// <summary>
+    /// Determines whether has any source code comment for AxiPassportAnalyticsService.
+    /// </summary>
     private static bool HasAnySourceCodeComment(
         IReadOnlyList<AxiForge.Domain.Entities.CodingSubmission> submissions)
     {
@@ -1551,6 +1667,9 @@ public sealed class AxiPassportAnalyticsService : IAxiPassportAnalyticsService
             x.SourceCode.Contains("#", StringComparison.Ordinal));
     }
 
+    /// <summary>
+    /// Performs the count skill mentions operation for AxiPassportAnalyticsService.
+    /// </summary>
     private static int CountSkillMentions(string text, string skill)
     {
         if (!Has(text) || !Has(skill))
@@ -1564,6 +1683,9 @@ public sealed class AxiPassportAnalyticsService : IAxiPassportAnalyticsService
             .Count(x => ContainsIgnoreCase(x, skill));
     }
 
+    /// <summary>
+    /// Performs the split operation for AxiPassportAnalyticsService.
+    /// </summary>
     private static IEnumerable<string> Split(string value)
     {
         return string.IsNullOrWhiteSpace(value)
@@ -1573,15 +1695,24 @@ public sealed class AxiPassportAnalyticsService : IAxiPassportAnalyticsService
                 StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
     }
 
+    /// <summary>
+    /// Determines whether is accepted for AxiPassportAnalyticsService.
+    /// </summary>
     private static bool IsAccepted(string status) =>
         status.Contains("Accepted", StringComparison.OrdinalIgnoreCase) ||
         status.Contains("Passed", StringComparison.OrdinalIgnoreCase);
 
+    /// <summary>
+    /// Performs the contains ignore case operation for AxiPassportAnalyticsService.
+    /// </summary>
     private static bool ContainsIgnoreCase(string value, string search) =>
         !string.IsNullOrWhiteSpace(value) &&
         !string.IsNullOrWhiteSpace(search) &&
         value.Contains(search, StringComparison.OrdinalIgnoreCase);
 
+    /// <summary>
+    /// Performs the describe score operation for AxiPassportAnalyticsService.
+    /// </summary>
     private static string DescribeScore(int score) => score switch
     {
         >= 85 => "Excellent",
@@ -1591,11 +1722,20 @@ public sealed class AxiPassportAnalyticsService : IAxiPassportAnalyticsService
         _ => "Not Measured"
     };
 
+    /// <summary>
+    /// Determines whether has for AxiPassportAnalyticsService.
+    /// </summary>
     private static bool Has(string value) => !string.IsNullOrWhiteSpace(value);
 
+    /// <summary>
+    /// Performs the clean operation for AxiPassportAnalyticsService.
+    /// </summary>
     private static string Clean(string value, string fallback = "") =>
         string.IsNullOrWhiteSpace(value) ? fallback : value.Trim();
 
+    /// <summary>
+    /// Performs the ratio percent operation for AxiPassportAnalyticsService.
+    /// </summary>
     private static int RatioPercent(int numerator, int denominator)
     {
         if (denominator <= 0)
@@ -1606,7 +1746,13 @@ public sealed class AxiPassportAnalyticsService : IAxiPassportAnalyticsService
         return ClampPercent((int)Math.Round((decimal)numerator / denominator * 100m));
     }
 
+    /// <summary>
+    /// Performs the clamp percent operation for AxiPassportAnalyticsService.
+    /// </summary>
     private static int ClampPercent(int value) => Math.Clamp(value, 0, 100);
 
+    /// <summary>
+    /// Performs the clamp score1000 operation for AxiPassportAnalyticsService.
+    /// </summary>
     private static int ClampScore1000(int value) => Math.Clamp(value, 0, 1000);
 }

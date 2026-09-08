@@ -23,20 +23,6 @@ param(
     [Parameter(Mandatory = $true)]
     [string]$SignedTokenKey,
 
-    [string]$EmailDeliveryMode = "Console",
-
-    [string]$EmailFromEmail = "no-reply@axionora.local",
-
-    [string]$SmtpHost = "",
-
-    [int]$SmtpPort = 587,
-
-    [string]$SmtpUsername = "",
-
-    [string]$SmtpPassword = "",
-
-    [bool]$SmtpEnableSsl = $true,
-
     [string]$ImageTag = "latest"
 )
 
@@ -194,8 +180,6 @@ $axiCoreDb = Get-PostgresConnectionString "AxiCoreDb"
 $axiPlusDb = Get-PostgresConnectionString "AxiPlusDb"
 $axiForgeDb = Get-PostgresConnectionString "AxiForgeDb"
 $axiHireDb = Get-PostgresConnectionString "AxiHireDb"
-$smtpEnableSslValue = $SmtpEnableSsl.ToString().ToLowerInvariant()
-
 Invoke-Step "Deploy API container apps" {
     az containerapp create `
         --resource-group $ResourceGroup `
@@ -209,7 +193,7 @@ Invoke-Step "Deploy API container apps" {
         --registry-server $acrLoginServer `
         --registry-username $acrUsername `
         --registry-password $acrPassword `
-        --env-vars ASPNETCORE_ENVIRONMENT=Production ConnectionStrings__DefaultConnection="$axiPlusDb" ConnectionStrings__AxiCoreDb="$axiCoreDb" ConnectionStrings__AxiForgeDb="$axiForgeDb" ConnectionStrings__AxiHireDb="$axiHireDb" Jwt__Key="$JwtKey" SignedTokens__SigningKey="$SignedTokenKey" SeedData__Mode=Demo EmailDelivery__Mode="$EmailDeliveryMode" EmailDelivery__FromEmail="$EmailFromEmail" EmailDelivery__Smtp__Host="$SmtpHost" EmailDelivery__Smtp__Port="$SmtpPort" EmailDelivery__Smtp__Username="$SmtpUsername" EmailDelivery__Smtp__Password="$SmtpPassword" EmailDelivery__Smtp__EnableSsl="$smtpEnableSslValue" `
+        --env-vars ASPNETCORE_ENVIRONMENT=Production ConnectionStrings__DefaultConnection="$axiPlusDb" ConnectionStrings__AxiCoreDb="$axiCoreDb" ConnectionStrings__AxiForgeDb="$axiForgeDb" ConnectionStrings__AxiHireDb="$axiHireDb" Jwt__Key="$JwtKey" SignedTokens__SigningKey="$SignedTokenKey" SeedData__Mode=Demo `
         --output table
 
     az containerapp create `
@@ -224,7 +208,7 @@ Invoke-Step "Deploy API container apps" {
         --registry-server $acrLoginServer `
         --registry-username $acrUsername `
         --registry-password $acrPassword `
-        --env-vars ASPNETCORE_ENVIRONMENT=Production ConnectionStrings__AxiCoreDb="$axiCoreDb" ConnectionStrings__AxiForgeDb="$axiForgeDb" Jwt__Key="$JwtKey" SignedTokens__SigningKey="$SignedTokenKey" Judge0__Enabled=false EmailDelivery__Mode="$EmailDeliveryMode" EmailDelivery__FromEmail="$EmailFromEmail" EmailDelivery__Smtp__Host="$SmtpHost" EmailDelivery__Smtp__Port="$SmtpPort" EmailDelivery__Smtp__Username="$SmtpUsername" EmailDelivery__Smtp__Password="$SmtpPassword" EmailDelivery__Smtp__EnableSsl="$smtpEnableSslValue" `
+        --env-vars ASPNETCORE_ENVIRONMENT=Production ConnectionStrings__AxiCoreDb="$axiCoreDb" ConnectionStrings__AxiForgeDb="$axiForgeDb" Jwt__Key="$JwtKey" SignedTokens__SigningKey="$SignedTokenKey" Judge0__Enabled=false `
         --output table
 
     az containerapp create `
@@ -308,7 +292,7 @@ Invoke-Step "Wire hosted origins and cross-product URLs" {
     az containerapp update `
         --resource-group $ResourceGroup `
         --name axiforge-api `
-        --set-env-vars Cors__AllowedOrigins__0="$axiForgeWebUrl" EmailDelivery__AppBaseUrl="$axiForgeWebUrl" `
+        --set-env-vars Cors__AllowedOrigins__0="$axiForgeWebUrl" `
         --output table
 
     az containerapp update `

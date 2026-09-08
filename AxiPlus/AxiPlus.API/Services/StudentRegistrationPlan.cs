@@ -54,6 +54,9 @@ public sealed record StudentRegistrationPlan(
             ])
     ];
 
+    /// <summary>
+    /// Retrieves product statuses for StudentRegistrationPlan.
+    /// </summary>
     public IReadOnlyDictionary<string, string> GetProductStatuses()
     {
         return new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
@@ -67,6 +70,9 @@ public sealed record StudentRegistrationPlan(
         };
     }
 
+    /// <summary>
+    /// Finds data for StudentRegistrationPlan.
+    /// </summary>
     public static StudentRegistrationPlan? Find(string? code)
     {
         return All.FirstOrDefault(x =>

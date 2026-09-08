@@ -31,7 +31,8 @@ else
                 <strong>@problem.Title</strong>
                 <span>@GetProblemTopic() / @problem.Difficulty</span>
             </div>
-            <a href="/practice" class="lc-icon-button" title="Back to problem bank">Back</a>
+<button class="lc-icon-button" @onclick="ToggleBookmarkAsync" title="Save problem">@(isBookmarked ? "Saved" : "Save")</button>
+                        <a href="/practice" class="lc-icon-button" title="Back to problem bank">Back</a>
             <button class="lc-run" @onclick="RunSamplesAsync" disabled="@IsActionDisabled">
                 @(isBusy && actionLabel == "Running" ? "Running..." : "Run Samples")
             </button>
@@ -62,6 +63,11 @@ else
                         </div>
 
                         <p class="problem-statement">@problem.Description</p>
+
+                        @if (problem.Hints.Count > 0)
+                        {
+                            <details><summary>Hints (@problem.Hints.Count)</summary><ul>@foreach (var hint in problem.Hints) { <li>@hint</li> }</ul></details>
+                        }
 
                         @if (!string.IsNullOrWhiteSpace(problem.InputFormat))
                         {
@@ -277,6 +283,7 @@ Expected Output
     private int selectedSampleIndex;
     private bool isBusy;
     private bool isLoading = true;
+    private bool isBookmarked;
 
     private bool IsActionDisabled => isBusy || string.IsNullOrWhiteSpace(sourceCode);
 
@@ -331,6 +338,7 @@ Expected Output
             language = ResolveInitialLanguage();
             sourceCode = GetStarterCodeForLanguage(language);
             await LoadSubmissionsAsync();
+            isBookmarked = (await ApiClient.GetBookmarksAsync()).Contains(ProblemId);
         }
         catch (Exception ex)
         {
@@ -348,6 +356,12 @@ Expected Output
     /// Submits the current source code for local Judge0-compatible evaluation.
     /// Returns no value because it updates the result panel on the practice page.
     /// </summary>
+    private async Task ToggleBookmarkAsync()
+    {
+        var state = await ApiClient.ToggleBookmarkAsync(ProblemId);
+        if (state.HasValue) isBookmarked = state.Value;
+    }
+
     private Task RunSamplesAsync() => ExecuteAsync(true);
 
     private Task SubmitAllAsync() => ExecuteAsync(false);
@@ -393,6 +407,7 @@ Expected Output
             else
             {
                 await LoadSubmissionsAsync();
+            isBookmarked = (await ApiClient.GetBookmarksAsync()).Contains(ProblemId);
             }
         }
         catch (Exception ex)

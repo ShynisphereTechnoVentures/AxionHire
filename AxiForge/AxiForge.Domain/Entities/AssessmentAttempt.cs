@@ -12,6 +12,7 @@ public sealed class AssessmentAttempt
 
     public DateTime StartedAt { get; set; } = DateTime.UtcNow;
 
+    public DateTime ExpiresAt { get; set; }
     public DateTime? SubmittedAt { get; set; }
 
     public int Score { get; set; }

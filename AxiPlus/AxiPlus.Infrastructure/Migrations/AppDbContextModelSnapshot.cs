@@ -22,6 +22,51 @@ namespace AxiPlus.Infrastructure.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("AxiPlus.Domain.Entities.AdminNotification", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("IsRead")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Message")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<DateTime?>("ReadAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("RelatedBatchId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(160)
+                        .HasColumnType("character varying(160)");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RelatedBatchId");
+
+                    b.HasIndex("IsRead", "CreatedAt");
+
+                    b.ToTable("AdminNotifications");
+                });
+
             modelBuilder.Entity("AxiPlus.Domain.Entities.Assignment", b =>
                 {
                     b.Property<Guid>("Id")
@@ -246,25 +291,133 @@ namespace AxiPlus.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("AssistantMentorId");
-
-                    b.HasIndex("MentorId");
-
                     b.HasIndex("TrackId");
 
                     b.ToTable("Batches");
                 });
 
-            modelBuilder.Entity("AxiPlus.Domain.Entities.Lesson", b =>
+            modelBuilder.Entity("AxiPlus.Domain.Entities.BatchTimetableEntry", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
-                    b.Property<string>("Content")
+                    b.Property<string>("ActivityType")
                         .IsRequired()
-                        .HasMaxLength(10000)
-                        .HasColumnType("character varying(10000)");
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<Guid>("BatchId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("DayOfWeek")
+                        .HasColumnType("integer");
+
+                    b.Property<TimeOnly>("EndTime")
+                        .HasColumnType("time without time zone");
+
+                    b.Property<string>("Format")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<string>("Location")
+                        .IsRequired()
+                        .HasMaxLength(240)
+                        .HasColumnType("character varying(240)");
+
+                    b.Property<string>("MeetingLink")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<string>("Purpose")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<TimeOnly>("StartTime")
+                        .HasColumnType("time without time zone");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(160)
+                        .HasColumnType("character varying(160)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BatchId", "DayOfWeek", "StartTime");
+
+                    b.ToTable("BatchTimetableEntries");
+                });
+
+            modelBuilder.Entity("AxiPlus.Domain.Entities.InternshipApplication", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("AppliedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("CompletedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("DeliverablesUrl")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("InternshipOpportunityId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("StartedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("StudentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("SupervisorFeedback")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("SupervisorName")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("InternshipOpportunityId");
+
+                    b.HasIndex("StudentId", "InternshipOpportunityId")
+                        .IsUnique();
+
+                    b.ToTable("InternshipApplications");
+                });
+
+            modelBuilder.Entity("AxiPlus.Domain.Entities.InternshipOpportunity", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("ApplyBy")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
@@ -276,6 +429,93 @@ namespace AxiPlus.Infrastructure.Migrations
                     b.Property<bool>("IsPublished")
                         .HasColumnType("boolean");
 
+                    b.Property<string>("Location")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Organization")
+                        .IsRequired()
+                        .HasMaxLength(180)
+                        .HasColumnType("character varying(180)");
+
+                    b.Property<string>("Role")
+                        .IsRequired()
+                        .HasMaxLength(180)
+                        .HasColumnType("character varying(180)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("InternshipOpportunities");
+                });
+
+            modelBuilder.Entity("AxiPlus.Domain.Entities.Lesson", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("ArchivedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("CompletionRulesJson")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("text")
+                        .HasDefaultValue("[]");
+
+                    b.Property<string>("Content")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("ContentBlocksJson")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("text")
+                        .HasDefaultValue("[]");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Difficulty")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasDefaultValue("Beginner");
+
+                    b.Property<int>("EstimatedDurationMinutes")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(60);
+
+                    b.Property<bool>("IsPublished")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("LearningOutcomesJson")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("text")
+                        .HasDefaultValue("[]");
+
+                    b.Property<string>("LessonCode")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
+                    b.Property<string>("LessonType")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasDefaultValue("Theory");
+
                     b.Property<int>("ModuleId")
                         .HasColumnType("integer");
 
@@ -286,10 +526,40 @@ namespace AxiPlus.Infrastructure.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<DateTime?>("PublishedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasDefaultValue("Draft");
+
+                    b.Property<string>("ThumbnailUrl")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
                     b.Property<string>("Title")
                         .IsRequired()
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
+
+                    b.Property<string>("UpdateReason")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasDefaultValueSql("NOW()");
+
+                    b.Property<int>("VersionNumber")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(1);
 
                     b.HasKey("Id");
 
@@ -329,6 +599,57 @@ namespace AxiPlus.Infrastructure.Migrations
                     b.HasIndex("LessonId");
 
                     b.ToTable("LessonLiveClasses");
+                });
+
+            modelBuilder.Entity("AxiPlus.Domain.Entities.LessonVersion", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ChangedSections")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<Guid>("LessonId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("PublishedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ReasonForUpdate")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<Guid?>("ReviewerUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("SnapshotJson")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("UpdatedByUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("VersionNumber")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("LessonId", "VersionNumber")
+                        .IsUnique();
+
+                    b.ToTable("LessonVersions");
                 });
 
             modelBuilder.Entity("AxiPlus.Domain.Entities.MeetingRequest", b =>
@@ -470,6 +791,145 @@ namespace AxiPlus.Infrastructure.Migrations
                     b.ToTable("Modules");
                 });
 
+            modelBuilder.Entity("AxiPlus.Domain.Entities.ModuleExamination", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("DurationMinutes")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("IsPublished")
+                        .HasColumnType("boolean");
+
+                    b.Property<int>("MaximumAttempts")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("ModuleId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("PassingScore")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ModuleId")
+                        .IsUnique();
+
+                    b.ToTable("ModuleExaminations");
+                });
+
+            modelBuilder.Entity("AxiPlus.Domain.Entities.ModuleExaminationAttempt", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("AnswersJson")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("AttemptNumber")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("CorrectAnswers")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("ModuleExaminationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("Passed")
+                        .HasColumnType("boolean");
+
+                    b.Property<int>("Score")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("StartedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("StudentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("SubmittedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("TotalQuestions")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("StudentId");
+
+                    b.HasIndex("ModuleExaminationId", "StudentId", "AttemptNumber")
+                        .IsUnique();
+
+                    b.ToTable("ModuleExaminationAttempts");
+                });
+
+            modelBuilder.Entity("AxiPlus.Domain.Entities.ModuleExaminationQuestion", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("CorrectAnswer")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Explanation")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("Marks")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("ModuleExaminationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("OptionsJson")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("Order")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("QuestionText")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ModuleExaminationId");
+
+                    b.ToTable("ModuleExaminationQuestions");
+                });
+
             modelBuilder.Entity("AxiPlus.Domain.Entities.ModuleResource", b =>
                 {
                     b.Property<Guid>("Id")
@@ -499,21 +959,93 @@ namespace AxiPlus.Infrastructure.Migrations
                     b.ToTable("ModuleResources");
                 });
 
-            modelBuilder.Entity("AxiPlus.Domain.Entities.Role", b =>
+            modelBuilder.Entity("AxiPlus.Domain.Entities.PlacementApplication", b =>
                 {
-                    b.Property<int>("Id")
+                    b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("integer");
+                        .HasColumnType("uuid");
 
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+                    b.Property<DateTime>("AppliedAt")
+                        .HasColumnType("timestamp with time zone");
 
-                    b.Property<string>("Name")
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("JoinedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Notes")
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<DateTime?>("OfferedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("PlacementOpportunityId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("StudentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.HasKey("Id");
 
-                    b.ToTable("Roles");
+                    b.HasIndex("PlacementOpportunityId");
+
+                    b.HasIndex("StudentId", "PlacementOpportunityId")
+                        .IsUnique();
+
+                    b.ToTable("PlacementApplications");
+                });
+
+            modelBuilder.Entity("AxiPlus.Domain.Entities.PlacementOpportunity", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("ApplyBy")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<bool>("IsPublished")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Location")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Organization")
+                        .IsRequired()
+                        .HasMaxLength(180)
+                        .HasColumnType("character varying(180)");
+
+                    b.Property<string>("Role")
+                        .IsRequired()
+                        .HasMaxLength(180)
+                        .HasColumnType("character varying(180)");
+
+                    b.Property<decimal?>("Salary")
+                        .HasColumnType("numeric");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("PlacementOpportunities");
                 });
 
             modelBuilder.Entity("AxiPlus.Domain.Entities.SalarySlip", b =>
@@ -653,6 +1185,49 @@ namespace AxiPlus.Infrastructure.Migrations
                     b.ToTable("Students");
                 });
 
+            modelBuilder.Entity("AxiPlus.Domain.Entities.StudentAcademicStateHistory", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("ChangedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("ChangedByUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("FromState")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<Guid>("StudentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ToState")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("StudentId", "ChangedAt");
+
+                    b.ToTable("StudentAcademicStateHistories");
+                });
+
             modelBuilder.Entity("AxiPlus.Domain.Entities.StudentBillingAccount", b =>
                 {
                     b.Property<Guid>("Id")
@@ -702,6 +1277,60 @@ namespace AxiPlus.Infrastructure.Migrations
                     b.ToTable("StudentBillingAccounts");
                 });
 
+            modelBuilder.Entity("AxiPlus.Domain.Entities.StudentCertificate", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("EvidenceUrl")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime?>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("IsRevoked")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTime>("IssuedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Issuer")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("StudentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("VerificationCode")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("StudentId");
+
+                    b.HasIndex("VerificationCode")
+                        .IsUnique();
+
+                    b.ToTable("StudentCertificates");
+                });
+
             modelBuilder.Entity("AxiPlus.Domain.Entities.StudentLessonProgress", b =>
                 {
                     b.Property<Guid>("Id")
@@ -714,6 +1343,9 @@ namespace AxiPlus.Infrastructure.Migrations
                     b.Property<bool>("IsCompleted")
                         .HasColumnType("boolean");
 
+                    b.Property<DateTime?>("LastBlockReviewedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<Guid>("LessonId")
                         .HasColumnType("uuid");
 
@@ -724,6 +1356,12 @@ namespace AxiPlus.Infrastructure.Migrations
                     b.Property<DateTime?>("ReviewedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<string>("ReviewedBlockIdsJson")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("text")
+                        .HasDefaultValue("[]");
+
                     b.Property<Guid?>("ReviewedById")
                         .HasColumnType("uuid");
 
@@ -733,9 +1371,6 @@ namespace AxiPlus.Infrastructure.Migrations
                     b.Property<Guid>("StudentId")
                         .HasColumnType("uuid");
 
-                    b.Property<Guid?>("UserId")
-                        .HasColumnType("uuid");
-
                     b.HasKey("Id");
 
                     b.HasIndex("LessonId");
@@ -743,8 +1378,6 @@ namespace AxiPlus.Infrastructure.Migrations
                     b.HasIndex("ReviewedById");
 
                     b.HasIndex("StudentId");
-
-                    b.HasIndex("UserId");
 
                     b.ToTable("StudentLessonProgresses");
                 });
@@ -887,6 +1520,153 @@ namespace AxiPlus.Infrastructure.Migrations
                     b.ToTable("StudentPayments");
                 });
 
+            modelBuilder.Entity("AxiPlus.Domain.Entities.StudentPerformanceReview", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ImprovementAreas")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("ReviewNote")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("ReviewedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("ReviewerUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("RiskLevel")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<string>("Strengths")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("StudentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("StudentId", "ReviewedAt");
+
+                    b.ToTable("StudentPerformanceReviews");
+                });
+
+            modelBuilder.Entity("AxiPlus.Domain.Entities.StudentReallocationHistory", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("ChangedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("ChangedByUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("FromBatchId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("FromTrackId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("ReallocationType")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<int?>("RepeatModuleId")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("StudentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("ToBatchId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("ToTrackId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("StudentId", "ChangedAt");
+
+                    b.ToTable("StudentReallocationHistories");
+                });
+
+            modelBuilder.Entity("AxiPlus.Domain.Entities.StudentRecoveryPlan", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ActionsJson")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime?>("CompletedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("CreatedByUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("DueAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("ModuleId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<Guid>("StudentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ModuleId");
+
+                    b.HasIndex("StudentId", "Status");
+
+                    b.ToTable("StudentRecoveryPlans");
+                });
+
             modelBuilder.Entity("AxiPlus.Domain.Entities.SupportTicket", b =>
                 {
                     b.Property<Guid>("Id")
@@ -939,6 +1719,11 @@ namespace AxiPlus.Infrastructure.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<string>("CourseDuration")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -952,6 +1737,14 @@ namespace AxiPlus.Infrastructure.Migrations
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasColumnType("text");
+
+                    b.Property<int>("Priority")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("TargetJobRoles")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
 
                     b.HasKey("Id");
 
@@ -976,74 +1769,30 @@ namespace AxiPlus.Infrastructure.Migrations
                     b.ToTable("TrackModules");
                 });
 
-            modelBuilder.Entity("AxiPlus.Domain.Entities.User", b =>
+            modelBuilder.Entity("AxiPlus.Domain.Entities.AdminNotification", b =>
                 {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uuid");
+                    b.HasOne("AxiPlus.Domain.Entities.Batch", "RelatedBatch")
+                        .WithMany()
+                        .HasForeignKey("RelatedBatchId")
+                        .OnDelete(DeleteBehavior.SetNull);
 
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<string>("Email")
-                        .IsRequired()
-                        .HasColumnType("text");
-
-                    b.Property<string>("FullName")
-                        .IsRequired()
-                        .HasColumnType("text");
-
-                    b.Property<bool>("IsActive")
-                        .HasColumnType("boolean");
-
-                    b.Property<bool>("MustResetPassword")
-                        .HasColumnType("boolean");
-
-                    b.Property<string>("PasswordHash")
-                        .IsRequired()
-                        .HasColumnType("text");
-
-                    b.Property<int>("RoleId")
-                        .HasColumnType("integer");
-
-                    b.Property<DateTime?>("UpdatedAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("RoleId");
-
-                    b.ToTable("Users");
+                    b.Navigation("RelatedBatch");
                 });
 
             modelBuilder.Entity("AxiPlus.Domain.Entities.Assignment", b =>
                 {
-                    b.HasOne("AxiPlus.Domain.Entities.User", "AssignedMentorUser")
-                        .WithMany()
-                        .HasForeignKey("AssignedMentorUserId")
-                        .OnDelete(DeleteBehavior.Restrict);
-
                     b.HasOne("AxiPlus.Domain.Entities.Batch", "Batch")
                         .WithMany()
                         .HasForeignKey("BatchId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("AxiPlus.Domain.Entities.User", "CreatedByUser")
-                        .WithMany()
-                        .HasForeignKey("CreatedByUserId")
-                        .OnDelete(DeleteBehavior.Restrict);
-
                     b.HasOne("AxiPlus.Domain.Entities.Lesson", "Lesson")
                         .WithMany()
                         .HasForeignKey("LessonId")
                         .OnDelete(DeleteBehavior.SetNull);
 
-                    b.Navigation("AssignedMentorUser");
-
                     b.Navigation("Batch");
-
-                    b.Navigation("CreatedByUser");
 
                     b.Navigation("Lesson");
                 });
@@ -1069,11 +1818,6 @@ namespace AxiPlus.Infrastructure.Migrations
 
             modelBuilder.Entity("AxiPlus.Domain.Entities.AttendanceDiscrepancy", b =>
                 {
-                    b.HasOne("AxiPlus.Domain.Entities.User", "ReviewedByUser")
-                        .WithMany()
-                        .HasForeignKey("ReviewedByUserId")
-                        .OnDelete(DeleteBehavior.Restrict);
-
                     b.HasOne("AxiPlus.Domain.Entities.Session", "Session")
                         .WithMany()
                         .HasForeignKey("SessionId")
@@ -1086,8 +1830,6 @@ namespace AxiPlus.Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.Navigation("ReviewedByUser");
-
                     b.Navigation("Session");
 
                     b.Navigation("Student");
@@ -1095,25 +1837,43 @@ namespace AxiPlus.Infrastructure.Migrations
 
             modelBuilder.Entity("AxiPlus.Domain.Entities.Batch", b =>
                 {
-                    b.HasOne("AxiPlus.Domain.Entities.User", "AssistantMentor")
-                        .WithMany()
-                        .HasForeignKey("AssistantMentorId");
-
-                    b.HasOne("AxiPlus.Domain.Entities.User", "Mentor")
-                        .WithMany()
-                        .HasForeignKey("MentorId");
-
                     b.HasOne("AxiPlus.Domain.Entities.Track", "Track")
                         .WithMany()
                         .HasForeignKey("TrackId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.Navigation("AssistantMentor");
-
-                    b.Navigation("Mentor");
-
                     b.Navigation("Track");
+                });
+
+            modelBuilder.Entity("AxiPlus.Domain.Entities.BatchTimetableEntry", b =>
+                {
+                    b.HasOne("AxiPlus.Domain.Entities.Batch", "Batch")
+                        .WithMany("TimetableEntries")
+                        .HasForeignKey("BatchId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Batch");
+                });
+
+            modelBuilder.Entity("AxiPlus.Domain.Entities.InternshipApplication", b =>
+                {
+                    b.HasOne("AxiPlus.Domain.Entities.InternshipOpportunity", "Opportunity")
+                        .WithMany()
+                        .HasForeignKey("InternshipOpportunityId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("AxiPlus.Domain.Entities.Student", "Student")
+                        .WithMany()
+                        .HasForeignKey("StudentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Opportunity");
+
+                    b.Navigation("Student");
                 });
 
             modelBuilder.Entity("AxiPlus.Domain.Entities.Lesson", b =>
@@ -1138,18 +1898,23 @@ namespace AxiPlus.Infrastructure.Migrations
                     b.Navigation("Lesson");
                 });
 
+            modelBuilder.Entity("AxiPlus.Domain.Entities.LessonVersion", b =>
+                {
+                    b.HasOne("AxiPlus.Domain.Entities.Lesson", "Lesson")
+                        .WithMany("Versions")
+                        .HasForeignKey("LessonId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Lesson");
+                });
+
             modelBuilder.Entity("AxiPlus.Domain.Entities.MeetingRequest", b =>
                 {
                     b.HasOne("AxiPlus.Domain.Entities.Batch", "Batch")
                         .WithMany()
                         .HasForeignKey("BatchId")
                         .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.HasOne("AxiPlus.Domain.Entities.User", "MentorUser")
-                        .WithMany()
-                        .HasForeignKey("MentorUserId")
-                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.HasOne("AxiPlus.Domain.Entities.Student", "Student")
@@ -1160,20 +1925,48 @@ namespace AxiPlus.Infrastructure.Migrations
 
                     b.Navigation("Batch");
 
-                    b.Navigation("MentorUser");
+                    b.Navigation("Student");
+                });
+
+            modelBuilder.Entity("AxiPlus.Domain.Entities.ModuleExamination", b =>
+                {
+                    b.HasOne("AxiPlus.Domain.Entities.Module", "Module")
+                        .WithMany()
+                        .HasForeignKey("ModuleId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Module");
+                });
+
+            modelBuilder.Entity("AxiPlus.Domain.Entities.ModuleExaminationAttempt", b =>
+                {
+                    b.HasOne("AxiPlus.Domain.Entities.ModuleExamination", "ModuleExamination")
+                        .WithMany("Attempts")
+                        .HasForeignKey("ModuleExaminationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("AxiPlus.Domain.Entities.Student", "Student")
+                        .WithMany()
+                        .HasForeignKey("StudentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("ModuleExamination");
 
                     b.Navigation("Student");
                 });
 
-            modelBuilder.Entity("AxiPlus.Domain.Entities.MentorProfile", b =>
+            modelBuilder.Entity("AxiPlus.Domain.Entities.ModuleExaminationQuestion", b =>
                 {
-                    b.HasOne("AxiPlus.Domain.Entities.User", "User")
-                        .WithMany()
-                        .HasForeignKey("UserId")
+                    b.HasOne("AxiPlus.Domain.Entities.ModuleExamination", "ModuleExamination")
+                        .WithMany("Questions")
+                        .HasForeignKey("ModuleExaminationId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.Navigation("User");
+                    b.Navigation("ModuleExamination");
                 });
 
             modelBuilder.Entity("AxiPlus.Domain.Entities.ModuleResource", b =>
@@ -1187,23 +1980,23 @@ namespace AxiPlus.Infrastructure.Migrations
                     b.Navigation("Module");
                 });
 
-            modelBuilder.Entity("AxiPlus.Domain.Entities.SalarySlip", b =>
+            modelBuilder.Entity("AxiPlus.Domain.Entities.PlacementApplication", b =>
                 {
-                    b.HasOne("AxiPlus.Domain.Entities.User", "UploadedByUser")
+                    b.HasOne("AxiPlus.Domain.Entities.PlacementOpportunity", "Opportunity")
                         .WithMany()
-                        .HasForeignKey("UploadedByUserId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.HasOne("AxiPlus.Domain.Entities.User", "User")
-                        .WithMany()
-                        .HasForeignKey("UserId")
+                        .HasForeignKey("PlacementOpportunityId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.Navigation("UploadedByUser");
+                    b.HasOne("AxiPlus.Domain.Entities.Student", "Student")
+                        .WithMany()
+                        .HasForeignKey("StudentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
 
-                    b.Navigation("User");
+                    b.Navigation("Opportunity");
+
+                    b.Navigation("Student");
                 });
 
             modelBuilder.Entity("AxiPlus.Domain.Entities.Student", b =>
@@ -1223,11 +2016,33 @@ namespace AxiPlus.Infrastructure.Migrations
                     b.Navigation("Track");
                 });
 
+            modelBuilder.Entity("AxiPlus.Domain.Entities.StudentAcademicStateHistory", b =>
+                {
+                    b.HasOne("AxiPlus.Domain.Entities.Student", "Student")
+                        .WithMany()
+                        .HasForeignKey("StudentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Student");
+                });
+
             modelBuilder.Entity("AxiPlus.Domain.Entities.StudentBillingAccount", b =>
                 {
                     b.HasOne("AxiPlus.Domain.Entities.Student", "Student")
                         .WithOne("BillingAccount")
                         .HasForeignKey("AxiPlus.Domain.Entities.StudentBillingAccount", "StudentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Student");
+                });
+
+            modelBuilder.Entity("AxiPlus.Domain.Entities.StudentCertificate", b =>
+                {
+                    b.HasOne("AxiPlus.Domain.Entities.Student", "Student")
+                        .WithMany()
+                        .HasForeignKey("StudentId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
@@ -1242,24 +2057,13 @@ namespace AxiPlus.Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("AxiPlus.Domain.Entities.User", "ReviewedBy")
-                        .WithMany()
-                        .HasForeignKey("ReviewedById")
-                        .OnDelete(DeleteBehavior.NoAction);
-
                     b.HasOne("AxiPlus.Domain.Entities.Student", "Student")
                         .WithMany("LessonProgresses")
                         .HasForeignKey("StudentId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("AxiPlus.Domain.Entities.User", null)
-                        .WithMany("LessonProgresses")
-                        .HasForeignKey("UserId");
-
                     b.Navigation("Lesson");
-
-                    b.Navigation("ReviewedBy");
 
                     b.Navigation("Student");
                 });
@@ -1305,6 +2109,46 @@ namespace AxiPlus.Infrastructure.Migrations
                     b.Navigation("Student");
                 });
 
+            modelBuilder.Entity("AxiPlus.Domain.Entities.StudentPerformanceReview", b =>
+                {
+                    b.HasOne("AxiPlus.Domain.Entities.Student", "Student")
+                        .WithMany()
+                        .HasForeignKey("StudentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Student");
+                });
+
+            modelBuilder.Entity("AxiPlus.Domain.Entities.StudentReallocationHistory", b =>
+                {
+                    b.HasOne("AxiPlus.Domain.Entities.Student", "Student")
+                        .WithMany()
+                        .HasForeignKey("StudentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Student");
+                });
+
+            modelBuilder.Entity("AxiPlus.Domain.Entities.StudentRecoveryPlan", b =>
+                {
+                    b.HasOne("AxiPlus.Domain.Entities.Module", "Module")
+                        .WithMany()
+                        .HasForeignKey("ModuleId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("AxiPlus.Domain.Entities.Student", "Student")
+                        .WithMany()
+                        .HasForeignKey("StudentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Module");
+
+                    b.Navigation("Student");
+                });
+
             modelBuilder.Entity("AxiPlus.Domain.Entities.SupportTicket", b =>
                 {
                     b.HasOne("AxiPlus.Domain.Entities.Student", "Student")
@@ -1335,20 +2179,14 @@ namespace AxiPlus.Infrastructure.Migrations
                     b.Navigation("Track");
                 });
 
-            modelBuilder.Entity("AxiPlus.Domain.Entities.User", b =>
-                {
-                    b.HasOne("AxiPlus.Domain.Entities.Role", "Role")
-                        .WithMany("Users")
-                        .HasForeignKey("RoleId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("Role");
-                });
-
             modelBuilder.Entity("AxiPlus.Domain.Entities.Assignment", b =>
                 {
                     b.Navigation("Submissions");
+                });
+
+            modelBuilder.Entity("AxiPlus.Domain.Entities.Batch", b =>
+                {
+                    b.Navigation("TimetableEntries");
                 });
 
             modelBuilder.Entity("AxiPlus.Domain.Entities.Lesson", b =>
@@ -1356,6 +2194,8 @@ namespace AxiPlus.Infrastructure.Migrations
                     b.Navigation("LiveClasses");
 
                     b.Navigation("Progresses");
+
+                    b.Navigation("Versions");
                 });
 
             modelBuilder.Entity("AxiPlus.Domain.Entities.Module", b =>
@@ -1367,9 +2207,11 @@ namespace AxiPlus.Infrastructure.Migrations
                     b.Navigation("TrackModules");
                 });
 
-            modelBuilder.Entity("AxiPlus.Domain.Entities.Role", b =>
+            modelBuilder.Entity("AxiPlus.Domain.Entities.ModuleExamination", b =>
                 {
-                    b.Navigation("Users");
+                    b.Navigation("Attempts");
+
+                    b.Navigation("Questions");
                 });
 
             modelBuilder.Entity("AxiPlus.Domain.Entities.Student", b =>
@@ -1382,11 +2224,6 @@ namespace AxiPlus.Infrastructure.Migrations
             modelBuilder.Entity("AxiPlus.Domain.Entities.Track", b =>
                 {
                     b.Navigation("TrackModules");
-                });
-
-            modelBuilder.Entity("AxiPlus.Domain.Entities.User", b =>
-                {
-                    b.Navigation("LessonProgresses");
                 });
 #pragma warning restore 612, 618
         }

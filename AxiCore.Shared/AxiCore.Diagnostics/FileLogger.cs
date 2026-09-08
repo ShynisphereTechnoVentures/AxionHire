@@ -8,6 +8,9 @@ public sealed class FileLoggerProvider : ILoggerProvider
     private readonly string _filePath;
     private readonly LogLevel _minimumLevel;
 
+    /// <summary>
+    /// Initializes a new instance of FileLoggerProvider.
+    /// </summary>
     public FileLoggerProvider(string filePath, LogLevel minimumLevel = LogLevel.Warning)
     {
         _filePath = filePath;
@@ -19,11 +22,17 @@ public sealed class FileLoggerProvider : ILoggerProvider
         }
     }
 
+    /// <summary>
+    /// Creates logger for FileLoggerProvider.
+    /// </summary>
     public ILogger CreateLogger(string categoryName)
     {
         return new FileLogger(categoryName, _filePath, _minimumLevel);
     }
 
+    /// <summary>
+    /// Performs the dispose operation for FileLoggerProvider.
+    /// </summary>
     public void Dispose()
     {
     }
@@ -34,6 +43,9 @@ public sealed class FileLoggerProvider : ILoggerProvider
         private readonly string _filePath;
         private readonly LogLevel _minimumLevel;
 
+        /// <summary>
+        /// Initializes a new instance of FileLogger.
+        /// </summary>
         public FileLogger(string categoryName, string filePath, LogLevel minimumLevel)
         {
             _categoryName = categoryName;
@@ -41,17 +53,26 @@ public sealed class FileLoggerProvider : ILoggerProvider
             _minimumLevel = minimumLevel;
         }
 
+        /// <summary>
+        /// Performs the begin scope operation for FileLogger.
+        /// </summary>
         public IDisposable? BeginScope<TState>(TState state)
             where TState : notnull
         {
             return null;
         }
 
+        /// <summary>
+        /// Determines whether is enabled for FileLogger.
+        /// </summary>
         public bool IsEnabled(LogLevel logLevel)
         {
             return logLevel >= _minimumLevel;
         }
 
+        /// <summary>
+        /// Performs the log operation for FileLogger.
+        /// </summary>
         public void Log<TState>(
             LogLevel logLevel,
             EventId eventId,
@@ -80,6 +101,9 @@ public sealed class FileLoggerProvider : ILoggerProvider
 
 public static class FileLoggerExtensions
 {
+    /// <summary>
+    /// Adds axi core file logger for FileLoggerExtensions.
+    /// </summary>
     public static ILoggingBuilder AddAxiCoreFileLogger(
         this ILoggingBuilder builder,
         string filePath,

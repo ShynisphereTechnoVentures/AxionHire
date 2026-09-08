@@ -13,6 +13,9 @@ public sealed class EmailDeliveryService : IEmailDeliveryService
     private readonly EmailDeliveryOptions _options;
     private readonly ILogger<EmailDeliveryService> _logger;
 
+    /// <summary>
+    /// Initializes a new instance of EmailDeliveryService.
+    /// </summary>
     public EmailDeliveryService(
         IOptions<EmailDeliveryOptions> options,
         ILogger<EmailDeliveryService> logger)
@@ -73,6 +76,9 @@ public sealed class EmailDeliveryService : IEmailDeliveryService
         }
     }
 
+    /// <summary>
+    /// Sends data for EmailDeliveryService.
+    /// </summary>
     private async Task SendAsync(
         string toEmail,
         string subject,
@@ -105,6 +111,9 @@ public sealed class EmailDeliveryService : IEmailDeliveryService
         await client.SendMailAsync(message, cancellationToken);
     }
 
+    /// <summary>
+    /// Determines whether is smtp enabled for EmailDeliveryService.
+    /// </summary>
     private bool IsSmtpEnabled() =>
         _options.Mode.Equals("Smtp", StringComparison.OrdinalIgnoreCase) &&
         !string.IsNullOrWhiteSpace(_options.Smtp.Host);

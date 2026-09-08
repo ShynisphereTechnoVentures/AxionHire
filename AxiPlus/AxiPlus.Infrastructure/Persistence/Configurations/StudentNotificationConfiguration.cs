@@ -6,9 +6,12 @@ namespace AxiPlus.Infrastructure.Persistence.Configurations;
 
 public class StudentNotificationConfiguration
     : IEntityTypeConfiguration<StudentNotification>
-{       
+{
+    /// <summary>
+    /// Performs the configure operation for StudentNotificationConfiguration.
+    /// </summary>
     public void Configure(EntityTypeBuilder<StudentNotification> builder)
-   {
+    {
         builder.HasKey(x => x.Id);
 
         builder.Property(x => x.Title)

@@ -8,21 +8,27 @@ using Microsoft.EntityFrameworkCore;
 namespace AxiPlus.Infrastructure.Services;
 
 public class StudentPortalService : IStudentPortalService
-{      
+{
     private readonly AppDbContext _context;
 
+    /// <summary>
+    /// Initializes a new instance of StudentPortalService.
+    /// </summary>
     public StudentPortalService(AppDbContext context)
-   {
+    {
         _context = context;
     }
 
+    /// <summary>
+    /// Retrieves live classes for StudentPortalService.
+    /// </summary>
     public async Task<List<StudentLiveClassDto>> GetLiveClassesAsync(
         string email)
-   {
+    {
         var student = await GetStudentAsync(email);
 
         if (student == null)
-       {
+        {
             return new List<StudentLiveClassDto>();
         }
 
@@ -36,7 +42,7 @@ public class StudentPortalService : IStudentPortalService
             .Where(x => x.BatchId == student.BatchId)
             .OrderByDescending(x => x.StartTime)
             .Select(x => new StudentLiveClassDto
-           {       
+            {
                 SessionId = x.Id,
                 Title = x.Title,
                 MeetingLink = x.MeetLink,
@@ -54,13 +60,16 @@ public class StudentPortalService : IStudentPortalService
             .ToListAsync();
     }
 
+    /// <summary>
+    /// Retrieves recordings for StudentPortalService.
+    /// </summary>
     public async Task<List<StudentRecordingDto>> GetRecordingsAsync(
         string email)
-   {
+    {
         var student = await GetStudentAsync(email);
 
         if (student == null)
-       {
+        {
             return new List<StudentRecordingDto>();
         }
 
@@ -78,7 +87,7 @@ public class StudentPortalService : IStudentPortalService
                 moduleIds.Contains(x.Lesson.ModuleId))
             .OrderByDescending(x => x.ScheduledAt)
             .Select(x => new StudentRecordingDto
-           {        
+            {
                 LiveClassId = x.Id,
                 LessonId = x.LessonId,
                 LessonTitle = x.Lesson.Title,
@@ -89,13 +98,16 @@ public class StudentPortalService : IStudentPortalService
             .ToListAsync();
     }
 
+    /// <summary>
+    /// Retrieves practice for StudentPortalService.
+    /// </summary>
     public async Task<List<StudentPracticeItemDto>> GetPracticeAsync(
         string email)
-   {
+    {
         var student = await GetStudentAsync(email);
 
         if (student == null)
-       {
+        {
             return new List<StudentPracticeItemDto>();
         }
 
@@ -112,7 +124,7 @@ public class StudentPortalService : IStudentPortalService
             .OrderBy(x => x.Module.Order)
             .ThenBy(x => x.Order)
             .Select(x => new StudentPracticeItemDto
-           {        
+            {
                 LessonId = x.Id,
                 ModuleId = x.ModuleId,
                 ModuleTitle = x.Module.Title,
@@ -128,13 +140,54 @@ public class StudentPortalService : IStudentPortalService
             .ToListAsync();
     }
 
+    /// <summary>
+    /// Retrieves the weekly timetable belonging to the student's current batch.
+    /// </summary>
+    public async Task<List<StudentTimetableEntryDto>> GetTimetableAsync(
+        string email)
+    {
+        var student = await GetStudentAsync(email);
+
+        if (student?.BatchId == null)
+        {
+            return new List<StudentTimetableEntryDto>();
+        }
+
+        var entries = await _context.BatchTimetableEntries
+            .Where(x => x.BatchId == student.BatchId.Value)
+            .Select(x => new StudentTimetableEntryDto
+            {
+                Id = x.Id,
+                BatchId = x.BatchId,
+                BatchName = x.Batch.Name,
+                DayOfWeek = x.DayOfWeek,
+                StartTime = x.StartTime,
+                EndTime = x.EndTime,
+                Title = x.Title,
+                ActivityType = x.ActivityType,
+                Format = x.Format,
+                Purpose = x.Purpose,
+                Location = x.Location,
+                MeetingLink = x.MeetingLink
+            })
+            .ToListAsync();
+
+        return entries
+            .OrderBy(x => ((int)x.DayOfWeek + 6) % 7)
+            .ThenBy(x => x.StartTime)
+            .ToList();
+    }
+
+    /// <summary>
+    /// Retrieves notifications for StudentPortalService.
+    /// </summary>
     public async Task<List<StudentNotificationDto>> GetNotificationsAsync(
         string email)
-   {
+    {
         var student = await GetStudentAsync(email);
 
         if (student == null)
-       {
+        {
             return new List<StudentNotificationDto>();
         }
 
@@ -142,7 +195,7 @@ public class StudentPortalService : IStudentPortalService
             .Where(x => x.StudentId == student.Id)
             .OrderByDescending(x => x.CreatedAt)
             .Select(x => new StudentNotificationDto
-           {    
+            {
                 Id = x.Id,
                 Title = x.Title,
                 Message = x.Message,
@@ -153,14 +206,17 @@ public class StudentPortalService : IStudentPortalService
             .ToListAsync();
     }
 
+    /// <summary>
+    /// Marks notification read for StudentPortalService.
+    /// </summary>
     public async Task<bool> MarkNotificationReadAsync(
         string email,
         Guid notificationId)
-   {
+    {
         var student = await GetStudentAsync(email);
 
         if (student == null)
-       {
+        {
             return false;
         }
 
@@ -170,7 +226,7 @@ public class StudentPortalService : IStudentPortalService
                 x.StudentId == student.Id);
 
         if (notification == null)
-       {
+        {
             return false;
         }
 
@@ -182,13 +238,16 @@ public class StudentPortalService : IStudentPortalService
         return true;
     }
 
+    /// <summary>
+    /// Retrieves support tickets for StudentPortalService.
+    /// </summary>
     public async Task<List<SupportTicketDto>> GetSupportTicketsAsync(
         string email)
-   {
+    {
         var student = await GetStudentAsync(email);
 
         if (student == null)
-       {
+        {
             return new List<SupportTicketDto>();
         }
 
@@ -196,7 +255,7 @@ public class StudentPortalService : IStudentPortalService
             .Where(x => x.StudentId == student.Id)
             .OrderByDescending(x => x.CreatedAt)
             .Select(x => new SupportTicketDto
-           {    
+            {
                 Id = x.Id,
                 Subject = x.Subject,
                 Message = x.Message,
@@ -208,19 +267,22 @@ public class StudentPortalService : IStudentPortalService
             .ToListAsync();
     }
 
+    /// <summary>
+    /// Creates support ticket for StudentPortalService.
+    /// </summary>
     public async Task<SupportTicketDto?> CreateSupportTicketAsync(
         string email,
         CreateSupportTicketDto dto)
-   {
+    {
         var student = await GetStudentAsync(email);
 
         if (student == null)
-       {
+        {
             return null;
         }
 
         var ticket = new SupportTicket
-       {       
+        {
             StudentId = student.Id,
             Subject = dto.Subject.Trim(),
             Message = dto.Message.Trim(),
@@ -232,7 +294,7 @@ public class StudentPortalService : IStudentPortalService
         await _context.SaveChangesAsync();
 
         return new SupportTicketDto
-       {       
+        {
             Id = ticket.Id,
             Subject = ticket.Subject,
             Message = ticket.Message,
@@ -243,8 +305,11 @@ public class StudentPortalService : IStudentPortalService
         };
     }
 
+    /// <summary>
+    /// Retrieves student for StudentPortalService.
+    /// </summary>
     private async Task<Student?> GetStudentAsync(string email)
-   {
+    {
         return await _context.Students
             .FirstOrDefaultAsync(x => x.Email == email);
     }

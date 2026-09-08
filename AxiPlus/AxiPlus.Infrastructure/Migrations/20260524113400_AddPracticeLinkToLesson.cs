@@ -7,10 +7,10 @@ namespace AxiPlus.Infrastructure.Migrations
 {
     /// <inheritdoc />
     public partial class AddPracticeLinkToLesson : Migration
-   {
+    {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
-       {
+        {
             migrationBuilder.AddColumn<string>(
                 name: "PracticeLink",
                 table: "Lessons",
@@ -21,7 +21,7 @@ namespace AxiPlus.Infrastructure.Migrations
             migrationBuilder.CreateTable(
                 name: "LessonLiveClasses",
                 columns: table => new
-               {
+                {
                     Id = table.Column<Guid>(type: "uuid", nullable: false),
                     LessonId = table.Column<Guid>(type: "uuid", nullable: false),
                     MeetingLink = table.Column<string>(type: "text", nullable: false),
@@ -32,14 +32,14 @@ namespace AxiPlus.Infrastructure.Migrations
                 },
                 constraints: table =>
                {
-                    table.PrimaryKey("PK_LessonLiveClasses", x => x.Id);
-                    table.ForeignKey(
-                        name: "FK_LessonLiveClasses_Lessons_LessonId",
-                        column: x => x.LessonId,
-                        principalTable: "Lessons",
-                        principalColumn: "Id",
-                        onDelete: ReferentialAction.Cascade);
-                });
+                   table.PrimaryKey("PK_LessonLiveClasses", x => x.Id);
+                   table.ForeignKey(
+                       name: "FK_LessonLiveClasses_Lessons_LessonId",
+                       column: x => x.LessonId,
+                       principalTable: "Lessons",
+                       principalColumn: "Id",
+                       onDelete: ReferentialAction.Cascade);
+               });
 
             migrationBuilder.CreateIndex(
                 name: "IX_LessonLiveClasses_LessonId",
@@ -49,7 +49,7 @@ namespace AxiPlus.Infrastructure.Migrations
 
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
-       {
+        {
             migrationBuilder.DropTable(
                 name: "LessonLiveClasses");
 

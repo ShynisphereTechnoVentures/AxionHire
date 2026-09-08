@@ -1,0 +1,274 @@
+@page "/student/track-advancement"
+
+@using AxiPlus.Application.DTOs.Students
+@using AxiPlus.Web.Services
+@using MudBlazor
+
+@inject StudentService StudentService
+@inject NavigationManager Navigation
+@inject ISnackbar Snackbar
+
+<PageTitle>Track Test</PageTitle>
+
+<div class="page-shell">
+    <div class="page-header">
+        <div>
+            <MudText Typo="Typo.h4">Track Test</MudText>
+            <MudText Typo="Typo.body2">Move to the next learning track</MudText>
+        </div>
+
+        <div class="action-row">
+            <MudButton Variant="Variant.Outlined"
+                       Color="Color.Primary"
+                       Href="/student/modules">
+                My Modules
+            </MudButton>
+        </div>
+    </div>
+
+    @if (isLoading)
+   {
+        <div class="loading-state">
+            <MudProgressCircular Indeterminate="true" />
+        </div>
+    }
+    else
+   {
+        <MudGrid>
+            <MudItem xs="12" md="4">
+                <MudPaper Class="surface-card pa-5">
+                    <MudText Typo="Typo.h6" Class="mb-4">Select Track</MudText>
+
+                    <MudSelect T="int"
+                               Label="Target track"
+                               Variant="Variant.Outlined"
+                               @bind-Value="targetTrackId"
+                               Class="mb-4">
+                        @foreach (var track in targetTracks)
+                       {
+                            <MudSelectItem T="int" Value="@track.TrackId">
+                                @track.TrackName
+                            </MudSelectItem>
+                        }
+                    </MudSelect>
+
+                    <MudButton Variant="Variant.Filled"
+                               Color="Color.Primary"
+                               FullWidth="true"
+                               Disabled="@(targetTrackId == 0 || isSaving)"
+                               OnClick="LoadTestAsync">
+                        Load Test
+                    </MudButton>
+                </MudPaper>
+
+                <MudPaper Class="surface-card pa-5 mt-4">
+                    <MudText Typo="Typo.h6" Class="mb-3">Tracks</MudText>
+                    <MudStack Spacing="2">
+                        @foreach (var track in options)
+                       {
+                            <MudPaper Class="list-card pa-3">
+                                <MudStack Row="true"
+                                          Justify="Justify.SpaceBetween"
+                                          AlignItems="AlignItems.Center">
+                                    <div>
+                                        <MudText Typo="Typo.body2">@track.TrackName</MudText>
+                                        <MudText Typo="Typo.caption" Class="muted-text">
+                                            @track.ModuleCount modules / @track.LessonCount lessons
+                                        </MudText>
+                                    </div>
+
+                                    <MudChip T="string"
+                                             Size="Size.Small"
+                                             Color="@(track.IsCurrentTrack ? Color.Success : Color.Default)">
+                                        @(track.IsCurrentTrack ? "Current" : track.Level)
+                                    </MudChip>
+                                </MudStack>
+                            </MudPaper>
+                        }
+                    </MudStack>
+                </MudPaper>
+            </MudItem>
+
+            <MudItem xs="12" md="8">
+                @if (test == null)
+               {
+                    <MudAlert Severity="Severity.Info">
+                        Select a target track to load the readiness test.
+                    </MudAlert>
+                }
+                else
+               {
+                    <MudPaper Class="surface-card pa-5">
+                        <MudStack Row="true"
+                                  Justify="Justify.SpaceBetween"
+                                  AlignItems="AlignItems.Start"
+                                  Class="mb-4">
+                            <div>
+                                <MudText Typo="Typo.h6">@test.TargetTrackName</MudText>
+                                <MudText Typo="Typo.body2" Class="muted-text">
+                                    Required score: @test.RequiredScore%
+                                </MudText>
+                            </div>
+
+                            @if (result != null)
+                           {
+                                <MudChip T="string"
+                                         Color="@(result.Passed ? Color.Success : Color.Warning)">
+                                    @result.Score%
+                                </MudChip>
+                            }
+                        </MudStack>
+
+                        <MudStack Spacing="3">
+                            @foreach (var question in test.Questions)
+                           {
+                                var answer = GetAnswer(question.QuestionId);
+
+                                <MudPaper Class="list-card pa-4">
+                                    <MudText Typo="Typo.subtitle1" Class="mb-3">
+                                        @question.QuestionId. @question.QuestionText
+                                    </MudText>
+
+                                    <MudRadioGroup T="string"
+                                                   @bind-Value="answer.SelectedAnswer">
+                                        @foreach (var option in question.Options)
+                                       {
+                                            <MudRadio T="string" Value="@option">
+                                                @option
+                                            </MudRadio>
+                                        }
+                                    </MudRadioGroup>
+                                </MudPaper>
+                            }
+                        </MudStack>
+
+                        @if (result != null)
+                       {
+                            <MudAlert Severity="@(result.Passed ? Severity.Success : Severity.Warning)"
+                                      Class="mt-4">
+                                @result.Message
+                            </MudAlert>
+                        }
+
+                        <MudButton Variant="Variant.Filled"
+                                   Color="Color.Success"
+                                   Class="mt-4"
+                                   Disabled="@(isSaving || !AllQuestionsAnswered)"
+                                   OnClick="SubmitAsync">
+                            Submit Test
+                        </MudButton>
+                    </MudPaper>
+                }
+            </MudItem>
+        </MudGrid>
+    }
+</div>
+
+@code {
+    private bool isLoading = true;
+    private bool isSaving;
+    private int targetTrackId;
+    private List<TrackAdvancementOptionDto> options = new();
+    private TrackAdvancementTestDto? test;
+    private TrackAdvancementResultDto? result;
+    private List<AnswerModel> answers = new();
+
+    private IEnumerable<TrackAdvancementOptionDto> targetTracks =>
+        options.Where(x => !x.IsCurrentTrack);
+
+    private bool AllQuestionsAnswered =>
+        test != null &&
+        answers.Count == test.Questions.Count &&
+        answers.All(x => !string.IsNullOrWhiteSpace(x.SelectedAnswer));
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+   {
+        if (!firstRender)
+       {
+            return;
+        }
+
+        options = await StudentService.GetTrackAdvancementOptionsAsync();
+        targetTrackId = targetTracks.FirstOrDefault()?.TrackId ?? 0;
+        isLoading = false;
+        StateHasChanged();
+    }
+
+    private async Task LoadTestAsync()
+   {
+        if (targetTrackId == 0)
+       {
+            return;
+        }
+
+        isSaving = true;
+        test = await StudentService.GetTrackAdvancementTestAsync(targetTrackId);
+        isSaving = false;
+        result = null;
+
+        answers = test?.Questions
+            .Select(x => new AnswerModel { QuestionId = x.QuestionId })
+            .ToList() ?? new List<AnswerModel>();
+
+        if (test == null)
+       {
+            Snackbar.Add("Test could not be loaded.", Severity.Error);
+        }
+    }
+
+    private async Task SubmitAsync()
+   {
+        if (test == null || !AllQuestionsAnswered)
+       {
+            Snackbar.Add("Answer all questions before submitting.", Severity.Error);
+            return;
+        }
+
+        isSaving = true;
+        result = await StudentService.SubmitTrackAdvancementTestAsync(
+            new SubmitTrackAdvancementTestDto
+           {
+                TargetTrackId = test.TargetTrackId,
+                Answers = answers.Select(x => new TrackAdvancementAnswerDto
+               {
+                    QuestionId = x.QuestionId,
+                    SelectedAnswer = x.SelectedAnswer
+                }).ToList()
+            });
+        isSaving = false;
+
+        if (result == null)
+       {
+            Snackbar.Add("Test could not be submitted.", Severity.Error);
+            return;
+        }
+
+        Snackbar.Add(result.Message, result.Passed ? Severity.Success : Severity.Warning);
+
+        if (result.Passed)
+       {
+            options = await StudentService.GetTrackAdvancementOptionsAsync();
+        }
+    }
+
+    private AnswerModel GetAnswer(int questionId)
+    {
+        var answer = answers.FirstOrDefault(x => x.QuestionId == questionId);
+
+        if (answer != null)
+       {
+            return answer;
+        }
+
+        answer = new AnswerModel { QuestionId = questionId };
+        answers.Add(answer);
+        return answer;
+    }
+
+    private sealed class AnswerModel
+    {
+        public int QuestionId{ get; set; }
+
+        public string SelectedAnswer{ get; set; } = string.Empty;
+    }
+}

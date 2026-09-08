@@ -14,6 +14,9 @@ public sealed class PracticeLaunchController : ControllerBase
     private readonly IPracticeLaunchService _practiceLaunchService;
     private readonly ILogger<PracticeLaunchController> _logger;
 
+    /// <summary>
+    /// Initializes a new instance of PracticeLaunchController.
+    /// </summary>
     public PracticeLaunchController(IPracticeLaunchService practiceLaunchService, ILogger<PracticeLaunchController> logger)
     {
         _practiceLaunchService = practiceLaunchService;

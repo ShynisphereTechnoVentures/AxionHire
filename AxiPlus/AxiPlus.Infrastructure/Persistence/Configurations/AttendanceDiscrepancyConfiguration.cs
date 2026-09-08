@@ -6,9 +6,12 @@ namespace AxiPlus.Infrastructure.Persistence.Configurations;
 
 public class AttendanceDiscrepancyConfiguration :
     IEntityTypeConfiguration<AttendanceDiscrepancy>
-{       
+{
+    /// <summary>
+    /// Performs the configure operation for AttendanceDiscrepancyConfiguration.
+    /// </summary>
     public void Configure(EntityTypeBuilder<AttendanceDiscrepancy> builder)
-   {
+    {
         builder.HasKey(x => x.Id);
 
         builder.Property(x => x.Reason).HasMaxLength(1000);
@@ -24,9 +27,6 @@ public class AttendanceDiscrepancyConfiguration :
             .HasForeignKey(x => x.SessionId)
             .OnDelete(DeleteBehavior.Cascade);
 
-        builder.HasOne(x => x.ReviewedByUser)
-            .WithMany()
-            .HasForeignKey(x => x.ReviewedByUserId)
-            .OnDelete(DeleteBehavior.Restrict);
+        builder.HasIndex(x => x.ReviewedByUserId);
     }
 }

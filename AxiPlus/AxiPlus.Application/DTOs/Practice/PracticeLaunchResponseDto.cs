@@ -8,7 +8,7 @@ namespace AxiPlus.Application.DTOs.Practice;
 /// </summary>
 public sealed class PracticeLaunchResponseDto
 {
-    public string RedirectUrl{ get; set; } = string.Empty;
+    public string RedirectUrl { get; set; } = string.Empty;
 
-    public PracticeLaunchRequest LaunchRequest{ get; set; } = null!;
+    public PracticeLaunchRequest LaunchRequest { get; set; } = null!;
 }

@@ -5,6 +5,9 @@ namespace AxiHire.Infrastructure.Data;
 
 public sealed class AxiHireDbContext : DbContext
 {
+    /// <summary>
+    /// Initializes a new instance of AxiHireDbContext.
+    /// </summary>
     public AxiHireDbContext(DbContextOptions<AxiHireDbContext> options)
         : base(options)
     {
@@ -28,6 +31,9 @@ public sealed class AxiHireDbContext : DbContext
     public DbSet<CandidateAccessAuditEntry> CandidateAccessAuditEntries =>
         Set<CandidateAccessAuditEntry>();
 
+    public DbSet<CandidateSharingGrant> CandidateSharingGrants =>
+        Set<CandidateSharingGrant>();
+
     public DbSet<AxiPassportDocument> AxiPassportDocuments =>
         Set<AxiPassportDocument>();
 
@@ -43,9 +49,30 @@ public sealed class AxiHireDbContext : DbContext
     public DbSet<JobApplication> JobApplications =>
         Set<JobApplication>();
 
+    public DbSet<JobInterview> JobInterviews =>
+        Set<JobInterview>();
+
+    public DbSet<OfferLetter> OfferLetters =>
+        Set<OfferLetter>();
+
+    public DbSet<JobApplicationStatusHistory> JobApplicationStatusHistory =>
+        Set<JobApplicationStatusHistory>();
+
     public DbSet<AxiHireUserCredential> AxiHireUserCredentials =>
         Set<AxiHireUserCredential>();
 
+    public DbSet<IntegrationEventRecord> IntegrationEvents =>
+        Set<IntegrationEventRecord>();
+
+    public DbSet<AiRecommendationSnapshot> AiRecommendationSnapshots =>
+        Set<AiRecommendationSnapshot>();
+
+    public DbSet<TalentEvidenceRecord> TalentEvidenceRecords =>
+        Set<TalentEvidenceRecord>();
+
+    /// <summary>
+    /// Performs the on model creating operation for AxiHireDbContext.
+    /// </summary>
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<CandidatePassportSnapshot>(entity =>
@@ -60,6 +87,7 @@ public sealed class AxiHireDbContext : DbContext
             entity.Property(x => x.EmailAddress).HasMaxLength(256).IsRequired();
             entity.Property(x => x.MobileNumber).HasMaxLength(60).IsRequired();
             entity.Property(x => x.CurrentStatus).HasMaxLength(120).IsRequired();
+            entity.Property(x => x.EmploymentStatus).HasMaxLength(80).HasDefaultValue("OpenToWork").IsRequired();
             entity.Property(x => x.DesiredJobRole).HasMaxLength(160).IsRequired();
             entity.Property(x => x.LinkedInProfile).HasMaxLength(500).IsRequired();
             entity.Property(x => x.GitHubProfile).HasMaxLength(500).IsRequired();
@@ -94,7 +122,7 @@ public sealed class AxiHireDbContext : DbContext
         modelBuilder.Entity<CandidateShortlistEntry>(entity =>
         {
             entity.HasKey(x => x.Id);
-            entity.HasIndex(x => new { x.CandidatePassportSnapshotId, x.RecruiterEmail });
+            entity.HasIndex(x => new { x.CandidatePassportSnapshotId, x.RecruiterOrganizationId }).IsUnique();
             entity.Property(x => x.RecruiterName).HasMaxLength(160).IsRequired();
             entity.Property(x => x.RecruiterEmail).HasMaxLength(240).IsRequired();
             entity.Property(x => x.OrganizationName).HasMaxLength(180).IsRequired();
@@ -117,6 +145,7 @@ public sealed class AxiHireDbContext : DbContext
                 .WithMany()
                 .HasForeignKey(x => x.CandidatePassportSnapshotId)
                 .OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(x => x.RecruiterOrganization).WithMany().HasForeignKey(x => x.RecruiterOrganizationId).OnDelete(DeleteBehavior.Cascade);
         });
 
         modelBuilder.Entity<CandidateAccessAuditEntry>(entity =>
@@ -132,6 +161,16 @@ public sealed class AxiHireDbContext : DbContext
                 .WithMany()
                 .HasForeignKey(x => x.CandidatePassportSnapshotId)
                 .OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(x => x.RecruiterOrganization).WithMany().HasForeignKey(x => x.RecruiterOrganizationId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<CandidateSharingGrant>(entity =>
+        {
+            entity.HasKey(x => x.Id);
+            entity.HasIndex(x => new { x.CandidatePassportSnapshotId, x.RecruiterOrganizationId }).IsUnique();
+            entity.Property(x => x.Scope).HasMaxLength(80).IsRequired();
+            entity.HasOne(x => x.CandidatePassportSnapshot).WithMany().HasForeignKey(x => x.CandidatePassportSnapshotId).OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(x => x.RecruiterOrganization).WithMany().HasForeignKey(x => x.RecruiterOrganizationId).OnDelete(DeleteBehavior.Cascade);
         });
 
         modelBuilder.Entity<AxiPassportDocument>(entity =>
@@ -192,6 +231,9 @@ public sealed class AxiHireDbContext : DbContext
             entity.Property(x => x.ExperienceLevel).HasMaxLength(120).IsRequired();
             entity.Property(x => x.SalaryRange).HasMaxLength(120).IsRequired();
             entity.Property(x => x.Status).HasMaxLength(80).IsRequired();
+            entity.Property(x => x.CloseReasonCode).HasMaxLength(80).IsRequired();
+            entity.Property(x => x.CloseReasonText).HasMaxLength(500).IsRequired();
+            entity.Property(x => x.VacancyCount).HasDefaultValue(1);
             entity.HasOne(x => x.RecruiterOrganization)
                 .WithMany()
                 .HasForeignKey(x => x.RecruiterOrganizationId)
@@ -212,6 +254,56 @@ public sealed class AxiHireDbContext : DbContext
             entity.HasOne(x => x.CandidatePassportSnapshot)
                 .WithMany()
                 .HasForeignKey(x => x.CandidatePassportSnapshotId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<JobInterview>(entity =>
+        {
+            entity.HasKey(x => x.Id);
+            entity.HasIndex(x => x.JobApplicationId).IsUnique();
+            entity.Property(x => x.Mode).HasMaxLength(80).IsRequired();
+            entity.Property(x => x.LocationOrMeetingLink).HasMaxLength(1000).IsRequired();
+            entity.Property(x => x.Status).HasMaxLength(80).IsRequired();
+            entity.Property(x => x.EmployerStatus).HasMaxLength(80).IsRequired();
+            entity.Property(x => x.CandidateStatus).HasMaxLength(80).IsRequired();
+            entity.Property(x => x.EmployerFeedback).HasMaxLength(2000).IsRequired();
+            entity.Property(x => x.CandidateFeedback).HasMaxLength(2000).IsRequired();
+            entity.HasOne(x => x.JobApplication)
+                .WithOne(x => x.Interview)
+                .HasForeignKey<JobInterview>(x => x.JobApplicationId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<OfferLetter>(entity =>
+        {
+            entity.HasKey(x => x.Id);
+            entity.HasIndex(x => x.JobApplicationId).IsUnique();
+            entity.HasIndex(x => x.OfferNumber).IsUnique();
+            entity.Property(x => x.OfferNumber).HasMaxLength(80).IsRequired();
+            entity.Property(x => x.SalaryDetails).HasMaxLength(240).IsRequired();
+            entity.Property(x => x.Terms).HasMaxLength(4000).IsRequired();
+            entity.Property(x => x.LetterBody).HasMaxLength(12000).IsRequired();
+            entity.Property(x => x.Status).HasMaxLength(80).IsRequired();
+            entity.HasOne(x => x.JobApplication)
+                .WithOne(x => x.OfferLetter)
+                .HasForeignKey<OfferLetter>(x => x.JobApplicationId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<JobApplicationStatusHistory>(entity =>
+        {
+            entity.HasKey(x => x.Id);
+            entity.HasIndex(x => new { x.JobApplicationId, x.CreatedAt });
+            entity.Property(x => x.FromStatus).HasMaxLength(80).IsRequired();
+            entity.Property(x => x.ToStatus).HasMaxLength(80).IsRequired();
+            entity.Property(x => x.ChangedByRole).HasMaxLength(40).IsRequired();
+            entity.Property(x => x.ChangedByName).HasMaxLength(160).IsRequired();
+            entity.Property(x => x.ReasonCode).HasMaxLength(80).IsRequired();
+            entity.Property(x => x.ReasonText).HasMaxLength(500).IsRequired();
+            entity.Property(x => x.Feedback).HasMaxLength(2000).IsRequired();
+            entity.HasOne(x => x.JobApplication)
+                .WithMany(x => x.StatusHistory)
+                .HasForeignKey(x => x.JobApplicationId)
                 .OnDelete(DeleteBehavior.Cascade);
         });
 
@@ -236,6 +328,49 @@ public sealed class AxiHireDbContext : DbContext
                 .WithMany()
                 .HasForeignKey(x => x.RecruiterOrganizationId)
                 .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<IntegrationEventRecord>(entity =>
+        {
+            entity.HasKey(x => x.Id);
+            entity.HasIndex(x => x.DeduplicationKey).IsUnique();
+            entity.HasIndex(x => new { x.Status, x.NextAttemptAt });
+            entity.Property(x => x.EventType).HasMaxLength(120).IsRequired();
+            entity.Property(x => x.DeduplicationKey).HasMaxLength(240).IsRequired();
+            entity.Property(x => x.Status).HasMaxLength(40).IsRequired();
+            entity.Property(x => x.PayloadJson).IsRequired();
+            entity.Property(x => x.LastError).HasMaxLength(2000).IsRequired();
+        });
+
+        modelBuilder.Entity<AiRecommendationSnapshot>(entity =>
+        {
+            entity.HasKey(x => x.Id);
+            entity.HasIndex(x => new { x.CandidatePassportSnapshotId, x.GeneratedAt });
+            entity.HasIndex(x => new { x.AxiCoreUserId, x.InputHash });
+            entity.Property(x => x.Provider).HasMaxLength(80).IsRequired();
+            entity.Property(x => x.Model).HasMaxLength(160).IsRequired();
+            entity.Property(x => x.InputHash).HasMaxLength(64).IsRequired();
+            entity.Property(x => x.RecommendationJson).IsRequired();
+            entity.HasOne(x => x.CandidatePassportSnapshot)
+                .WithMany()
+                .HasForeignKey(x => x.CandidatePassportSnapshotId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+        modelBuilder.Entity<TalentEvidenceRecord>(entity =>
+        {
+            entity.HasKey(x => x.Id);
+            entity.HasIndex(x => new { x.CandidatePassportSnapshotId, x.Category, x.CompetencyKey });
+            entity.Property(x => x.Category).HasMaxLength(80).IsRequired();
+            entity.Property(x => x.CompetencyKey).HasMaxLength(120).IsRequired();
+            entity.Property(x => x.Title).HasMaxLength(240).IsRequired();
+            entity.Property(x => x.EvidenceType).HasMaxLength(80).IsRequired();
+            entity.Property(x => x.ConfidenceLevel).HasMaxLength(80).IsRequired();
+            entity.Property(x => x.SourceProduct).HasMaxLength(80).IsRequired();
+            entity.Property(x => x.Evaluator).HasMaxLength(160).IsRequired();
+            entity.Property(x => x.IntegrityStatus).HasMaxLength(80).IsRequired();
+            entity.Property(x => x.ArtifactUrl).HasMaxLength(1000).IsRequired();
+            entity.HasOne(x => x.CandidatePassportSnapshot).WithMany()
+                .HasForeignKey(x => x.CandidatePassportSnapshotId).OnDelete(DeleteBehavior.Cascade);
         });
     }
 }

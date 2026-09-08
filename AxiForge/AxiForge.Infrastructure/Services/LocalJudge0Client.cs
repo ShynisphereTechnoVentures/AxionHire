@@ -9,6 +9,9 @@ public sealed class LocalJudge0Client : IJudge0Client
 {
     private readonly ILogger<LocalJudge0Client> _logger;
 
+    /// <summary>
+    /// Initializes a new instance of LocalJudge0Client.
+    /// </summary>
     public LocalJudge0Client(ILogger<LocalJudge0Client> logger)
     {
         _logger = logger;

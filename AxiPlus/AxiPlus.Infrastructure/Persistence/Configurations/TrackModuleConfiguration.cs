@@ -5,11 +5,14 @@ using AxiPlus.Domain.Entities;
 namespace AxiPlus.Infrastructure.Persistence.Configurations;
 
 public class TrackModuleConfiguration : IEntityTypeConfiguration<TrackModule>
-{      
+{
+    /// <summary>
+    /// Performs the configure operation for TrackModuleConfiguration.
+    /// </summary>
     public void Configure(EntityTypeBuilder<TrackModule> builder)
-   {
+    {
         builder.HasKey(x => new
-       {       
+        {
             x.TrackId,
             x.ModuleId
         });

@@ -3,6 +3,7 @@
 @using AxiPlus.Domain.Enums
 @using AxiPlus.Web.Models.AdminPortal
 @using AxiPlus.Web.Models.Operations
+@using AxiPlus.Web.Components.Admin
 @using AxiPlus.Web.Services
 @using MudBlazor
 @using System.Reflection
@@ -146,7 +147,7 @@
                                        Variant="Variant.Outlined"
                                        @bind-Value="newUserRoleId"
                                        Class="mb-4">
-                                @foreach (var role in roles)
+                                @foreach (var role in UserCreationRoles)
                                {
                                     <MudSelectItem T="int" Value="@role.Id">
                                         @GetRoleLabel(role.Name)
@@ -220,13 +221,6 @@
                                           @bind-Value="newBatchName"
                                           Class="mb-3" />
 
-                            <MudNumericField T="int"
-                                             Label="Batch number"
-                                             Variant="Variant.Outlined"
-                                             Min="1"
-                                             @bind-Value="newBatchNumber"
-                                             Class="mb-3" />
-
                             <MudSelect T="int"
                                        Label="Track"
                                        Variant="Variant.Outlined"
@@ -239,12 +233,6 @@
                                     </MudSelectItem>
                                 }
                             </MudSelect>
-
-                            <MudTextField T="string"
-                                          Label="Level"
-                                          Variant="Variant.Outlined"
-                                          @bind-Value="newBatchLevel"
-                                          Class="mb-3" />
 
                             <MudNumericField T="int"
                                              Label="Capacity"
@@ -381,6 +369,14 @@
                 </MudGrid>
             </MudTabPanel>
 
+            <MudTabPanel Text="Timetables">
+                <BatchTimetablePanel Batches="batches" />
+            </MudTabPanel>
+
+            <MudTabPanel Text="Notifications">
+                <AdminNotificationPanel />
+            </MudTabPanel>
+
             <MudTabPanel Text="Tracks">
                 <MudGrid>
                     <MudItem xs="12" md="4">
@@ -397,6 +393,26 @@
                                           Label="Level"
                                           Variant="Variant.Outlined"
                                           @bind-Value="newTrackLevel"
+                                          Class="mb-3" />
+
+                            <MudNumericField T="int"
+                                             Label="Priority"
+                                             Variant="Variant.Outlined"
+                                             Min="0"
+                                             @bind-Value="newTrackPriority"
+                                             Class="mb-3" />
+
+                            <MudTextField T="string"
+                                          Label="Target job roles"
+                                          Variant="Variant.Outlined"
+                                          Lines="3"
+                                          @bind-Value="newTrackTargetJobRoles"
+                                          Class="mb-3" />
+
+                            <MudTextField T="string"
+                                          Label="Course duration"
+                                          Variant="Variant.Outlined"
+                                          @bind-Value="newTrackCourseDuration"
                                           Class="mb-3" />
 
                             <MudTextField T="string"
@@ -428,9 +444,21 @@
                                             <MudText Typo="Typo.body2" Class="muted-text">
                                                 @track.Level / @track.BatchPrefix
                                             </MudText>
+                                            <MudText Typo="Typo.body2" Class="muted-text mt-2">
+                                                @track.TargetJobRoles
+                                            </MudText>
+                                            <MudText Typo="Typo.caption" Class="muted-text">
+                                                @track.CourseDuration
+                                            </MudText>
                                             <MudChip T="string" Color="Color.Info" Class="mt-3">
                                                 @track.ModuleCount modules
                                             </MudChip>
+                                            @if (track.Priority > 0)
+                                            {
+                                                <MudChip T="string" Color="Color.Secondary" Class="mt-3 ml-2">
+                                                    Priority @track.Priority
+                                                </MudChip>
+                                            }
                                         </MudPaper>
                                     </MudItem>
                                 }
@@ -519,6 +547,56 @@
                                                        Size="Size.Small"
                                                        OnClick="@(() => UpdateStudentBillingAsync(student, BillingStatus.Locked))">
                                                 Lock
+                                            </MudButton>
+                                        </MudStack>
+                                    </MudItem>
+                                </MudGrid>
+
+                                <MudGrid Class="mt-3">
+                                    <MudItem xs="12" md="6">
+                                        <MudStack Row="true"
+                                                  AlignItems="AlignItems.Center"
+                                                  Justify="Justify.SpaceBetween"
+                                                  Spacing="2">
+                                            <div>
+                                                <MudText Class="metric-label">AxiPlus Access</MudText>
+                                                <MudChip T="string"
+                                                         Color="@GetProductAccessColor(student.AxiPlusAccessStatus)"
+                                                         Size="Size.Small">
+                                                    @GetProductAccessLabel(student.AxiPlusAccessStatus)
+                                                </MudChip>
+                                            </div>
+
+                                            <MudButton Variant="Variant.Outlined"
+                                                       Color="@(IsProductAccessActive(student.AxiPlusAccessStatus) ? Color.Warning : Color.Success)"
+                                                       Size="Size.Small"
+                                                       Disabled="@isSaving"
+                                                       OnClick="@(() => UpdateStudentAccessAsync(student, !IsProductAccessActive(student.AxiPlusAccessStatus), IsProductAccessActive(student.AxiForgeAccessStatus)))">
+                                                @(IsProductAccessActive(student.AxiPlusAccessStatus) ? "Deactivate AxiPlus" : "Activate AxiPlus")
+                                            </MudButton>
+                                        </MudStack>
+                                    </MudItem>
+
+                                    <MudItem xs="12" md="6">
+                                        <MudStack Row="true"
+                                                  AlignItems="AlignItems.Center"
+                                                  Justify="Justify.SpaceBetween"
+                                                  Spacing="2">
+                                            <div>
+                                                <MudText Class="metric-label">AxiForge Access</MudText>
+                                                <MudChip T="string"
+                                                         Color="@GetProductAccessColor(student.AxiForgeAccessStatus)"
+                                                         Size="Size.Small">
+                                                    @GetProductAccessLabel(student.AxiForgeAccessStatus)
+                                                </MudChip>
+                                            </div>
+
+                                            <MudButton Variant="Variant.Outlined"
+                                                       Color="@(IsProductAccessActive(student.AxiForgeAccessStatus) ? Color.Warning : Color.Success)"
+                                                       Size="Size.Small"
+                                                       Disabled="@isSaving"
+                                                       OnClick="@(() => UpdateStudentAccessAsync(student, IsProductAccessActive(student.AxiPlusAccessStatus), !IsProductAccessActive(student.AxiForgeAccessStatus)))">
+                                                @(IsProductAccessActive(student.AxiForgeAccessStatus) ? "Deactivate AxiForge" : "Activate AxiForge")
                                             </MudButton>
                                         </MudStack>
                                     </MudItem>
@@ -1024,15 +1102,16 @@
     private int newUserRoleId = 5;
 
     private string newBatchName = string.Empty;
-    private int newBatchNumber = 1;
     private int newBatchTrackId;
-    private string newBatchLevel = string.Empty;
     private int newBatchCapacity = 15;
     private Guid newBatchMentorId = Guid.Empty;
     private Guid newBatchAssistantMentorId = Guid.Empty;
 
     private string newTrackName = string.Empty;
     private string newTrackLevel = string.Empty;
+    private int newTrackPriority;
+    private string newTrackTargetJobRoles = string.Empty;
+    private string newTrackCourseDuration = string.Empty;
     private string newTrackPrefix = string.Empty;
 
     private string newModuleTitle = string.Empty;
@@ -1052,6 +1131,9 @@
 
     private List<AdminUserModel> AssistantMentors =>
         users.Where(x => x.Role == "AssistantMentor" && x.IsActive).ToList();
+
+    private List<AdminRoleModel> UserCreationRoles =>
+        roles.Where(x => x.Name != "Student").ToList();
 
     private List<AdminUserModel> StaffUsers =>
         users.Where(x =>
@@ -1095,9 +1177,9 @@
         payments = await AdminService.GetPaymentsAsync();
         batchBillingSummaries = await AdminService.GetBatchBillingAsync();
 
-        newUserRoleId = roles.FirstOrDefault(x => x.Name == "Student")?.Id
-            ?? roles.FirstOrDefault()?.Id
-            ?? 5;
+        newUserRoleId = UserCreationRoles.FirstOrDefault(x => x.Name == "Admin")?.Id
+            ?? UserCreationRoles.FirstOrDefault()?.Id
+            ?? 0;
 
         newBatchTrackId = tracks.FirstOrDefault()?.Id ?? 0;
         salaryUserId = StaffUsers.FirstOrDefault()?.Id ?? Guid.Empty;
@@ -1161,10 +1243,9 @@
     private async Task CreateBatchAsync()
    {
         if (string.IsNullOrWhiteSpace(newBatchName) ||
-            newBatchNumber <= 0 ||
             newBatchTrackId <= 0)
        {
-            ShowStatus("Batch name, number, and track are required.", Severity.Error);
+            ShowStatus("Batch name and track are required.", Severity.Error);
             return;
         }
 
@@ -1174,9 +1255,7 @@
             new CreateAdminBatchModel
            {
                 Name = newBatchName,
-                BatchNumber = newBatchNumber,
                 TrackId = newBatchTrackId,
-                Level = newBatchLevel,
                 Capacity = newBatchCapacity,
                 MentorId = newBatchMentorId == Guid.Empty
                     ? null
@@ -1249,6 +1328,40 @@
         ShowStatus("Student billing status updated.", Severity.Success);
     }
 
+    private async Task UpdateStudentAccessAsync(
+        AdminStudentModel student,
+        bool axiPlusActive,
+        bool axiForgeActive)
+   {
+        isSaving = true;
+
+        var updated = await AdminService.UpdateStudentProductAccessAsync(
+            student.Id,
+            new UpdateAdminStudentProductAccessModel
+           {
+                AxiPlusActive = axiPlusActive,
+                AxiForgeActive = axiForgeActive
+           });
+
+        isSaving = false;
+
+        if (updated == null)
+       {
+            ShowStatus("Student product access could not be updated.", Severity.Error);
+            return;
+        }
+
+        students = await AdminService.GetStudentsAsync();
+        dashboard = await AdminService.GetDashboardAsync();
+        batches = await AdminService.GetBatchesAsync();
+        batchBillingSummaries = await AdminService.GetBatchBillingAsync();
+        selectedBatchBilling = selectedBatchBilling == null
+            ? null
+            : batchBillingSummaries.FirstOrDefault(x =>
+                x.BatchId == selectedBatchBilling.BatchId);
+        ShowStatus("Student product access updated.", Severity.Success);
+    }
+
     private void SelectBatchBilling(AdminBatchBillingModel batchBilling)
    {
         selectedBatchBilling = batchBilling;
@@ -1271,6 +1384,9 @@
            {       
                 Name = newTrackName,
                 Level = newTrackLevel,
+                Priority = newTrackPriority,
+                TargetJobRoles = newTrackTargetJobRoles,
+                CourseDuration = newTrackCourseDuration,
                 BatchPrefix = newTrackPrefix
             });
 
@@ -1286,6 +1402,9 @@
         dashboard = await AdminService.GetDashboardAsync();
         newTrackName = string.Empty;
         newTrackLevel = string.Empty;
+        newTrackPriority = 0;
+        newTrackTargetJobRoles = string.Empty;
+        newTrackCourseDuration = string.Empty;
         newTrackPrefix = string.Empty;
         ShowStatus("Track created.", Severity.Success);
     }
@@ -1402,6 +1521,28 @@
             _ => Color.Default
         };
     }
+
+    private static Color GetProductAccessColor(string status)
+   {
+        return status switch
+       {
+            "Active" => Color.Success,
+            "Trial" => Color.Info,
+            "Suspended" => Color.Warning,
+            "Expired" => Color.Error,
+            "Inactive" => Color.Default,
+            _ => Color.Default
+        };
+    }
+
+    private static string GetProductAccessLabel(string status) =>
+        string.IsNullOrWhiteSpace(status)
+            ? "Inactive"
+            : status;
+
+    private static bool IsProductAccessActive(string status) =>
+        string.Equals(status, "Active", StringComparison.OrdinalIgnoreCase) ||
+        string.Equals(status, "Trial", StringComparison.OrdinalIgnoreCase);
 
     private static Color GetPaymentColor(PaymentStatus status)
    {

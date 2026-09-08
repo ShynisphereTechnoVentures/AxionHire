@@ -22,9 +22,10 @@
                 <MudText Typo="Typo.body2">@module.Description</MudText>
             </div>
 
-            <MudChip T="string" Color="Color.Primary">
-                @lessons.Count lessons
-            </MudChip>
+            <MudStack Row="true" AlignItems="AlignItems.Center">
+                <MudChip T="string" Color="Color.Primary">@lessons.Count lessons</MudChip>
+                <MudButton Variant="Variant.Outlined" Color="Color.Secondary" Href="@($"/student/module-examinations/{ModuleId}")">Take Module Examination</MudButton>
+            </MudStack>
         </div>
 
         <MudPaper Class="surface-card pa-5">

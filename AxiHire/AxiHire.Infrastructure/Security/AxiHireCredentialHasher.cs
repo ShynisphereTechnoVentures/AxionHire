@@ -5,12 +5,18 @@ namespace AxiHire.Infrastructure.Security;
 
 public static class AxiHireCredentialHasher
 {
+    /// <summary>
+    /// Hashes password for AxiHireCredentialHasher.
+    /// </summary>
     public static (string Hash, string Salt) HashPassword(string password)
     {
         var salt = RandomNumberGenerator.GetBytes(32);
         return (HashPassword(password, salt), Convert.ToBase64String(salt));
     }
 
+    /// <summary>
+    /// Verifies password for AxiHireCredentialHasher.
+    /// </summary>
     public static bool VerifyPassword(string password, string storedHash, string storedSalt)
     {
         if (string.IsNullOrWhiteSpace(password) ||
@@ -29,6 +35,9 @@ public static class AxiHireCredentialHasher
             CryptographicOperations.FixedTimeEquals(computedBytes, storedBytes);
     }
 
+    /// <summary>
+    /// Sets password for AxiHireCredentialHasher.
+    /// </summary>
     public static void SetPassword(
         AxiHire.Domain.Entities.AxiHireUserCredential credential,
         string password)
@@ -38,6 +47,9 @@ public static class AxiHireCredentialHasher
         credential.PasswordSalt = salt;
     }
 
+    /// <summary>
+    /// Hashes password for AxiHireCredentialHasher.
+    /// </summary>
     private static string HashPassword(string password, byte[] salt)
     {
         var passwordBytes = Encoding.UTF8.GetBytes(password);

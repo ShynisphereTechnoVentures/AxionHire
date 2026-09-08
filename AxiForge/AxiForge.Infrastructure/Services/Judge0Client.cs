@@ -21,6 +21,9 @@ public sealed class Judge0Client : IJudge0Client
     private readonly Judge0Options _options;
     private readonly ILogger<Judge0Client> _logger;
 
+    /// <summary>
+    /// Initializes a new instance of Judge0Client.
+    /// </summary>
     public Judge0Client(
         IOptions<Judge0Options> options,
         ILogger<Judge0Client> logger)
@@ -105,8 +108,14 @@ public sealed class Judge0Client : IJudge0Client
         }
     }
 
+    /// <summary>
+    /// Determines whether is accepted for Judge0Client.
+    /// </summary>
     private static bool IsAccepted(Judge0SubmissionResult result) => result.Status?.Id == 3;
 
+    /// <summary>
+    /// Builds runtime summary for Judge0Client.
+    /// </summary>
     private static string BuildRuntimeSummary(Judge0SubmissionResult result)
     {
         var runtime = GetRuntimeMilliseconds(result);
@@ -114,6 +123,9 @@ public sealed class Judge0Client : IJudge0Client
         return runtime > 0 || memory > 0 ? $"({runtime:0.##} ms, {memory} KB)" : string.Empty;
     }
 
+    /// <summary>
+    /// Builds error for Judge0Client.
+    /// </summary>
     private static string BuildError(Judge0SubmissionResult? result)
     {
         if (result == null)
@@ -124,9 +136,15 @@ public sealed class Judge0Client : IJudge0Client
         return FirstNonEmpty(result.CompileOutput, result.Stderr, result.Message);
     }
 
+    /// <summary>
+    /// Performs the first non empty operation for Judge0Client.
+    /// </summary>
     private static string FirstNonEmpty(params string?[] values) =>
         values.FirstOrDefault(x => !string.IsNullOrWhiteSpace(x)) ?? string.Empty;
 
+    /// <summary>
+    /// Retrieves runtime milliseconds for Judge0Client.
+    /// </summary>
     private static double GetRuntimeMilliseconds(Judge0SubmissionResult result)
     {
         if (double.TryParse(result.Time, NumberStyles.Float, CultureInfo.InvariantCulture, out var seconds))
@@ -137,6 +155,9 @@ public sealed class Judge0Client : IJudge0Client
         return 0;
     }
 
+    /// <summary>
+    /// Creates http client for Judge0Client.
+    /// </summary>
     private HttpClient CreateHttpClient()
     {
         var httpClient = new HttpClient
@@ -154,6 +175,9 @@ public sealed class Judge0Client : IJudge0Client
         return httpClient;
     }
 
+    /// <summary>
+    /// Creates submission for Judge0Client.
+    /// </summary>
     private async Task<string> CreateSubmissionAsync(
         HttpClient httpClient,
         CreateSubmissionRequestDto request,
@@ -179,6 +203,9 @@ public sealed class Judge0Client : IJudge0Client
         return created?.Token ?? throw new InvalidOperationException("Judge0 did not return a submission token.");
     }
 
+    /// <summary>
+    /// Performs the poll submission operation for Judge0Client.
+    /// </summary>
     private async Task<Judge0SubmissionResult> PollSubmissionAsync(
         HttpClient httpClient,
         string token,
@@ -215,6 +242,9 @@ public sealed class Judge0Client : IJudge0Client
         };
     }
 
+    /// <summary>
+    /// Performs the try get language id operation for Judge0Client.
+    /// </summary>
     private bool TryGetLanguageId(string language, out int languageId)
     {
         if (_options.LanguageIds.TryGetValue(language, out languageId))
@@ -226,6 +256,9 @@ public sealed class Judge0Client : IJudge0Client
         return _options.LanguageIds.TryGetValue(normalized, out languageId);
     }
 
+    /// <summary>
+    /// Executes local for Judge0Client.
+    /// </summary>
     private static CodingSubmissionDto ExecuteLocal(
         CreateSubmissionRequestDto request,
         IReadOnlyList<CodingTestCaseDto> testCases)

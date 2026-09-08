@@ -7,10 +7,13 @@ using System.Reflection;
 namespace AxiPlus.API.Endpoints;
 
 public static class ModuleEndpoints
-{        
+{
+    /// <summary>
+    /// Maps module endpoints for ModuleEndpoints.
+    /// </summary>
     public static void MapModuleEndpoints(
         this WebApplication app)
-   {        
+    {
         var group =
             app.MapGroup("/api/modules");
         group.AddEndpointFilter<FunctionTraceEndpointFilter>();
@@ -18,31 +21,31 @@ public static class ModuleEndpoints
         group.MapGet(
             "/",
             async (AppDbContext context) =>
-       {        
-            var modules =
-                await context.Modules
-                    .OrderBy(x => x.Order)
-                    .Select(x =>
-                        new ModuleDto
-                       {        
-                            Id = x.Id,
+       {
+           var modules =
+               await context.Modules
+                   .OrderBy(x => x.Order)
+                   .Select(x =>
+                       new ModuleDto
+                       {
+                           Id = x.Id,
 
-                            Title = x.Title,
+                           Title = x.Title,
 
-                            Description =
-                                x.Description,
+                           Description =
+                               x.Description,
 
-                            Order = x.Order,
+                           Order = x.Order,
 
-                            IsPublished =
-                                x.IsPublished,
+                           IsPublished =
+                               x.IsPublished,
 
-                            LessonCount =
-                                x.Lessons.Count
-                        })
-                    .ToListAsync();
+                           LessonCount =
+                               x.Lessons.Count
+                       })
+                   .ToListAsync();
 
-            return Results.Ok(modules);
-        });
+           return Results.Ok(modules);
+       });
     }
 }

@@ -37,6 +37,8 @@ public class AxiPassportProfileDto
     public string CgpaOrPercentage { get; set; } = string.Empty;
     public string Backlogs { get; set; } = string.Empty;
     public string CurrentStatus { get; set; } = string.Empty;
+    public string EmploymentStatus { get; set; } = string.Empty;
+    public DateTime? HiredAt { get; set; }
     public string CurrentCompany { get; set; } = string.Empty;
     public string PreviousCompanies { get; set; } = string.Empty;
     public string JobTitle { get; set; } = string.Empty;

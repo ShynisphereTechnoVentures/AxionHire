@@ -1,0 +1,39 @@
+{"kind":"deck","id":"pr/5t85vf","name":"Deck"}
+{"kind":"layout","layoutId":"7052f2da-d512-4da1-a827-7e03016c2130","name":"Master","type":"master"}
+{"kind":"layout","layoutId":"52219ff6-3794-48fd-aadf-cafb05cd25a0","name":"Title Slide","type":"title"}
+{"kind":"slide","id":"sl/nf6h5e","slide":1,"title":"Slide 1","textShapes":0}
+{"kind":"image","id":"im/vehsfax0","slide":1,"name":"","alt":"AxiCore architecture slide 1","bbox":[0,0,1280,720]}
+{"kind":"notes","id":"nt/nf6h5e","slide":1,"text":"[Sources]\n- AxiCore repository README.md\n- docs/SOFTWARE_ARCHITECTURE_DOCUMENT.md\n- Current project references, API endpoints, Docker and Azure deployment configuration inspected 2026-08-19"}
+{"kind":"slide","id":"sl/km9luy","slide":2,"title":"Slide 2","textShapes":0}
+{"kind":"image","id":"im/q5gvi90z","slide":2,"name":"","alt":"AxiCore architecture slide 2","bbox":[0,0,1280,720]}
+{"kind":"notes","id":"nt/km9luy","slide":2,"text":"[Sources]\n- AxiCore repository README.md\n- docs/SOFTWARE_ARCHITECTURE_DOCUMENT.md\n- Current project references, API endpoints, Docker and Azure deployment configuration inspected 2026-08-19"}
+{"kind":"slide","id":"sl/dtjl9s","slide":3,"title":"Slide 3","textShapes":0}
+{"kind":"image","id":"im/5ojed0bi","slide":3,"name":"","alt":"AxiCore architecture slide 3","bbox":[0,0,1280,720]}
+{"kind":"notes","id":"nt/dtjl9s","slide":3,"text":"[Sources]\n- AxiCore repository README.md\n- docs/SOFTWARE_ARCHITECTURE_DOCUMENT.md\n- Current project references, API endpoints, Docker and Azure deployment configuration inspected 2026-08-19"}
+{"kind":"slide","id":"sl/58s8ic","slide":4,"title":"Slide 4","textShapes":0}
+{"kind":"image","id":"im/94falgj2","slide":4,"name":"","alt":"AxiCore architecture slide 4","bbox":[0,0,1280,720]}
+{"kind":"notes","id":"nt/58s8ic","slide":4,"text":"[Sources]\n- AxiCore repository README.md\n- docs/SOFTWARE_ARCHITECTURE_DOCUMENT.md\n- Current project references, API endpoints, Docker and Azure deployment configuration inspected 2026-08-19"}
+{"kind":"slide","id":"sl/ckt6lq","slide":5,"title":"Slide 5","textShapes":0}
+{"kind":"image","id":"im/298ni9of","slide":5,"name":"","alt":"AxiCore architecture slide 5","bbox":[0,0,1280,720]}
+{"kind":"notes","id":"nt/ckt6lq","slide":5,"text":"[Sources]\n- AxiCore repository README.md\n- docs/SOFTWARE_ARCHITECTURE_DOCUMENT.md\n- Current project references, API endpoints, Docker and Azure deployment configuration inspected 2026-08-19"}
+{"kind":"slide","id":"sl/epemnd","slide":6,"title":"Slide 6","textShapes":0}
+{"kind":"image","id":"im/g361s3mp","slide":6,"name":"","alt":"AxiCore architecture slide 6","bbox":[0,0,1280,720]}
+{"kind":"notes","id":"nt/epemnd","slide":6,"text":"[Sources]\n- AxiCore repository README.md\n- docs/SOFTWARE_ARCHITECTURE_DOCUMENT.md\n- Current project references, API endpoints, Docker and Azure deployment configuration inspected 2026-08-19"}
+{"kind":"slide","id":"sl/nom2z0","slide":7,"title":"Slide 7","textShapes":0}
+{"kind":"image","id":"im/507qdcvu","slide":7,"name":"","alt":"AxiCore architecture slide 7","bbox":[0,0,1280,720]}
+{"kind":"notes","id":"nt/nom2z0","slide":7,"text":"[Sources]\n- AxiCore repository README.md\n- docs/SOFTWARE_ARCHITECTURE_DOCUMENT.md\n- Current project references, API endpoints, Docker and Azure deployment configuration inspected 2026-08-19"}
+{"kind":"slide","id":"sl/vibl3y","slide":8,"title":"Slide 8","textShapes":0}
+{"kind":"image","id":"im/yhgnu58f","slide":8,"name":"","alt":"AxiCore architecture slide 8","bbox":[0,0,1280,720]}
+{"kind":"notes","id":"nt/vibl3y","slide":8,"text":"[Sources]\n- AxiCore repository README.md\n- docs/SOFTWARE_ARCHITECTURE_DOCUMENT.md\n- Current project references, API endpoints, Docker and Azure deployment configuration inspected 2026-08-19"}
+{"kind":"slide","id":"sl/1e53e5","slide":9,"title":"Slide 9","textShapes":0}
+{"kind":"image","id":"im/ryxozy1g","slide":9,"name":"","alt":"AxiCore architecture slide 9","bbox":[0,0,1280,720]}
+{"kind":"notes","id":"nt/1e53e5","slide":9,"text":"[Sources]\n- AxiCore repository README.md\n- docs/SOFTWARE_ARCHITECTURE_DOCUMENT.md\n- Current project references, API endpoints, Docker and Azure deployment configuration inspected 2026-08-19"}
+{"kind":"slide","id":"sl/kkfhae","slide":10,"title":"Slide 10","textShapes":0}
+{"kind":"image","id":"im/9w36h4z6","slide":10,"name":"","alt":"AxiCore architecture slide 10","bbox":[0,0,1280,720]}
+{"kind":"notes","id":"nt/kkfhae","slide":10,"text":"[Sources]\n- AxiCore repository README.md\n- docs/SOFTWARE_ARCHITECTURE_DOCUMENT.md\n- Current project references, API endpoints, Docker and Azure deployment configuration inspected 2026-08-19"}
+{"kind":"slide","id":"sl/a2wu84","slide":11,"title":"Slide 11","textShapes":0}
+{"kind":"image","id":"im/ut47algv","slide":11,"name":"","alt":"AxiCore architecture slide 11","bbox":[0,0,1280,720]}
+{"kind":"notes","id":"nt/a2wu84","slide":11,"text":"[Sources]\n- AxiCore repository README.md\n- docs/SOFTWARE_ARCHITECTURE_DOCUMENT.md\n- Current project references, API endpoints, Docker and Azure deployment configuration inspected 2026-08-19"}
+{"kind":"slide","id":"sl/hwabgf","slide":12,"title":"Slide 12","textShapes":0}
+{"kind":"image","id":"im/udgrm1w7","slide":12,"name":"","alt":"AxiCore architecture slide 12","bbox":[0,0,1280,720]}
+{"kind":"notes","id":"nt/hwabgf","slide":12,"text":"[Sources]\n- AxiCore repository README.md\n- docs/SOFTWARE_ARCHITECTURE_DOCUMENT.md\n- Current project references, API endpoints, Docker and Azure deployment configuration inspected 2026-08-19"}

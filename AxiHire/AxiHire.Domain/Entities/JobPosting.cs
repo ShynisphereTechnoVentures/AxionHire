@@ -30,9 +30,17 @@ public sealed class JobPosting
 
     public int MinimumReadinessScore { get; set; }
 
+    public int VacancyCount { get; set; } = 1;
+
     public string Status { get; set; } = "Open";
 
     public DateTime PostedAt { get; set; } = DateTime.UtcNow;
 
     public DateTime? ClosesAt { get; set; }
+
+    public DateTime? ClosedAt { get; set; }
+
+    public string CloseReasonCode { get; set; } = string.Empty;
+
+    public string CloseReasonText { get; set; } = string.Empty;
 }

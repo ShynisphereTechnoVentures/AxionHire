@@ -56,9 +56,9 @@ The first AxiHire projects are now in the AxiCore solution with a working API, P
 - Result: build succeeded with 0 warnings and 0 errors.
 - `scripts\Test-AzurePublish.ps1`
 - Result: all six deployable projects published successfully.
-- `http://localhost:5067/api/health`
+- `http://localhost:5068/api/health`
 - Result: HTTP 200.
-- `http://localhost:5067/api/candidates`
+- `http://localhost:5068/api/candidates`
 - Result: HTTP 200 with seeded recruiter-safe candidate summary.
 
 ## Remaining AxiHire Hardening

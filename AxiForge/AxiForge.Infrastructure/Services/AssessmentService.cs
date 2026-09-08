@@ -13,6 +13,9 @@ public sealed class AssessmentService : IAssessmentService
     private readonly AxiForgeDbContext _context;
     private readonly ILogger<AssessmentService> _logger;
 
+    /// <summary>
+    /// Initializes a new instance of AssessmentService.
+    /// </summary>
     public AssessmentService(AxiForgeDbContext context, ILogger<AssessmentService> logger)
     {
         _context = context;
@@ -76,6 +79,27 @@ public sealed class AssessmentService : IAssessmentService
     /// Submits an assessment attempt for scoring.
     /// Returns scored result so the student can see readiness feedback.
     /// </summary>
+    public async Task<AssessmentSessionDto> StartAsync(Guid accountId, Guid assessmentId, CancellationToken cancellationToken)
+    {
+        var assessment = await _context.AssessmentTemplates.Include(x => x.Questions)
+            .FirstAsync(x => x.Id == assessmentId && x.IsPublished, cancellationToken);
+        var now = DateTime.UtcNow;
+        var attempt = new AssessmentAttempt
+        {
+            AccountId = accountId,
+            AssessmentTemplateId = assessment.Id,
+            StartedAt = now,
+            ExpiresAt = now.AddMinutes(Math.Clamp(assessment.DurationMinutes, 1, 240)),
+            Status = "Started"
+        };
+        _context.AssessmentAttempts.Add(attempt);
+        await _context.SaveChangesAsync(cancellationToken);
+        return new AssessmentSessionDto { AttemptId = attempt.Id, StartedAt = attempt.StartedAt, ExpiresAt = attempt.ExpiresAt, Assessment = ToDetail(assessment) };
+    }
+
+    /// <summary>
+    /// Submits data for AssessmentService.
+    /// </summary>
     public async Task<AssessmentResultDto> SubmitAsync(
         Guid accountId,
         SubmitAssessmentRequestDto request,
@@ -87,6 +111,15 @@ public sealed class AssessmentService : IAssessmentService
             var assessment = await _context.AssessmentTemplates
                 .Include(x => x.Questions)
                 .FirstAsync(x => x.Id == request.AssessmentTemplateId, cancellationToken);
+
+            var attempt = await _context.AssessmentAttempts.Include(x => x.Answers)
+                .SingleAsync(x => x.Id == request.AttemptId && x.AccountId == accountId && x.AssessmentTemplateId == assessment.Id, cancellationToken);
+            if (attempt.SubmittedAt.HasValue) throw new InvalidOperationException("Assessment attempt is already submitted.");
+            if (DateTime.UtcNow > attempt.ExpiresAt)
+            {
+                attempt.Status = "Expired"; await _context.SaveChangesAsync(cancellationToken);
+                throw new InvalidOperationException("Assessment time has expired.");
+            }
 
             var answers = assessment.Questions
                 .OrderBy(x => x.Order)
@@ -107,17 +140,10 @@ public sealed class AssessmentService : IAssessmentService
             var total = assessment.Questions.Count;
             var score = total == 0 ? 0 : (correct * 100) / total;
 
-            var attempt = new AssessmentAttempt
-            {
-                AccountId = accountId,
-                AssessmentTemplateId = assessment.Id,
-                SubmittedAt = DateTime.UtcNow,
-                Score = score,
-                Status = score >= assessment.PassingScore ? "Passed" : "Needs Practice",
-                Answers = answers
-            };
-
-            _context.AssessmentAttempts.Add(attempt);
+            attempt.SubmittedAt = DateTime.UtcNow;
+            attempt.Score = score;
+            attempt.Status = score >= assessment.PassingScore ? "Passed" : "Needs Practice";
+            attempt.Answers = answers;
             await _context.SaveChangesAsync(cancellationToken);
 
             return ToResult(attempt, assessment.Title, correct, total);
@@ -162,6 +188,9 @@ public sealed class AssessmentService : IAssessmentService
         }
     }
 
+    /// <summary>
+    /// Performs the to detail operation for AssessmentService.
+    /// </summary>
     private static AssessmentDetailDto ToDetail(AssessmentTemplate assessment)
     {
         Console.WriteLine("Entering -> AssessmentService.cs -> ToDetail");
@@ -201,6 +230,9 @@ public sealed class AssessmentService : IAssessmentService
         }
     }
 
+    /// <summary>
+    /// Performs the to result operation for AssessmentService.
+    /// </summary>
     private static AssessmentResultDto ToResult(
         AssessmentAttempt attempt,
         string title,

@@ -30,15 +30,27 @@ public sealed class JobPostingDto
 
     public int MinimumReadinessScore { get; set; }
 
+    public int VacancyCount { get; set; }
+
+    public int FilledVacancies { get; set; }
+
     public string Status { get; set; } = string.Empty;
 
     public DateTime PostedAt { get; set; }
 
     public DateTime? ClosesAt { get; set; }
 
+    public DateTime? ClosedAt { get; set; }
+
+    public string CloseReasonCode { get; set; } = string.Empty;
+
+    public string CloseReasonText { get; set; } = string.Empty;
+
     public int ApplicationCount { get; set; }
 
     public bool HasApplied { get; set; }
 
     public int MatchScore { get; set; }
+
+    public int RemainingVacancies => Math.Max(0, VacancyCount - FilledVacancies);
 }

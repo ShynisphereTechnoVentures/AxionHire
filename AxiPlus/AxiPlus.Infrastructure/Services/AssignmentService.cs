@@ -8,22 +8,28 @@ using Microsoft.EntityFrameworkCore;
 namespace AxiPlus.Infrastructure.Services;
 
 public class AssignmentService : IAssignmentService
-{       
+{
     private readonly AppDbContext _context;
 
+    /// <summary>
+    /// Initializes a new instance of AssignmentService.
+    /// </summary>
     public AssignmentService(AppDbContext context)
-   {
+    {
         _context = context;
     }
 
+    /// <summary>
+    /// Retrieves for student for AssignmentService.
+    /// </summary>
     public async Task<List<StudentAssignmentDto>> GetForStudentAsync(
         string email)
-   {
+    {
         var student = await _context.Students
             .FirstOrDefaultAsync(x => x.Email == email);
 
         if (student == null)
-       {
+        {
             return new List<StudentAssignmentDto>();
         }
 
@@ -35,7 +41,7 @@ public class AssignmentService : IAssignmentService
             .Where(x => x.BatchId == student.BatchId && x.IsPublished)
             .OrderBy(x => x.DueAt)
             .Select(x => new StudentAssignmentDto
-           {
+            {
                 AssignmentId = x.Id,
                 LessonId = x.LessonId,
                 Title = x.Title,
@@ -62,16 +68,19 @@ public class AssignmentService : IAssignmentService
             .ToListAsync();
     }
 
+    /// <summary>
+    /// Submits data for AssignmentService.
+    /// </summary>
     public async Task<StudentAssignmentDto?> SubmitAsync(
         string email,
         Guid assignmentId,
         SubmitAssignmentDto dto)
-   {
+    {
         var student = await _context.Students
             .FirstOrDefaultAsync(x => x.Email == email);
 
         if (student == null)
-       {
+        {
             return null;
         }
 
@@ -82,7 +91,7 @@ public class AssignmentService : IAssignmentService
                 x.IsPublished);
 
         if (assignment == null)
-       {
+        {
             return null;
         }
 
@@ -92,9 +101,9 @@ public class AssignmentService : IAssignmentService
                 x.StudentId == student.Id);
 
         if (submission == null)
-       {
+        {
             submission = new AssignmentSubmission
-           {
+            {
                 AssignmentId = assignmentId,
                 StudentId = student.Id
             };

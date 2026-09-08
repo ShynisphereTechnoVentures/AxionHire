@@ -42,6 +42,7 @@ else
                     @Tag(Profile?.PreferredLocation)
                     @Tag(Profile?.WorkPreference)
                     @Tag(candidate.VerificationStatus)
+                    @Tag(candidate.EmploymentStatus)
                 </div>
             </div>
             <div class="profile-hero-score">
@@ -71,6 +72,8 @@ else
                     @Info("Primary Skill", candidate.PrimarySkill)
                     @Info("Readiness", $"{candidate.ReadinessScore}/100")
                     @Info("Verification", candidate.VerificationStatus)
+                    @Info("Employment Status", candidate.EmploymentStatus)
+                    @Info("Hired At", DateText(candidate.HiredAt))
                     @Info("Last Synced", DateText(candidate.LastSyncedAt))
                 </div>
             </section>
@@ -99,7 +102,32 @@ else
                 </div>
             </section>
 
-            <section class="two-column-section">
+            <section class="passport-section">
+                <div class="section-heading">
+                    <div><p class="eyebrow">Evidence-Based Talent Passport</p><h3>Role-relevant capability and evidence confidence</h3></div>
+                    <span class="status-badge">@passport.TalentPassport.Integrity.OverallConfidenceLabel confidence</span>
+                </div>
+                <div class="two-column-section">
+                    <div class="data-table"><strong>Technical capability</strong>
+                        @foreach (var item in passport.TalentPassport.TechnicalCapabilities)
+                        { @Info(item.Label, item.Score.HasValue ? $"{item.Score}/100 · {item.ConfidenceLabel} ({item.ObservationCount})" : "Not measured") }
+                    </div>
+                    <div class="data-table"><strong>Problem solving</strong>
+                        @foreach (var item in passport.TalentPassport.ProblemSolving)
+                        { @Info(item.Label, item.Score.HasValue ? $"{item.Score}/100 · {item.ConfidenceLabel} ({item.ObservationCount})" : "Not measured") }
+                    </div>
+                </div>
+                <div class="two-column-section">
+                    <div><strong>Strongest evidence</strong><div class="tag-section">
+                        @foreach (var item in passport.TalentPassport.EmployerSummary.StrongestCapabilities) { <span>@item</span> }
+                        @if (passport.TalentPassport.EmployerSummary.StrongestCapabilities.Count == 0) { <span>Evidence pending</span> }
+                    </div></div>
+                    <div><strong>Training and interview focus</strong><div class="tag-section">
+                        @foreach (var item in passport.TalentPassport.EmployerSummary.TrainingAreas.Concat(passport.TalentPassport.EmployerSummary.RisksAndUncertainties).Take(6)) { <span>@item</span> }
+                    </div></div>
+                </div>
+                <p class="muted">Missing evidence is not scored. Confidence reflects source, observations, recency, and validity.</p>
+            </section><section class="two-column-section">
                 <article class="passport-section">
                     <div class="section-heading compact-heading">
                         <div>

@@ -8,6 +8,10 @@ public sealed class CandidateShortlistEntry
 
     public CandidatePassportSnapshot CandidatePassportSnapshot { get; set; } = null!;
 
+    public Guid RecruiterOrganizationId { get; set; }
+
+    public RecruiterOrganization RecruiterOrganization { get; set; } = null!;
+
     public string RecruiterName { get; set; } = string.Empty;
 
     public string RecruiterEmail { get; set; } = string.Empty;

@@ -13,4 +13,8 @@ public sealed class RoadmapStep
     public string Description { get; set; } = string.Empty;
 
     public int Order { get; set; }
+
+    public Guid? ProblemId { get; set; }
+
+    public CodingProblem? Problem { get; set; }
 }

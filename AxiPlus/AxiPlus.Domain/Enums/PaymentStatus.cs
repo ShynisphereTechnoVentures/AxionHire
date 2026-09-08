@@ -1,7 +1,7 @@
 namespace AxiPlus.Domain.Enums;
 
 public enum PaymentStatus
-{     
+{
     Initiated = 0,
     Pending = 1,
     Paid = 2,

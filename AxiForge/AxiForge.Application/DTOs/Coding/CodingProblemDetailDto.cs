@@ -14,6 +14,8 @@ public sealed class CodingProblemDetailDto : CodingProblemSummaryDto
 
     public string Explanation { get; set; } = string.Empty;
 
+    public List<string> Hints { get; set; } = new();
+
     public string StarterCode { get; set; } = string.Empty;
 
     public Dictionary<string, string> StarterCodeByLanguage { get; set; } = new();

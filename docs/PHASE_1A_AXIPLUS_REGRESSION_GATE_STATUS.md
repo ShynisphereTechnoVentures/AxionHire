@@ -88,15 +88,15 @@ Validation:
 
 | Page | Result |
 | --- | --- |
-| `http://localhost:5094/login` | Pass |
-| `http://localhost:5094/student/dashboard` | Pass |
+| `http://localhost:5099/login` | Pass |
+| `http://localhost:5099/student/dashboard` | Pass |
 
 ### Automated Regression Script
 
 Command:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\scripts\Invoke-AxiPlusRegression.ps1 -ApiBaseUrl http://localhost:5228
+powershell -ExecutionPolicy Bypass -File .\scripts\Invoke-AxiPlusRegression.ps1 -ApiBaseUrl http://localhost:5235
 ```
 
 Result:
@@ -125,8 +125,8 @@ Latest browser-click QA:
 
 ## Current Local URLs
 
-- AxiPlus API: `http://localhost:5228`
-- AxiPlus Web: `http://localhost:5094`
+- AxiPlus API: `http://localhost:5235`
+- AxiPlus Web: `http://localhost:5099`
 
 ## Phase 1A Closure
 

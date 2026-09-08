@@ -8,6 +8,9 @@ public class DashboardApiService
     private readonly AuthorizedApiClient _apiClient;
     private readonly ILogger<DashboardApiService> _logger;
 
+    /// <summary>
+    /// Initializes a new instance of DashboardApiService.
+    /// </summary>
     public DashboardApiService(
         AuthorizedApiClient apiClient,
         ILogger<DashboardApiService> logger)

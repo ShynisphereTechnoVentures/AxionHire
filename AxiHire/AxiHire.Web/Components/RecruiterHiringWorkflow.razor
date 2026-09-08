@@ -1,0 +1,419 @@
+@using AxiHire.Application.DTOs
+@using AxiHire.Domain.Policies
+@using AxiHire.Web.Services
+@inject AxiHireApiClient ApiClient
+
+<section class="hiring-workflow recruiter-workflow">
+    <div class="workflow-titlebar">
+        <div>
+            <p class="eyebrow">Recruiter hiring operations</p>
+            <h2>Jobs and candidate pipeline</h2>
+            <p>Create vacancies, review applied and non-applied talent, schedule interviews, release offers and complete hiring.</p>
+        </div>
+        <button class="secondary-action compact" @onclick="ReloadAsync">Refresh pipeline</button>
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(message))
+    {
+        <div class="status-message">@message</div>
+    }
+
+    <div class="workflow-columns">
+        <article class="workflow-card">
+            <h3>Add job post</h3>
+            <div class="workflow-form-grid">
+                <label>Position<input @bind="newJob.Title" /></label>
+                <label>Role category<input @bind="newJob.RoleCategory" /></label>
+                <label>Location<input @bind="newJob.Location" /></label>
+                <label>Work mode
+                    <select @bind="newJob.WorkMode"><option>On-site</option><option>Hybrid</option><option>Remote</option></select>
+                </label>
+                <label>Employment type
+                    <select @bind="newJob.EmploymentType"><option>Full-time</option><option>Part-time</option><option>Contract</option><option>Internship</option></select>
+                </label>
+                <label>Experience<input @bind="newJob.ExperienceLevel" placeholder="0-2 years" /></label>
+                <label>Vacancies<input type="number" min="1" max="1000" @bind="newJob.VacancyCount" /></label>
+                <label>Minimum readiness<input type="number" min="0" max="100" @bind="newJob.MinimumReadinessScore" /></label>
+                <label>Salary range<input @bind="newJob.SalaryRange" /></label>
+                <label>Closing date<input type="date" @bind="newJob.ClosesAt" @bind:format="yyyy-MM-dd" /></label>
+            </div>
+            <label class="workflow-wide-field">Required skills<textarea rows="2" @bind="newJob.RequiredSkills"></textarea></label>
+            <label class="workflow-wide-field">Technology stack<textarea rows="2" @bind="newJob.TechnologyStack"></textarea></label>
+            <label class="workflow-wide-field">Job description<textarea rows="4" @bind="newJob.Description"></textarea></label>
+            <button class="primary-action" disabled="@busy" @onclick="CreateJobAsync">Post job</button>
+        </article>
+
+        <article class="workflow-card">
+            <h3>Job posts</h3>
+            @if (jobs.Count == 0)
+            {
+                <p class="muted">No jobs have been posted by this organization.</p>
+            }
+            @foreach (var job in jobs)
+            {
+                <button class="workflow-job-row @(selectedJob?.Id == job.Id ? "selected" : string.Empty)" @onclick="() => SelectJobAsync(job)">
+                    <span><strong>@job.Title</strong><small>@job.Location · @job.ExperienceLevel</small></span>
+                    <span><strong>@job.FilledVacancies/@job.VacancyCount</strong><small>@job.Status · @job.ApplicationCount applications</small></span>
+                </button>
+            }
+
+            @if (selectedJob?.Status == HiringWorkflowPolicy.OpenJob)
+            {
+                <div class="workflow-action-box">
+                    <h4>Close @selectedJob.Title manually</h4>
+                    <label>Reason
+                        <select @bind="closeRequest.ReasonCode">
+                            <option value="">Select reason</option>
+                            @foreach (var reason in HiringWorkflowPolicy.JobCloseReasons.Where(x => x != "AllVacanciesFilled"))
+                            {
+                                <option value="@reason">@Label(reason)</option>
+                            }
+                        </select>
+                    </label>
+                    @if (closeRequest.ReasonCode == "Other")
+                    {
+                        <label>Other reason<textarea rows="2" @bind="closeRequest.OtherReason"></textarea></label>
+                    }
+                    <button class="danger-action" disabled="@busy" @onclick="CloseJobAsync">Close job</button>
+                </div>
+            }
+            else if (selectedJob != null)
+            {
+                <p class="muted">Closed: @Label(selectedJob.CloseReasonCode) @selectedJob.CloseReasonText</p>
+            }
+        </article>
+    </div>
+
+    <div class="workflow-columns">
+        <article class="workflow-card">
+            <div class="workflow-card-heading">
+                <div><p class="eyebrow">Applied candidates</p><h3>@(selectedJob?.Title ?? "All applications")</h3></div>
+                <span class="status-pill">@applications.Count applications</span>
+            </div>
+            @if (applications.Count == 0)
+            {
+                <p class="muted">No applications match the selected job.</p>
+            }
+            @foreach (var application in applications)
+            {
+                <button class="workflow-app-row @(selectedApplication?.Id == application.Id ? "selected" : string.Empty)" @onclick="() => SelectApplication(application)">
+                    <span><strong>@application.CandidateName</strong><small>@application.CandidatePrimarySkill · @application.MatchScore% match</small></span>
+                    <span class="status-pill">@Label(application.Status)</span>
+                </button>
+            }
+        </article>
+
+        <article class="workflow-card">
+            <div class="workflow-card-heading">
+                <div><p class="eyebrow">Talent pool</p><h3>Non-applied candidates</h3></div>
+                <span class="status-pill">@NonAppliedCandidates.Count profiles</span>
+            </div>
+            @foreach (var candidate in NonAppliedCandidates.Take(8))
+            {
+                <div class="workflow-app-row static-row">
+                    <span><strong>@candidate.DisplayName</strong><small>@candidate.PrimarySkill · @candidate.PreferredLocation</small></span>
+                    <span class="workflow-inline-actions">
+                        <a class="secondary-action compact" href="/students/@candidate.Id">Select profile</a>
+                        <button class="secondary-action compact" @onclick="() => ShortlistProfileAsync(candidate)">Shortlist</button>
+                    </span>
+                </div>
+            }
+        </article>
+    </div>
+
+    @if (selectedApplication != null)
+    {
+        <article class="workflow-card pipeline-detail">
+            <div class="workflow-card-heading">
+                <div>
+                    <p class="eyebrow">Application decision</p>
+                    <h3>@selectedApplication.CandidateName — @selectedApplication.JobTitle</h3>
+                </div>
+                <span class="status-pill">@Label(selectedApplication.Status)</span>
+            </div>
+
+            <div class="pipeline-actions">
+                @if (selectedApplication.Status == HiringWorkflowPolicy.Applied)
+                {
+                    <button class="secondary-action" @onclick="() => ChangeStatusAsync(HiringWorkflowPolicy.UnderReview)">Start review</button>
+                    <button class="primary-action" @onclick="() => ChangeStatusAsync(HiringWorkflowPolicy.Shortlisted)">Shortlist</button>
+                }
+                else if (selectedApplication.Status == HiringWorkflowPolicy.UnderReview)
+                {
+                    <button class="primary-action" @onclick="() => ChangeStatusAsync(HiringWorkflowPolicy.Shortlisted)">Shortlist</button>
+                }
+                else if (selectedApplication.Status == HiringWorkflowPolicy.InterviewCompleted)
+                {
+                    <button class="primary-action" @onclick="() => ChangeStatusAsync(HiringWorkflowPolicy.Selected)">Select candidate</button>
+                }
+                else if (selectedApplication.Status == HiringWorkflowPolicy.OfferReleased && selectedApplication.OfferLetter?.Status == "Accepted")
+                {
+                    <button class="primary-action" @onclick="() => ChangeStatusAsync(HiringWorkflowPolicy.Hired)">Mark hired</button>
+                }
+            </div>
+
+            @if (selectedApplication.Status is HiringWorkflowPolicy.Applied or HiringWorkflowPolicy.UnderReview or HiringWorkflowPolicy.Shortlisted or HiringWorkflowPolicy.InterviewScheduled or HiringWorkflowPolicy.InterviewCompleted or HiringWorkflowPolicy.Selected or HiringWorkflowPolicy.OfferReleased)
+            {
+                <details class="workflow-action-box">
+                    <summary>Reject profile with reason and feedback</summary>
+                    <label>Reason
+                        <select @bind="decisionRequest.ReasonCode">
+                            <option value="">Select reason</option>
+                            @foreach (var reason in HiringWorkflowPolicy.RejectionReasons)
+                            {
+                                <option value="@reason">@Label(reason)</option>
+                            }
+                        </select>
+                    </label>
+                    @if (decisionRequest.ReasonCode == "Other")
+                    {
+                        <label>Other reason<textarea rows="2" @bind="decisionRequest.OtherReason"></textarea></label>
+                    }
+                    <label>Candidate feedback<textarea rows="3" @bind="decisionRequest.Feedback"></textarea></label>
+                    <button class="danger-action" @onclick="RejectAsync">Reject application</button>
+                </details>
+            }
+
+            @if (selectedApplication.Status is HiringWorkflowPolicy.UnderReview or HiringWorkflowPolicy.Shortlisted or HiringWorkflowPolicy.InterviewScheduled)
+            {
+                <div class="workflow-action-box">
+                    <h4>Schedule or reschedule interview</h4>
+                    <div class="workflow-form-grid">
+                        <label>Date and time<input type="datetime-local" @bind="interviewRequest.ScheduledAt" @bind:format="yyyy-MM-ddTHH:mm" /></label>
+                        <label>Duration (minutes)<input type="number" min="15" max="480" @bind="interviewRequest.DurationMinutes" /></label>
+                        <label>Mode<select @bind="interviewRequest.Mode"><option>Online</option><option>In-person</option><option>Phone</option></select></label>
+                        <label>Meeting link/location<input @bind="interviewRequest.LocationOrMeetingLink" /></label>
+                    </div>
+                    <button class="primary-action" @onclick="ScheduleInterviewAsync">Save interview</button>
+                </div>
+            }
+
+            @if (selectedApplication.Interview != null)
+            {
+                <div class="workflow-action-box">
+                    <h4>Employer interview status and feedback</h4>
+                    <p>@selectedApplication.Interview.ScheduledAt.ToLocalTime().ToString("dd MMM yyyy, hh:mm tt") · @selectedApplication.Interview.Mode · @selectedApplication.Interview.LocationOrMeetingLink</p>
+                    <div class="workflow-form-grid">
+                        <label>Status<select @bind="interviewUpdate.Status"><option>Scheduled</option><option>Completed</option><option>Rescheduled</option><option>Cancelled</option><option>CandidateNoShow</option></select></label>
+                        <label>Feedback<textarea rows="2" @bind="interviewUpdate.Feedback"></textarea></label>
+                    </div>
+                    <button class="primary-action" @onclick="UpdateInterviewAsync">Update interview</button>
+                    <p class="muted">Candidate update: @Label(selectedApplication.Interview.CandidateStatus) — @selectedApplication.Interview.CandidateFeedback</p>
+                </div>
+            }
+
+            @if (selectedApplication.Status == HiringWorkflowPolicy.Selected)
+            {
+                <div class="workflow-action-box">
+                    <h4>Release offer letter</h4>
+                    <div class="workflow-form-grid">
+                        <label>Salary/compensation<input @bind="offerRequest.SalaryDetails" /></label>
+                        <label>Joining date<input type="date" @bind="offerRequest.JoiningDate" @bind:format="yyyy-MM-dd" /></label>
+                    </div>
+                    <label>Terms<textarea rows="3" @bind="offerRequest.Terms"></textarea></label>
+                    <button class="primary-action" @onclick="ReleaseOfferAsync">Release offer</button>
+                </div>
+            }
+
+            @if (selectedApplication.OfferLetter != null)
+            {
+                <div class="workflow-action-box offer-preview">
+                    <h4>Offer @selectedApplication.OfferLetter.OfferNumber — @selectedApplication.OfferLetter.Status</h4>
+                    <pre>@selectedApplication.OfferLetter.LetterBody</pre>
+                </div>
+            }
+
+            @if (selectedApplication.StatusHistory.Count > 0)
+            {
+                <div class="workflow-history">
+                    <h4>Status history</h4>
+                    @foreach (var history in selectedApplication.StatusHistory)
+                    {
+                        <div><strong>@Label(history.ToStatus)</strong><span>@history.ChangedByRole · @history.CreatedAt.ToLocalTime().ToString("dd MMM, hh:mm tt")</span><small>@history.Feedback @history.ReasonText</small></div>
+                    }
+                </div>
+            }
+        </article>
+    }
+</section>
+
+@code {
+    [Parameter, EditorRequired] public AxiHireLoginDto Login { get; set; } = null!;
+    [Parameter] public IReadOnlyList<CandidateSummaryDto> Candidates { get; set; } = Array.Empty<CandidateSummaryDto>();
+
+    private readonly List<JobPostingDto> jobs = new();
+    private readonly List<JobApplicationDto> applications = new();
+    private CreateJobPostingRequestDto newJob = NewJob();
+    private readonly CloseJobPostingRequestDto closeRequest = new();
+    private readonly UpdateApplicationStatusRequestDto decisionRequest = new();
+    private ScheduleInterviewRequestDto interviewRequest = NewInterview();
+    private readonly UpdateInterviewStatusRequestDto interviewUpdate = new() { Status = "Completed" };
+    private ReleaseOfferRequestDto offerRequest = NewOffer();
+    private JobPostingDto? selectedJob;
+    private JobApplicationDto? selectedApplication;
+    private string message = string.Empty;
+    private bool busy;
+    private bool loaded;
+
+    private List<CandidateSummaryDto> NonAppliedCandidates => Candidates
+        .Where(candidate => applications.All(application => application.CandidateId != candidate.Id))
+        .Where(candidate => candidate.EmploymentStatus != HiringWorkflowPolicy.HiredCandidate)
+        .ToList();
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (!loaded)
+        {
+            loaded = true;
+            await ReloadAsync();
+        }
+    }
+
+    private async Task ReloadAsync()
+    {
+        jobs.Clear();
+        jobs.AddRange(await ApiClient.GetEmployerJobsAsync());
+        selectedJob = selectedJob == null ? jobs.FirstOrDefault() : jobs.FirstOrDefault(x => x.Id == selectedJob.Id) ?? jobs.FirstOrDefault();
+        await LoadApplicationsAsync();
+    }
+
+    private async Task LoadApplicationsAsync()
+    {
+        applications.Clear();
+        applications.AddRange(await ApiClient.GetApplicationsAsync(organizationId: Login.OrganizationId, jobId: selectedJob?.Id));
+        selectedApplication = selectedApplication == null
+            ? applications.FirstOrDefault()
+            : applications.FirstOrDefault(x => x.Id == selectedApplication.Id) ?? applications.FirstOrDefault();
+    }
+
+    private async Task CreateJobAsync()
+    {
+        await RunAsync(async () =>
+        {
+            var created = await ApiClient.CreateJobAsync(newJob);
+            message = created == null ? ApiClient.LastError : $"{created.Title} was posted with {created.VacancyCount} vacancies.";
+            if (created != null) newJob = NewJob();
+        });
+    }
+
+    private async Task SelectJobAsync(JobPostingDto job)
+    {
+        selectedJob = job;
+        selectedApplication = null;
+        await LoadApplicationsAsync();
+    }
+
+    private void SelectApplication(JobApplicationDto application)
+    {
+        selectedApplication = application;
+        if (application.Interview != null)
+        {
+            interviewRequest = new ScheduleInterviewRequestDto
+            {
+                ScheduledAt = application.Interview.ScheduledAt.ToLocalTime(),
+                DurationMinutes = application.Interview.DurationMinutes,
+                Mode = application.Interview.Mode,
+                LocationOrMeetingLink = application.Interview.LocationOrMeetingLink
+            };
+        }
+    }
+
+    private async Task CloseJobAsync() => await RunAsync(async () =>
+    {
+        if (selectedJob == null) return;
+        var updated = await ApiClient.CloseJobAsync(selectedJob.Id, closeRequest);
+        message = updated == null ? ApiClient.LastError : $"{updated.Title} was closed.";
+    });
+
+    private async Task ChangeStatusAsync(string status) => await RunAsync(async () =>
+    {
+        if (selectedApplication == null) return;
+        var updated = await ApiClient.UpdateApplicationStatusAsync(selectedApplication.Id, new UpdateApplicationStatusRequestDto { Status = status });
+        message = updated == null ? ApiClient.LastError : $"{updated.CandidateName} moved to {Label(updated.Status)}.";
+    });
+
+    private async Task RejectAsync() => await RunAsync(async () =>
+    {
+        if (selectedApplication == null) return;
+        decisionRequest.Status = HiringWorkflowPolicy.Rejected;
+        var updated = await ApiClient.UpdateApplicationStatusAsync(selectedApplication.Id, decisionRequest);
+        message = updated == null ? ApiClient.LastError : $"{updated.CandidateName}'s application was rejected with recorded feedback.";
+    });
+
+    private async Task ScheduleInterviewAsync() => await RunAsync(async () =>
+    {
+        if (selectedApplication == null) return;
+        var updated = await ApiClient.ScheduleInterviewAsync(selectedApplication.Id, interviewRequest);
+        message = updated == null ? ApiClient.LastError : "Interview schedule saved.";
+    });
+
+    private async Task UpdateInterviewAsync() => await RunAsync(async () =>
+    {
+        if (selectedApplication == null) return;
+        var updated = await ApiClient.UpdateInterviewAsync(selectedApplication.Id, interviewUpdate);
+        message = updated == null ? ApiClient.LastError : "Employer interview update saved.";
+    });
+
+    private async Task ReleaseOfferAsync() => await RunAsync(async () =>
+    {
+        if (selectedApplication == null) return;
+        var updated = await ApiClient.ReleaseOfferAsync(selectedApplication.Id, offerRequest);
+        message = updated == null ? ApiClient.LastError : $"Offer {updated.OfferLetter?.OfferNumber} was released.";
+    });
+
+    private async Task ShortlistProfileAsync(CandidateSummaryDto candidate)
+    {
+        var updated = await ApiClient.SetShortlistAsync(candidate.Id, new ShortlistCandidateRequestDto
+        {
+            IsShortlisted = true,
+            RecruiterName = Login.DisplayName,
+            RecruiterEmail = Login.Email,
+            OrganizationName = Login.DisplayName
+        });
+        message = updated ? $"{candidate.DisplayName} was shortlisted from the talent pool." : "Profile shortlist failed.";
+    }
+
+    private async Task RunAsync(Func<Task> action)
+    {
+        if (busy) return;
+        busy = true;
+        try
+        {
+            await action();
+            await ReloadAsync();
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+
+    private static CreateJobPostingRequestDto NewJob() => new()
+    {
+        WorkMode = "Hybrid",
+        EmploymentType = "Full-time",
+        ExperienceLevel = "0-2 years",
+        VacancyCount = 1,
+        MinimumReadinessScore = 60,
+        ClosesAt = DateTime.Today.AddDays(30)
+    };
+
+    private static ScheduleInterviewRequestDto NewInterview() => new()
+    {
+        ScheduledAt = DateTime.Now.AddDays(1),
+        DurationMinutes = 60,
+        Mode = "Online"
+    };
+
+    private static ReleaseOfferRequestDto NewOffer() => new()
+    {
+        JoiningDate = DateTime.Today.AddDays(14),
+        Terms = "Standard organization employment terms apply."
+    };
+
+    private static string Label(string value)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return "Not set";
+        return System.Text.RegularExpressions.Regex.Replace(value, "([a-z])([A-Z])", "$1 $2");
+    }
+}

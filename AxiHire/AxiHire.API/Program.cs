@@ -1,3 +1,4 @@
+using AxiCore.Security;
 using AxiCore.Diagnostics;
 using AxiCore.Persistence;
 using AxiHire.Application.DTOs;
@@ -9,9 +10,20 @@ using AxiHire.Infrastructure.Seed;
 using AxiHire.Infrastructure.Security;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.IdentityModel.Tokens;
+using System.IdentityModel.Tokens.Jwt;
+using System.Security.Claims;
+using System.Text;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
+ProductionSecretGuard.Validate(builder.Environment.IsProduction(),
+    ("Jwt:Key", builder.Configuration["Jwt:Key"], 48),
+    ("IntegrationEvents:ApiKey", builder.Configuration["IntegrationEvents:ApiKey"], 32),
+    ("ConnectionStrings:AxiHireDb", builder.Configuration.GetConnectionString("AxiHireDb"), 20),
+    ("ConnectionStrings:AxiCoreDb", builder.Configuration.GetConnectionString("AxiCoreDb"), 20),
+    ("AI:ApiKey", builder.Configuration.GetValue<bool>("AI:Enabled") ? builder.Configuration["AI:ApiKey"] : "disabled-ai-provider", 16));
 
 builder.Logging.ClearProviders();
 builder.Logging.AddConsole();
@@ -24,6 +36,22 @@ builder.Logging.AddAxiCoreEnvironmentLogging(
 
 builder.Services.AddOpenApi();
 builder.Services.AddEndpointsApiExplorer();
+var jwtKey = builder.Configuration["Jwt:Key"] ?? throw new InvalidOperationException("Jwt:Key is required.");
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(options =>
+{
+    options.TokenValidationParameters = new TokenValidationParameters
+    {
+        ValidateIssuer = true,
+        ValidateAudience = true,
+        ValidateLifetime = true,
+        ValidateIssuerSigningKey = true,
+        ValidIssuer = builder.Configuration["Jwt:Issuer"],
+        ValidAudience = builder.Configuration["Jwt:Audience"],
+        IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey)),
+        ClockSkew = TimeSpan.FromMinutes(1)
+    };
+});
+builder.Services.AddAuthorization();
 
 var dataProtectionPath = ResolveDataProtectionKeysPath(builder, "AxiHire.API");
 
@@ -55,9 +83,9 @@ builder.Services.AddCors(options =>
             .AllowCredentials()
             .WithOrigins(GetAllowedOrigins(
                 builder.Configuration,
-                "http://localhost:5267",
+                "http://localhost:5268",
                 "https://localhost:7267",
-                "http://localhost:5067"));
+                "http://localhost:5068"));
     });
 });
 
@@ -69,175 +97,14 @@ using (var scope = app.Services.CreateScope())
     var hireContext = scope.ServiceProvider.GetRequiredService<AxiHireDbContext>();
 
     await coreContext.Database.EnsureCreatedAsync();
-    await hireContext.Database.EnsureCreatedAsync();
-
-    if (coreContext.Database.IsNpgsql())
+    await LegacyMigrationAdopter.MigrateAsync(hireContext, "20260821060454_InitialAxiHireSchema", "CandidatePassportSnapshots");
+    if (string.Equals(
+        builder.Configuration["SeedData:Mode"],
+        "Demo",
+        StringComparison.OrdinalIgnoreCase))
     {
-        await coreContext.Database.ExecuteSqlRawAsync("""
-            ALTER TABLE "Users" ADD COLUMN IF NOT EXISTS "EmailConfirmed" boolean NOT NULL DEFAULT false;
-            ALTER TABLE "Users" ADD COLUMN IF NOT EXISTS "MustResetPassword" boolean NOT NULL DEFAULT false;
-            ALTER TABLE "Users" ADD COLUMN IF NOT EXISTS "LastLoginAt" timestamp with time zone NULL;
-            """);
+        await AxiHireSeedData.SeedAsync(hireContext);
     }
-
-    await AxiHireSchemaGuard.EnsureAsync(hireContext);
-
-    if (hireContext.Database.IsNpgsql())
-    {
-        await hireContext.Database.ExecuteSqlRawAsync("""
-            ALTER TABLE "CandidateVerificationInvites" ADD COLUMN IF NOT EXISTS "VerificationCode" character varying(80) NOT NULL DEFAULT '';
-            ALTER TABLE "CandidateVerificationInvites" ADD COLUMN IF NOT EXISTS "AccessToken" character varying(160) NOT NULL DEFAULT '';
-            ALTER TABLE "CandidateVerificationInvites" ADD COLUMN IF NOT EXISTS "VerificationUrl" character varying(500) NOT NULL DEFAULT '';
-            ALTER TABLE "CandidateVerificationInvites" ADD COLUMN IF NOT EXISTS "AccessedAt" timestamp with time zone NULL;
-            ALTER TABLE "CandidateVerificationInvites" ADD COLUMN IF NOT EXISTS "AccessedByEmail" character varying(240) NOT NULL DEFAULT '';
-            ALTER TABLE "CandidatePassportSnapshots" ADD COLUMN IF NOT EXISTS "ProfilePhotoUrl" text NOT NULL DEFAULT '';
-            ALTER TABLE "CandidatePassportSnapshots" ADD COLUMN IF NOT EXISTS "DateOfBirth" timestamp with time zone NULL;
-            ALTER TABLE "CandidatePassportSnapshots" ADD COLUMN IF NOT EXISTS "Gender" text NOT NULL DEFAULT '';
-            ALTER TABLE "CandidatePassportSnapshots" ADD COLUMN IF NOT EXISTS "Nationality" text NOT NULL DEFAULT '';
-            ALTER TABLE "CandidatePassportSnapshots" ADD COLUMN IF NOT EXISTS "MobileNumber" character varying(60) NOT NULL DEFAULT '';
-            ALTER TABLE "CandidatePassportSnapshots" ADD COLUMN IF NOT EXISTS "EmailAddress" character varying(256) NOT NULL DEFAULT '';
-            ALTER TABLE "CandidatePassportSnapshots" ADD COLUMN IF NOT EXISTS "CurrentAddress" text NOT NULL DEFAULT '';
-            ALTER TABLE "CandidatePassportSnapshots" ADD COLUMN IF NOT EXISTS "PermanentAddress" text NOT NULL DEFAULT '';
-            ALTER TABLE "CandidatePassportSnapshots" ADD COLUMN IF NOT EXISTS "PreferredLanguage" text NOT NULL DEFAULT '';
-            ALTER TABLE "CandidatePassportSnapshots" ADD COLUMN IF NOT EXISTS "GovernmentIdType" text NOT NULL DEFAULT '';
-            ALTER TABLE "CandidatePassportSnapshots" ADD COLUMN IF NOT EXISTS "GovernmentIdReference" text NOT NULL DEFAULT '';
-            ALTER TABLE "CandidatePassportSnapshots" ADD COLUMN IF NOT EXISTS "StudentIdNumber" text NOT NULL DEFAULT '';
-            ALTER TABLE "CandidatePassportSnapshots" ADD COLUMN IF NOT EXISTS "CollegeIdNumber" text NOT NULL DEFAULT '';
-            ALTER TABLE "CandidatePassportSnapshots" ADD COLUMN IF NOT EXISTS "HighestQualification" text NOT NULL DEFAULT '';
-            ALTER TABLE "CandidatePassportSnapshots" ADD COLUMN IF NOT EXISTS "CurrentQualification" text NOT NULL DEFAULT '';
-            ALTER TABLE "CandidatePassportSnapshots" ADD COLUMN IF NOT EXISTS "SchoolName" text NOT NULL DEFAULT '';
-            ALTER TABLE "CandidatePassportSnapshots" ADD COLUMN IF NOT EXISTS "HigherSecondarySchool" text NOT NULL DEFAULT '';
-            ALTER TABLE "CandidatePassportSnapshots" ADD COLUMN IF NOT EXISTS "Diploma" text NOT NULL DEFAULT '';
-            ALTER TABLE "CandidatePassportSnapshots" ADD COLUMN IF NOT EXISTS "CollegeOrUniversity" text NOT NULL DEFAULT '';
-            ALTER TABLE "CandidatePassportSnapshots" ADD COLUMN IF NOT EXISTS "Degree" text NOT NULL DEFAULT '';
-            ALTER TABLE "CandidatePassportSnapshots" ADD COLUMN IF NOT EXISTS "BranchOrSpecialization" text NOT NULL DEFAULT '';
-            ALTER TABLE "CandidatePassportSnapshots" ADD COLUMN IF NOT EXISTS "YearOfAdmission" integer NULL;
-            ALTER TABLE "CandidatePassportSnapshots" ADD COLUMN IF NOT EXISTS "ExpectedGraduationYear" integer NULL;
-            ALTER TABLE "CandidatePassportSnapshots" ADD COLUMN IF NOT EXISTS "GraduationYear" integer NULL;
-            ALTER TABLE "CandidatePassportSnapshots" ADD COLUMN IF NOT EXISTS "CgpaOrPercentage" text NOT NULL DEFAULT '';
-            ALTER TABLE "CandidatePassportSnapshots" ADD COLUMN IF NOT EXISTS "Backlogs" text NOT NULL DEFAULT '';
-            ALTER TABLE "CandidatePassportSnapshots" ADD COLUMN IF NOT EXISTS "CurrentStatus" character varying(120) NOT NULL DEFAULT '';
-            ALTER TABLE "CandidatePassportSnapshots" ADD COLUMN IF NOT EXISTS "CurrentCompany" text NOT NULL DEFAULT '';
-            ALTER TABLE "CandidatePassportSnapshots" ADD COLUMN IF NOT EXISTS "PreviousCompanies" text NOT NULL DEFAULT '';
-            ALTER TABLE "CandidatePassportSnapshots" ADD COLUMN IF NOT EXISTS "JobTitle" text NOT NULL DEFAULT '';
-            ALTER TABLE "CandidatePassportSnapshots" ADD COLUMN IF NOT EXISTS "YearsOfExperience" numeric NULL;
-            ALTER TABLE "CandidatePassportSnapshots" ADD COLUMN IF NOT EXISTS "EmploymentType" text NOT NULL DEFAULT '';
-            ALTER TABLE "CandidatePassportSnapshots" ADD COLUMN IF NOT EXISTS "Industry" text NOT NULL DEFAULT '';
-            ALTER TABLE "CandidatePassportSnapshots" ADD COLUMN IF NOT EXISTS "CurrentSalary" numeric NULL;
-            ALTER TABLE "CandidatePassportSnapshots" ADD COLUMN IF NOT EXISTS "ExpectedSalary" numeric NULL;
-            ALTER TABLE "CandidatePassportSnapshots" ADD COLUMN IF NOT EXISTS "NoticePeriod" text NOT NULL DEFAULT '';
-            ALTER TABLE "CandidatePassportSnapshots" ADD COLUMN IF NOT EXISTS "WorkLocation" text NOT NULL DEFAULT '';
-            ALTER TABLE "CandidatePassportSnapshots" ADD COLUMN IF NOT EXISTS "WorkMode" text NOT NULL DEFAULT '';
-            ALTER TABLE "CandidatePassportSnapshots" ADD COLUMN IF NOT EXISTS "DesiredJobRole" character varying(160) NOT NULL DEFAULT '';
-            ALTER TABLE "CandidatePassportSnapshots" ADD COLUMN IF NOT EXISTS "PreferredTechnologyStack" text NOT NULL DEFAULT '';
-            ALTER TABLE "CandidatePassportSnapshots" ADD COLUMN IF NOT EXISTS "PreferredIndustry" text NOT NULL DEFAULT '';
-            ALTER TABLE "CandidatePassportSnapshots" ADD COLUMN IF NOT EXISTS "PreferredLocation" text NOT NULL DEFAULT '';
-            ALTER TABLE "CandidatePassportSnapshots" ADD COLUMN IF NOT EXISTS "WorkPreference" text NOT NULL DEFAULT '';
-            ALTER TABLE "CandidatePassportSnapshots" ADD COLUMN IF NOT EXISTS "WillingToRelocate" boolean NOT NULL DEFAULT false;
-            ALTER TABLE "CandidatePassportSnapshots" ADD COLUMN IF NOT EXISTS "PreferredCompanySize" text NOT NULL DEFAULT '';
-            ALTER TABLE "CandidatePassportSnapshots" ADD COLUMN IF NOT EXISTS "ProgrammingLanguages" text NOT NULL DEFAULT '';
-            ALTER TABLE "CandidatePassportSnapshots" ADD COLUMN IF NOT EXISTS "Frameworks" text NOT NULL DEFAULT '';
-            ALTER TABLE "CandidatePassportSnapshots" ADD COLUMN IF NOT EXISTS "Databases" text NOT NULL DEFAULT '';
-            ALTER TABLE "CandidatePassportSnapshots" ADD COLUMN IF NOT EXISTS "CloudPlatforms" text NOT NULL DEFAULT '';
-            ALTER TABLE "CandidatePassportSnapshots" ADD COLUMN IF NOT EXISTS "Tools" text NOT NULL DEFAULT '';
-            ALTER TABLE "CandidatePassportSnapshots" ADD COLUMN IF NOT EXISTS "Certifications" text NOT NULL DEFAULT '';
-            ALTER TABLE "CandidatePassportSnapshots" ADD COLUMN IF NOT EXISTS "PreviousProjects" text NOT NULL DEFAULT '';
-            ALTER TABLE "CandidatePassportSnapshots" ADD COLUMN IF NOT EXISTS "GitHubProfile" character varying(500) NOT NULL DEFAULT '';
-            ALTER TABLE "CandidatePassportSnapshots" ADD COLUMN IF NOT EXISTS "PortfolioWebsite" character varying(500) NOT NULL DEFAULT '';
-            ALTER TABLE "CandidatePassportSnapshots" ADD COLUMN IF NOT EXISTS "LinkedInProfile" character varying(500) NOT NULL DEFAULT '';
-            ALTER TABLE "CandidatePassportSnapshots" ADD COLUMN IF NOT EXISTS "StackOverflowProfile" text NOT NULL DEFAULT '';
-            ALTER TABLE "CandidatePassportSnapshots" ADD COLUMN IF NOT EXISTS "KaggleProfile" text NOT NULL DEFAULT '';
-            ALTER TABLE "CandidatePassportSnapshots" ADD COLUMN IF NOT EXISTS "BehanceOrDribbbleProfile" text NOT NULL DEFAULT '';
-            ALTER TABLE "CandidatePassportSnapshots" ADD COLUMN IF NOT EXISTS "ResumeUploaded" boolean NOT NULL DEFAULT false;
-            ALTER TABLE "CandidatePassportSnapshots" ADD COLUMN IF NOT EXISTS "PortfolioAvailable" boolean NOT NULL DEFAULT false;
-            ALTER TABLE "CandidatePassportSnapshots" ADD COLUMN IF NOT EXISTS "MockInterviewCompleted" boolean NOT NULL DEFAULT false;
-            ALTER TABLE "CandidatePassportSnapshots" ADD COLUMN IF NOT EXISTS "InternshipCompleted" boolean NOT NULL DEFAULT false;
-            ALTER TABLE "CandidatePassportSnapshots" ADD COLUMN IF NOT EXISTS "PreferredJoiningDate" timestamp with time zone NULL;
-            ALTER TABLE "CandidatePassportSnapshots" ADD COLUMN IF NOT EXISTS "EmergencyContactName" text NOT NULL DEFAULT '';
-            ALTER TABLE "CandidatePassportSnapshots" ADD COLUMN IF NOT EXISTS "EmergencyContactRelationship" text NOT NULL DEFAULT '';
-            ALTER TABLE "CandidatePassportSnapshots" ADD COLUMN IF NOT EXISTS "EmergencyContactPhone" text NOT NULL DEFAULT '';
-            ALTER TABLE "CandidatePassportSnapshots" ADD COLUMN IF NOT EXISTS "EmergencyContactEmail" text NOT NULL DEFAULT '';
-            ALTER TABLE "CandidatePassportSnapshots" ADD COLUMN IF NOT EXISTS "TermsAccepted" boolean NOT NULL DEFAULT false;
-            ALTER TABLE "CandidatePassportSnapshots" ADD COLUMN IF NOT EXISTS "PrivacyConsent" boolean NOT NULL DEFAULT false;
-            ALTER TABLE "CandidatePassportSnapshots" ADD COLUMN IF NOT EXISTS "DataProcessingConsent" boolean NOT NULL DEFAULT false;
-            ALTER TABLE "CandidatePassportSnapshots" ADD COLUMN IF NOT EXISTS "EducationVerificationConsent" boolean NOT NULL DEFAULT false;
-            ALTER TABLE "CandidatePassportSnapshots" ADD COLUMN IF NOT EXISTS "EmploymentVerificationConsent" boolean NOT NULL DEFAULT false;
-            ALTER TABLE "CandidatePassportSnapshots" ADD COLUMN IF NOT EXISTS "EmployerProfileSharingConsent" boolean NOT NULL DEFAULT false;
-            ALTER TABLE "CandidatePassportSnapshots" ADD COLUMN IF NOT EXISTS "CommunicationPreferences" text NOT NULL DEFAULT '';
-            ALTER TABLE "CandidatePassportSnapshots" ADD COLUMN IF NOT EXISTS "MarketingPreferences" boolean NOT NULL DEFAULT false;
-            ALTER TABLE "CandidatePassportSnapshots" ADD COLUMN IF NOT EXISTS "DataSharingPreferences" text NOT NULL DEFAULT '';
-            ALTER TABLE "CandidatePassportSnapshots" ADD COLUMN IF NOT EXISTS "PersonalIdentityStatus" text NOT NULL DEFAULT 'Self-Declared';
-            ALTER TABLE "CandidatePassportSnapshots" ADD COLUMN IF NOT EXISTS "VerifiedIdentityStatus" text NOT NULL DEFAULT 'Self-Declared';
-            ALTER TABLE "CandidatePassportSnapshots" ADD COLUMN IF NOT EXISTS "DynamicProfessionalStatus" text NOT NULL DEFAULT 'Platform Generated';
-            CREATE TABLE IF NOT EXISTS "CandidateShortlistEntries" (
-                "Id" uuid NOT NULL,
-                "CandidatePassportSnapshotId" uuid NOT NULL,
-                "RecruiterName" character varying(160) NOT NULL,
-                "RecruiterEmail" character varying(240) NOT NULL,
-                "OrganizationName" character varying(180) NOT NULL,
-                "IsActive" boolean NOT NULL,
-                "ShortlistedAt" timestamp with time zone NOT NULL,
-                "RemovedAt" timestamp with time zone NULL,
-                CONSTRAINT "PK_CandidateShortlistEntries" PRIMARY KEY ("Id"),
-                CONSTRAINT "FK_CandidateShortlistEntries_CandidatePassportSnapshots_CandidatePassportSnapshotId" FOREIGN KEY ("CandidatePassportSnapshotId") REFERENCES "CandidatePassportSnapshots" ("Id") ON DELETE CASCADE
-            );
-            CREATE TABLE IF NOT EXISTS "CandidateRecruiterNotes" (
-                "Id" uuid NOT NULL,
-                "CandidatePassportSnapshotId" uuid NOT NULL,
-                "RecruiterName" character varying(160) NOT NULL,
-                "RecruiterEmail" character varying(240) NOT NULL,
-                "OrganizationName" character varying(180) NOT NULL,
-                "NoteText" character varying(2000) NOT NULL,
-                "Visibility" character varying(80) NOT NULL,
-                "CreatedAt" timestamp with time zone NOT NULL,
-                CONSTRAINT "PK_CandidateRecruiterNotes" PRIMARY KEY ("Id"),
-                CONSTRAINT "FK_CandidateRecruiterNotes_CandidatePassportSnapshots_CandidatePassportSnapshotId" FOREIGN KEY ("CandidatePassportSnapshotId") REFERENCES "CandidatePassportSnapshots" ("Id") ON DELETE CASCADE
-            );
-            CREATE TABLE IF NOT EXISTS "CandidateAccessAuditEntries" (
-                "Id" uuid NOT NULL,
-                "CandidatePassportSnapshotId" uuid NOT NULL,
-                "RecruiterName" character varying(160) NOT NULL,
-                "RecruiterEmail" character varying(240) NOT NULL,
-                "OrganizationName" character varying(180) NOT NULL,
-                "Action" character varying(80) NOT NULL,
-                "Summary" character varying(500) NOT NULL,
-                "CreatedAt" timestamp with time zone NOT NULL,
-                CONSTRAINT "PK_CandidateAccessAuditEntries" PRIMARY KEY ("Id"),
-                CONSTRAINT "FK_CandidateAccessAuditEntries_CandidatePassportSnapshots_CandidatePassportSnapshotId" FOREIGN KEY ("CandidatePassportSnapshotId") REFERENCES "CandidatePassportSnapshots" ("Id") ON DELETE CASCADE
-            );
-            CREATE TABLE IF NOT EXISTS "AxiPassportDocuments" (
-                "Id" uuid NOT NULL,
-                "CandidatePassportSnapshotId" uuid NOT NULL,
-                "DocumentType" character varying(120) NOT NULL,
-                "FileName" character varying(240) NOT NULL,
-                "FileUrl" character varying(1000) NOT NULL,
-                "VerificationStatus" character varying(80) NOT NULL,
-                "UploadedAt" timestamp with time zone NOT NULL,
-                CONSTRAINT "PK_AxiPassportDocuments" PRIMARY KEY ("Id"),
-                CONSTRAINT "FK_AxiPassportDocuments_CandidatePassportSnapshots_CandidatePassportSnapshotId" FOREIGN KEY ("CandidatePassportSnapshotId") REFERENCES "CandidatePassportSnapshots" ("Id") ON DELETE CASCADE
-            );
-            CREATE TABLE IF NOT EXISTS "AxiPassportVerificationItems" (
-                "Id" uuid NOT NULL,
-                "CandidatePassportSnapshotId" uuid NOT NULL,
-                "InformationName" character varying(160) NOT NULL,
-                "VerificationStatus" character varying(80) NOT NULL,
-                "VerificationSource" character varying(160) NOT NULL,
-                "VerifiedBy" character varying(160) NOT NULL,
-                "VerifiedAt" timestamp with time zone NULL,
-                "VerificationMethod" character varying(160) NOT NULL,
-                "Notes" character varying(1000) NOT NULL,
-                CONSTRAINT "PK_AxiPassportVerificationItems" PRIMARY KEY ("Id"),
-                CONSTRAINT "FK_AxiPassportVerificationItems_CandidatePassportSnapshots_CandidatePassportSnapshotId" FOREIGN KEY ("CandidatePassportSnapshotId") REFERENCES "CandidatePassportSnapshots" ("Id") ON DELETE CASCADE
-            );
-            CREATE INDEX IF NOT EXISTS "IX_CandidateShortlistEntries_CandidatePassportSnapshotId_RecruiterEmail" ON "CandidateShortlistEntries" ("CandidatePassportSnapshotId", "RecruiterEmail");
-            CREATE INDEX IF NOT EXISTS "IX_CandidateRecruiterNotes_CandidatePassportSnapshotId" ON "CandidateRecruiterNotes" ("CandidatePassportSnapshotId");
-            CREATE INDEX IF NOT EXISTS "IX_CandidateAccessAuditEntries_CandidatePassportSnapshotId" ON "CandidateAccessAuditEntries" ("CandidatePassportSnapshotId");
-            CREATE INDEX IF NOT EXISTS "IX_AxiPassportDocuments_CandidatePassportSnapshotId" ON "AxiPassportDocuments" ("CandidatePassportSnapshotId");
-            CREATE INDEX IF NOT EXISTS "IX_AxiPassportVerificationItems_CandidatePassportSnapshotId" ON "AxiPassportVerificationItems" ("CandidatePassportSnapshotId");
-            """);
-    }
-
-    await AxiHireSeedData.SeedAsync(hireContext);
 }
 
 if (app.Environment.IsDevelopment())
@@ -247,6 +114,8 @@ if (app.Environment.IsDevelopment())
 
 app.UseForwardedHeaders();
 app.UseCors("AxiHireWeb");
+app.UseAuthentication();
+app.UseAuthorization();
 
 if (!app.Environment.IsDevelopment())
 {
@@ -263,6 +132,7 @@ app.MapGet("/api/health", () => Results.Ok(new
 app.MapPost("/api/auth/login", async (
     AxiHireLoginRequestDto request,
     AxiHireDbContext hireContext,
+    IConfiguration configuration,
     CancellationToken cancellationToken) =>
 {
     var credential = await FindCredentialAsync(hireContext, request.LoginId, request.Role, cancellationToken);
@@ -280,12 +150,13 @@ app.MapPost("/api/auth/login", async (
     credential.LastLoginAt = DateTime.UtcNow;
     await hireContext.SaveChangesAsync(cancellationToken);
 
-    return Results.Ok(ToLoginDto(credential));
+    return Results.Ok(ToLoginDto(credential, configuration));
 });
 
 app.MapPost("/api/auth/reset-password", async (
     AxiHireResetPasswordRequestDto request,
     AxiHireDbContext hireContext,
+    IConfiguration configuration,
     CancellationToken cancellationToken) =>
 {
     var credential = await FindCredentialAsync(hireContext, request.LoginId, request.Role, cancellationToken);
@@ -315,7 +186,7 @@ app.MapPost("/api/auth/reset-password", async (
     credential.LastLoginAt = DateTime.UtcNow;
     await hireContext.SaveChangesAsync(cancellationToken);
 
-    return Results.Ok(ToLoginDto(credential));
+    return Results.Ok(ToLoginDto(credential, configuration));
 });
 
 app.MapGet("/api/demo-logins", async (
@@ -342,20 +213,26 @@ app.MapGet("/api/demo-logins", async (
 });
 
 app.MapGet("/api/candidates", async (
+    ClaimsPrincipal user,
     ICandidateVerificationService candidateService,
     CancellationToken cancellationToken) =>
 {
-    return Results.Ok(await candidateService.GetCandidatesAsync(cancellationToken));
-});
+    var organizationId = RequiredClaimGuid(user, "organization_id");
+    return Results.Ok(await candidateService.GetCandidatesAsync(organizationId, cancellationToken));
+}).RequireAuthorization(policy => policy.RequireRole("Employer"));
 
 app.MapGet("/api/candidates/{candidateId:guid}", async (
     Guid candidateId,
+    ClaimsPrincipal user,
     ICandidateVerificationService candidateService,
     CancellationToken cancellationToken) =>
 {
-    var candidate = await candidateService.GetCandidateAsync(candidateId, cancellationToken);
+    Guid? organizationId = null;
+    if (user.IsInRole("Employer")) organizationId = RequiredClaimGuid(user, "organization_id");
+    else if (RequiredClaimGuid(user, "candidate_id") != candidateId) return Results.Forbid();
+    var candidate = await candidateService.GetCandidateAsync(candidateId, organizationId, cancellationToken);
     return candidate == null ? Results.NotFound() : Results.Ok(candidate);
-});
+}).RequireAuthorization(policy => policy.RequireRole("Employer", "Student"));
 
 app.MapGet("/api/passport/{axiCoreUserId:guid}", async (
     Guid axiCoreUserId,
@@ -378,16 +255,19 @@ app.MapPost("/api/passport/{axiCoreUserId:guid}", async (
 app.MapGet("/api/passport/candidates/{candidateId:guid}/analytics", async (
     Guid candidateId,
     bool refresh,
+    ClaimsPrincipal user,
+    ICandidateVerificationService candidateService,
     IAxiPassportAnalyticsService analyticsService,
     CancellationToken cancellationToken) =>
 {
-    var analytics = await analyticsService.GetByCandidateIdAsync(
-        candidateId,
-        refresh,
-        cancellationToken);
+    Guid? organizationId = null;
+    if (user.IsInRole("Employer")) organizationId = RequiredClaimGuid(user, "organization_id");
+    else if (RequiredClaimGuid(user, "candidate_id") != candidateId) return Results.Forbid();
+    if (await candidateService.GetCandidateAsync(candidateId, organizationId, cancellationToken) is null) return Results.NotFound();
 
+    var analytics = await analyticsService.GetByCandidateIdAsync(candidateId, refresh, cancellationToken);
     return analytics == null ? Results.NotFound() : Results.Ok(analytics);
-});
+}).RequireAuthorization(policy => policy.RequireRole("Employer", "Student"));
 
 app.MapGet("/api/passport/users/{axiCoreUserId:guid}/analytics", async (
     Guid axiCoreUserId,
@@ -404,14 +284,16 @@ app.MapGet("/api/passport/users/{axiCoreUserId:guid}/analytics", async (
 });
 
 app.MapGet("/api/jobs", async (
-    Guid? candidateId,
+    ClaimsPrincipal user,
     string? search,
     string? role,
     string? location,
     string? workMode,
+    string? experience,
     AxiHireDbContext hireContext,
     CancellationToken cancellationToken) =>
 {
+    Guid? candidateId = user.Identity?.IsAuthenticated == true && user.IsInRole("Student") ? RequiredClaimGuid(user, "candidate_id") : null;
     var jobs = await hireContext.JobPostings
         .AsNoTracking()
         .Include(x => x.RecruiterOrganization)
@@ -445,6 +327,11 @@ app.MapGet("/api/jobs", async (
         jobs = jobs.Where(x => Contains(x.WorkMode, workMode)).ToList();
     }
 
+    if (!string.IsNullOrWhiteSpace(experience))
+    {
+        jobs = jobs.Where(x => Contains(x.ExperienceLevel, experience)).ToList();
+    }
+
     var candidate = candidateId.HasValue
         ? await hireContext.CandidatePassportSnapshots
             .AsNoTracking()
@@ -455,6 +342,13 @@ app.MapGet("/api/jobs", async (
     var applicationCounts = await hireContext.JobApplications
         .AsNoTracking()
         .Where(x => jobIds.Contains(x.JobPostingId))
+        .GroupBy(x => x.JobPostingId)
+        .Select(x => new { JobId = x.Key, Count = x.Count() })
+        .ToListAsync(cancellationToken);
+
+    var hiredCounts = await hireContext.JobApplications
+        .AsNoTracking()
+        .Where(x => jobIds.Contains(x.JobPostingId) && x.Status == "Hired")
         .GroupBy(x => x.JobPostingId)
         .Select(x => new { JobId = x.Key, Count = x.Count() })
         .ToListAsync(cancellationToken);
@@ -471,12 +365,42 @@ app.MapGet("/api/jobs", async (
         job,
         candidate,
         applicationCounts.FirstOrDefault(x => x.JobId == job.Id)?.Count ?? 0,
+        hiredCounts.FirstOrDefault(x => x.JobId == job.Id)?.Count ?? 0,
         appliedJobIds.Contains(job.Id))).ToList());
 });
+
+app.MapGet("/api/employer/jobs", async (
+    ClaimsPrincipal user,
+    IHiringWorkflowService workflowService,
+    CancellationToken cancellationToken) =>
+    Results.Ok(await workflowService.GetEmployerJobsAsync(
+        RequiredClaimGuid(user, "organization_id"),
+        cancellationToken)))
+    .RequireAuthorization(policy => policy.RequireRole("Employer"));
+
+app.MapPost("/api/jobs", async (
+    CreateJobPostingRequestDto request,
+    ClaimsPrincipal user,
+    IHiringWorkflowService workflowService,
+    CancellationToken cancellationToken) =>
+    ToWorkflowHttpResult(await workflowService.CreateJobAsync(
+        RequiredClaimGuid(user, "organization_id"), request, cancellationToken)))
+    .RequireAuthorization(policy => policy.RequireRole("Employer"));
+
+app.MapPut("/api/jobs/{jobId:guid}/close", async (
+    Guid jobId,
+    CloseJobPostingRequestDto request,
+    ClaimsPrincipal user,
+    IHiringWorkflowService workflowService,
+    CancellationToken cancellationToken) =>
+    ToWorkflowHttpResult(await workflowService.CloseJobAsync(
+        RequiredClaimGuid(user, "organization_id"), jobId, request, cancellationToken)))
+    .RequireAuthorization(policy => policy.RequireRole("Employer"));
 
 app.MapPost("/api/jobs/{jobId:guid}/applications", async (
     Guid jobId,
     ApplyJobRequestDto request,
+    ClaimsPrincipal user,
     AxiHireDbContext hireContext,
     CancellationToken cancellationToken) =>
 {
@@ -484,8 +408,9 @@ app.MapPost("/api/jobs/{jobId:guid}/applications", async (
         .Include(x => x.RecruiterOrganization)
         .FirstOrDefaultAsync(x => x.Id == jobId && x.Status == "Open", cancellationToken);
 
+    var candidateId = RequiredClaimGuid(user, "candidate_id");
     var candidate = await hireContext.CandidatePassportSnapshots
-        .FirstOrDefaultAsync(x => x.Id == request.CandidateId, cancellationToken);
+        .FirstOrDefaultAsync(x => x.Id == candidateId, cancellationToken);
 
     if (job == null || candidate == null)
     {
@@ -510,6 +435,17 @@ app.MapPost("/api/jobs/{jobId:guid}/applications", async (
             MatchScore = CalculateJobMatch(job, candidate),
             AppliedAt = DateTime.UtcNow
         };
+        application.StatusHistory.Add(new JobApplicationStatusHistory
+        {
+            JobApplicationId = application.Id,
+            JobApplication = application,
+            FromStatus = string.Empty,
+            ToStatus = "Applied",
+            ChangedByRole = "Student",
+            ChangedByName = candidate.DisplayName,
+            Feedback = "Application submitted.",
+            CreatedAt = DateTime.UtcNow
+        });
         hireContext.JobApplications.Add(application);
     }
 
@@ -531,51 +467,112 @@ app.MapPost("/api/jobs/{jobId:guid}/applications", async (
 
     await hireContext.SaveChangesAsync(cancellationToken);
     return Results.Ok(ToApplicationDto(application));
-});
+}).RequireAuthorization(policy => policy.RequireRole("Student"));
 
 app.MapGet("/api/applications", async (
     Guid? candidateId,
     Guid? organizationId,
-    AxiHireDbContext hireContext,
+    Guid? jobId,
+    string? status,
+    ClaimsPrincipal user,
+    IHiringWorkflowService workflowService,
     CancellationToken cancellationToken) =>
 {
-    var query = hireContext.JobApplications
-        .AsNoTracking()
-        .Include(x => x.JobPosting)
-        .ThenInclude(x => x.RecruiterOrganization)
-        .Include(x => x.CandidatePassportSnapshot)
-        .AsQueryable();
+    candidateId = user.IsInRole("Student") ? RequiredClaimGuid(user, "candidate_id") : null;
+    organizationId = user.IsInRole("Employer") ? RequiredClaimGuid(user, "organization_id") : null;
+    return Results.Ok(await workflowService.GetApplicationsAsync(
+        organizationId, candidateId, jobId, status, cancellationToken));
+}).RequireAuthorization(policy => policy.RequireRole("Employer", "Student"));
 
-    if (candidateId.HasValue)
-    {
-        query = query.Where(x => x.CandidatePassportSnapshotId == candidateId.Value);
-    }
+app.MapPut("/api/applications/{applicationId:guid}/status", async (
+    Guid applicationId,
+    UpdateApplicationStatusRequestDto request,
+    ClaimsPrincipal user,
+    IHiringWorkflowService workflowService,
+    CancellationToken cancellationToken) =>
+    ToWorkflowHttpResult(await workflowService.UpdateApplicationStatusAsync(
+        RequiredClaimGuid(user, "organization_id"),
+        applicationId,
+        user.Identity?.Name ?? "Employer",
+        request,
+        cancellationToken)))
+    .RequireAuthorization(policy => policy.RequireRole("Employer"));
 
-    if (organizationId.HasValue)
-    {
-        query = query.Where(x => x.JobPosting.RecruiterOrganizationId == organizationId.Value);
-    }
+app.MapPut("/api/applications/{applicationId:guid}/interview", async (
+    Guid applicationId,
+    ScheduleInterviewRequestDto request,
+    ClaimsPrincipal user,
+    IHiringWorkflowService workflowService,
+    CancellationToken cancellationToken) =>
+    ToWorkflowHttpResult(await workflowService.ScheduleInterviewAsync(
+        RequiredClaimGuid(user, "organization_id"),
+        applicationId,
+        user.Identity?.Name ?? "Employer",
+        request,
+        cancellationToken)))
+    .RequireAuthorization(policy => policy.RequireRole("Employer"));
 
-    var applications = await query
-        .OrderByDescending(x => x.AppliedAt)
-        .ToListAsync(cancellationToken);
+app.MapPut("/api/applications/{applicationId:guid}/interview/status", async (
+    Guid applicationId,
+    UpdateInterviewStatusRequestDto request,
+    ClaimsPrincipal user,
+    IHiringWorkflowService workflowService,
+    CancellationToken cancellationToken) =>
+    ToWorkflowHttpResult(await workflowService.UpdateInterviewAsync(
+        applicationId,
+        user.IsInRole("Employer") ? RequiredClaimGuid(user, "organization_id") : null,
+        user.IsInRole("Student") ? RequiredClaimGuid(user, "candidate_id") : null,
+        user.IsInRole("Employer") ? "Employer" : "Student",
+        user.Identity?.Name ?? "AxiHire user",
+        request,
+        cancellationToken)))
+    .RequireAuthorization(policy => policy.RequireRole("Employer", "Student"));
 
-    return Results.Ok(applications.Select(ToApplicationDto).ToList());
-});
+app.MapPost("/api/applications/{applicationId:guid}/offer", async (
+    Guid applicationId,
+    ReleaseOfferRequestDto request,
+    ClaimsPrincipal user,
+    IHiringWorkflowService workflowService,
+    CancellationToken cancellationToken) =>
+    ToWorkflowHttpResult(await workflowService.ReleaseOfferAsync(
+        RequiredClaimGuid(user, "organization_id"),
+        applicationId,
+        user.Identity?.Name ?? "Employer",
+        request,
+        cancellationToken)))
+    .RequireAuthorization(policy => policy.RequireRole("Employer"));
+
+app.MapPut("/api/applications/{applicationId:guid}/offer/status", async (
+    Guid applicationId,
+    UpdateOfferStatusRequestDto request,
+    ClaimsPrincipal user,
+    IHiringWorkflowService workflowService,
+    CancellationToken cancellationToken) =>
+    ToWorkflowHttpResult(await workflowService.RespondToOfferAsync(
+        RequiredClaimGuid(user, "candidate_id"),
+        applicationId,
+        user.Identity?.Name ?? "Student",
+        request,
+        cancellationToken)))
+    .RequireAuthorization(policy => policy.RequireRole("Student"));
 
 app.MapPost("/api/candidates/{candidateId:guid}/invites", async (
     Guid candidateId,
     CreateCandidateInviteRequestDto request,
+    ClaimsPrincipal user,
     ICandidateVerificationService candidateService,
     CancellationToken cancellationToken) =>
 {
-    var invite = await candidateService.CreateInviteAsync(candidateId, request, cancellationToken);
+    var organizationId = RequiredClaimGuid(user, "organization_id");
+    request.ContactEmail = user.FindFirstValue(ClaimTypes.Email) ?? string.Empty;
+    var invite = await candidateService.CreateInviteAsync(candidateId, organizationId, request, cancellationToken);
     return invite == null ? Results.NotFound() : Results.Ok(invite);
-});
+}).RequireAuthorization(policy => policy.RequireRole("Employer"));
 
 app.MapPost("/api/candidates/{candidateId:guid}/notes", async (
     Guid candidateId,
     SaveCandidateNoteRequestDto request,
+    ClaimsPrincipal user,
     ICandidateVerificationService candidateService,
     CancellationToken cancellationToken) =>
 {
@@ -584,20 +581,75 @@ app.MapPost("/api/candidates/{candidateId:guid}/notes", async (
         return Results.BadRequest(new { message = "Note text is required." });
     }
 
-    var note = await candidateService.AddNoteAsync(candidateId, request, cancellationToken);
+    var organizationId = RequiredClaimGuid(user, "organization_id");
+    request.RecruiterName = user.Identity?.Name ?? "Recruiter";
+    request.RecruiterEmail = user.FindFirstValue(ClaimTypes.Email) ?? string.Empty;
+    var note = await candidateService.AddNoteAsync(candidateId, organizationId, request, cancellationToken);
     return note == null ? Results.NotFound() : Results.Ok(note);
-});
+}).RequireAuthorization(policy => policy.RequireRole("Employer"));
 
 app.MapPost("/api/candidates/{candidateId:guid}/shortlist", async (
     Guid candidateId,
     ShortlistCandidateRequestDto request,
+    ClaimsPrincipal user,
     ICandidateVerificationService candidateService,
     CancellationToken cancellationToken) =>
 {
-    var updated = await candidateService.SetShortlistAsync(candidateId, request, cancellationToken);
+    var organizationId = RequiredClaimGuid(user, "organization_id");
+    request.RecruiterName = user.Identity?.Name ?? "Recruiter";
+    request.RecruiterEmail = user.FindFirstValue(ClaimTypes.Email) ?? string.Empty;
+    var updated = await candidateService.SetShortlistAsync(candidateId, organizationId, request, cancellationToken);
     return updated ? Results.NoContent() : Results.NotFound();
-});
+}).RequireAuthorization(policy => policy.RequireRole("Employer"));
 
+app.MapGet("/api/recruiter-organizations", async (AxiHireDbContext context, CancellationToken ct) =>
+    Results.Ok(await context.RecruiterOrganizations.AsNoTracking().Where(x => x.IsVerified).OrderBy(x => x.Name).Select(x => new { x.Id, x.Name }).ToListAsync(ct)))
+    .RequireAuthorization(policy => policy.RequireRole("Student"));
+
+app.MapGet("/api/candidates/{candidateId:guid}/consent", async (Guid candidateId, ClaimsPrincipal user, AxiHireDbContext context, CancellationToken ct) =>
+{
+    if (RequiredClaimGuid(user, "candidate_id") != candidateId) return Results.Forbid();
+    var value = await context.CandidatePassportSnapshots.AsNoTracking().Where(x => x.Id == candidateId)
+        .Select(x => new UpdateCandidateConsentRequestDto { PrivacyConsent = x.PrivacyConsent, DataProcessingConsent = x.DataProcessingConsent, EmployerProfileSharingConsent = x.EmployerProfileSharingConsent }).SingleOrDefaultAsync(ct);
+    return value is null ? Results.NotFound() : Results.Ok(value);
+}).RequireAuthorization(policy => policy.RequireRole("Student"));
+
+app.MapPut("/api/candidates/{candidateId:guid}/consent", async (Guid candidateId, UpdateCandidateConsentRequestDto request, ClaimsPrincipal user, AxiHireDbContext context, CancellationToken ct) =>
+{
+    if (RequiredClaimGuid(user, "candidate_id") != candidateId) return Results.Forbid();
+    var candidate = await context.CandidatePassportSnapshots.SingleOrDefaultAsync(x => x.Id == candidateId, ct);
+    if (candidate is null) return Results.NotFound();
+    candidate.PrivacyConsent = request.PrivacyConsent;
+    candidate.DataProcessingConsent = request.DataProcessingConsent;
+    candidate.EmployerProfileSharingConsent = request.EmployerProfileSharingConsent;
+    if (!request.EmployerProfileSharingConsent)
+    {
+        var now = DateTime.UtcNow;
+        foreach (var grant in await context.CandidateSharingGrants.Where(x => x.CandidatePassportSnapshotId == candidateId && x.IsActive).ToListAsync(ct)) { grant.IsActive = false; grant.RevokedAt = now; }
+        foreach (var invite in await context.CandidateVerificationInvites.Where(x => x.CandidatePassportSnapshotId == candidateId && x.Status != "Revoked").ToListAsync(ct)) invite.Status = "Revoked";
+    }
+    await context.SaveChangesAsync(ct);
+    return Results.NoContent();
+}).RequireAuthorization(policy => policy.RequireRole("Student"));
+
+app.MapGet("/api/candidates/{candidateId:guid}/sharing", async (Guid candidateId, ClaimsPrincipal user, AxiHireDbContext context, CancellationToken ct) =>
+{
+    if (RequiredClaimGuid(user, "candidate_id") != candidateId) return Results.Forbid();
+    var organizations = await context.RecruiterOrganizations.AsNoTracking().Where(x => x.IsVerified).OrderBy(x => x.Name).ToListAsync(ct);
+    var grants = await context.CandidateSharingGrants.AsNoTracking().Where(x => x.CandidatePassportSnapshotId == candidateId).ToListAsync(ct);
+    return Results.Ok(organizations.Select(o => { var g = grants.SingleOrDefault(x => x.RecruiterOrganizationId == o.Id); return new CandidateSharingDto { OrganizationId = o.Id, OrganizationName = o.Name, IsActive = g?.IsActive ?? true, GrantedAt = g?.GrantedAt ?? DateTime.MinValue, ExpiresAt = g?.ExpiresAt, RevokedAt = g?.RevokedAt, Scope = g?.Scope ?? "RecruiterProfile" }; }));
+}).RequireAuthorization(policy => policy.RequireRole("Student"));
+
+app.MapPut("/api/candidates/{candidateId:guid}/sharing/{organizationId:guid}", async (Guid candidateId, Guid organizationId, UpdateCandidateSharingRequestDto request, ClaimsPrincipal user, AxiHireDbContext context, CancellationToken ct) =>
+{
+    if (RequiredClaimGuid(user, "candidate_id") != candidateId) return Results.Forbid();
+    if (!await context.RecruiterOrganizations.AnyAsync(x => x.Id == organizationId && x.IsVerified, ct)) return Results.NotFound();
+    var grant = await context.CandidateSharingGrants.SingleOrDefaultAsync(x => x.CandidatePassportSnapshotId == candidateId && x.RecruiterOrganizationId == organizationId, ct);
+    if (grant is null) { grant = new CandidateSharingGrant { CandidatePassportSnapshotId = candidateId, RecruiterOrganizationId = organizationId }; context.CandidateSharingGrants.Add(grant); }
+    grant.IsActive = request.IsActive; grant.Scope = string.IsNullOrWhiteSpace(request.Scope) ? "RecruiterProfile" : request.Scope.Trim(); grant.ExpiresAt = request.ExpiresAt; grant.ChangedByCredentialId = RequiredClaimGuid(user, ClaimTypes.NameIdentifier);
+    if (request.IsActive) { grant.GrantedAt = DateTime.UtcNow; grant.RevokedAt = null; } else { grant.RevokedAt = DateTime.UtcNow; foreach (var invite in await context.CandidateVerificationInvites.Where(x => x.CandidatePassportSnapshotId == candidateId && x.RecruiterOrganizationId == organizationId && x.Status != "Revoked").ToListAsync(ct)) invite.Status = "Revoked"; }
+    await context.SaveChangesAsync(ct); return Results.Ok(new CandidateSharingDto { OrganizationId = organizationId, IsActive = grant.IsActive, GrantedAt = grant.GrantedAt, ExpiresAt = grant.ExpiresAt, RevokedAt = grant.RevokedAt, Scope = grant.Scope });
+}).RequireAuthorization(policy => policy.RequireRole("Student"));
 app.MapGet("/api/verify/{verificationCode}", async (
     string verificationCode,
     ICandidateVerificationService candidateService,
@@ -607,8 +659,92 @@ app.MapGet("/api/verify/{verificationCode}", async (
     return candidate == null ? Results.NotFound() : Results.Ok(candidate);
 });
 
+app.MapPost("/api/internal/integration-events", async (
+    QueueIntegrationEventRequestDto request,
+    HttpRequest httpRequest,
+    IConfiguration configuration,
+    IIntegrationEventService eventService,
+    CancellationToken cancellationToken) =>
+{
+    var configuredKey = configuration["IntegrationEvents:ApiKey"];
+    if (string.IsNullOrWhiteSpace(configuredKey) ||
+        !string.Equals(httpRequest.Headers["X-AxiCore-Event-Key"], configuredKey, StringComparison.Ordinal))
+    {
+        return Results.Unauthorized();
+    }
+
+    var eventId = await eventService.EnqueueAsync(request, cancellationToken);
+    return Results.Accepted($"/api/internal/integration-events/{eventId}", new { eventId });
+});
+
+app.MapGet("/api/internal/integration-events", async (
+    int take,
+    IIntegrationEventService eventService,
+    CancellationToken cancellationToken) =>
+{
+    return Results.Ok(await eventService.GetRecentAsync(take == 0 ? 25 : take, cancellationToken));
+}).RequireAuthorization(policy => policy.RequireRole("Admin"));
+
+app.MapPost("/api/passport/users/{axiCoreUserId:guid}/synchronize", async (
+    Guid axiCoreUserId,
+    IIntegrationEventService eventService,
+    CancellationToken cancellationToken) =>
+{
+    var eventId = await eventService.EnqueuePassportRefreshAsync(
+        axiCoreUserId,
+        "ManualSynchronizationRequested",
+        cancellationToken);
+    return Results.Accepted($"/api/internal/integration-events/{eventId}", new { eventId });
+}).RequireAuthorization(policy => policy.RequireRole("Admin"));
+
+app.MapGet("/api/passport/users/{axiCoreUserId:guid}/recommendations", async (
+    Guid axiCoreUserId,
+    bool refresh,
+    IAiRecommendationService recommendationService,
+    CancellationToken cancellationToken) =>
+{
+    var recommendation = await recommendationService.GetAsync(axiCoreUserId, refresh, cancellationToken);
+    return recommendation == null ? Results.NotFound() : Results.Ok(recommendation);
+}).RequireAuthorization(policy => policy.RequireRole("Admin"));
+
+app.MapPost("/api/passport/candidates/{candidateId:guid}/evidence", async (
+    Guid candidateId, SaveTalentEvidenceRequestDto request, ITalentPassportService service, CancellationToken cancellationToken) =>
+{
+    try
+    {
+        var evidence = await service.AddEvidenceAsync(candidateId, request, cancellationToken);
+        return evidence is null ? Results.NotFound() : Results.Created($"/api/passport/candidates/{candidateId}/evidence/{evidence.Id}", evidence);
+    }
+    catch (ArgumentException exception)
+    {
+        return Results.BadRequest(new { error = exception.Message });
+    }
+}).RequireAuthorization(policy => policy.RequireRole("Admin"));
+
+app.MapDelete("/api/passport/candidates/{candidateId:guid}/evidence/{evidenceId:guid}", async (
+    Guid candidateId, Guid evidenceId, ITalentPassportService service, CancellationToken cancellationToken) =>
+    await service.DeleteEvidenceAsync(candidateId, evidenceId, cancellationToken) ? Results.NoContent() : Results.NotFound())
+    .RequireAuthorization(policy => policy.RequireRole("Admin"));
+
+app.MapPost("/api/jobs/{jobId:guid}/fit", async (
+    Guid jobId, RoleFitRequestDto request, ClaimsPrincipal user, AxiHireDbContext context, ICandidateVerificationService candidateService, ITalentPassportService service, CancellationToken cancellationToken) =>
+{
+    var organizationId = RequiredClaimGuid(user, "organization_id");
+    if (!await context.JobPostings.AnyAsync(x => x.Id == jobId && x.RecruiterOrganizationId == organizationId, cancellationToken) ||
+        await candidateService.GetCandidateAsync(request.CandidateId, organizationId, cancellationToken) is null) return Results.NotFound();
+    var fit = await service.CalculateRoleFitAsync(jobId, request, cancellationToken);
+    return fit is null ? Results.NotFound() : Results.Ok(fit);
+}).RequireAuthorization(policy => policy.RequireRole("Employer"));
+
+app.MapPost("/api/jobs/{jobId:guid}/compare", async (
+    Guid jobId, CandidateComparisonRequestDto request, ITalentPassportService service, CancellationToken cancellationToken) =>
+    Results.Ok(await service.CompareCandidatesAsync(jobId, request, cancellationToken)))
+    .RequireAuthorization(policy => policy.RequireRole("Employer"));
 app.Run();
 
+/// <summary>
+/// Resolves data protection keys path for the current component.
+/// </summary>
 static string ResolveDataProtectionKeysPath(
     WebApplicationBuilder builder,
     string applicationName)
@@ -625,6 +761,9 @@ static string ResolveDataProtectionKeysPath(
         : Path.Combine(builder.Environment.ContentRootPath, "DataProtectionKeys");
 }
 
+/// <summary>
+/// Retrieves allowed origins for the current component.
+/// </summary>
 static string[] GetAllowedOrigins(
     IConfiguration configuration,
     params string[] defaults)
@@ -649,6 +788,9 @@ static string[] GetAllowedOrigins(
         : defaults;
 }
 
+/// <summary>
+/// Finds credential for the current component.
+/// </summary>
 static async Task<AxiHireUserCredential?> FindCredentialAsync(
     AxiHireDbContext hireContext,
     string loginId,
@@ -670,8 +812,12 @@ static async Task<AxiHireUserCredential?> FindCredentialAsync(
             cancellationToken);
 }
 
-static AxiHireLoginDto ToLoginDto(AxiHireUserCredential credential) => new()
+/// <summary>
+/// Performs the to login dto operation for the current component.
+/// </summary>
+static AxiHireLoginDto ToLoginDto(AxiHireUserCredential credential, IConfiguration configuration) => new()
 {
+    Token = CreateToken(credential, configuration),
     Role = credential.Role,
     UserName = credential.UserName,
     Email = credential.Email,
@@ -681,13 +827,41 @@ static AxiHireLoginDto ToLoginDto(AxiHireUserCredential credential) => new()
     MustChangePassword = credential.MustChangePassword
 };
 
+/// <summary>
+/// Creates token for the current component.
+/// </summary>
+static string CreateToken(AxiHireUserCredential credential, IConfiguration configuration)
+{
+    var claims = new List<Claim> { new(ClaimTypes.NameIdentifier, credential.Id.ToString()), new(ClaimTypes.Name, credential.DisplayName), new(ClaimTypes.Email, credential.Email), new(ClaimTypes.Role, credential.Role) };
+    if (credential.CandidatePassportSnapshotId.HasValue) claims.Add(new Claim("candidate_id", credential.CandidatePassportSnapshotId.Value.ToString()));
+    if (credential.RecruiterOrganizationId.HasValue) claims.Add(new Claim("organization_id", credential.RecruiterOrganizationId.Value.ToString()));
+    var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(configuration["Jwt:Key"]!));
+    var token = new JwtSecurityToken(configuration["Jwt:Issuer"], configuration["Jwt:Audience"], claims, expires: DateTime.UtcNow.AddMinutes(configuration.GetValue<double>("Jwt:DurationInMinutes", 480)), signingCredentials: new SigningCredentials(key, SecurityAlgorithms.HmacSha256));
+    return new JwtSecurityTokenHandler().WriteToken(token);
+}
+/// <summary>
+/// Performs the required claim guid operation for the current component.
+/// </summary>
+static Guid RequiredClaimGuid(ClaimsPrincipal user, string claimType)
+{
+    var value = user.FindFirstValue(claimType);
+    if (!Guid.TryParse(value, out var id)) throw new UnauthorizedAccessException($"Required claim '{claimType}' is missing.");
+    return id;
+}
+/// <summary>
+/// Normalizes login for the current component.
+/// </summary>
 static string NormalizeLogin(string value) =>
     value.Trim().ToUpperInvariant();
 
+/// <summary>
+/// Performs the to job dto operation for the current component.
+/// </summary>
 static JobPostingDto ToJobDto(
     JobPosting job,
     CandidatePassportSnapshot? candidate,
     int applicationCount,
+    int filledVacancies,
     bool hasApplied)
 {
     return new JobPostingDto
@@ -706,15 +880,23 @@ static JobPostingDto ToJobDto(
         ExperienceLevel = job.ExperienceLevel,
         SalaryRange = job.SalaryRange,
         MinimumReadinessScore = job.MinimumReadinessScore,
+        VacancyCount = job.VacancyCount,
+        FilledVacancies = filledVacancies,
         Status = job.Status,
         PostedAt = job.PostedAt,
         ClosesAt = job.ClosesAt,
+        ClosedAt = job.ClosedAt,
+        CloseReasonCode = job.CloseReasonCode,
+        CloseReasonText = job.CloseReasonText,
         ApplicationCount = applicationCount,
         HasApplied = hasApplied,
         MatchScore = candidate == null ? 0 : CalculateJobMatch(job, candidate)
     };
 }
 
+/// <summary>
+/// Performs the to application dto operation for the current component.
+/// </summary>
 static JobApplicationDto ToApplicationDto(JobApplication application)
 {
     return new JobApplicationDto
@@ -728,13 +910,38 @@ static JobApplicationDto ToApplicationDto(JobApplication application)
         CandidateEmail = application.CandidatePassportSnapshot.EmailAddress,
         CandidatePrimarySkill = application.CandidatePassportSnapshot.PrimarySkill,
         CandidateReadinessScore = application.CandidatePassportSnapshot.ReadinessScore,
+        CandidateEmploymentStatus = application.CandidatePassportSnapshot.EmploymentStatus,
         Status = application.Status,
         MatchScore = application.MatchScore,
         CoverNote = application.CoverNote,
-        AppliedAt = application.AppliedAt
+        AppliedAt = application.AppliedAt,
+        UpdatedAt = application.UpdatedAt
     };
 }
 
+/// <summary>
+/// Converts a service workflow result into a consistent HTTP response.
+/// </summary>
+static IResult ToWorkflowHttpResult<T>(HiringWorkflowResult<T> result)
+{
+    if (result.Succeeded)
+    {
+        return Results.Ok(result.Value);
+    }
+
+    var problem = new { error = result.ErrorCode, message = result.Message };
+    return result.ErrorCode switch
+    {
+        "NotFound" => Results.NotFound(problem),
+        "Conflict" => Results.Conflict(problem),
+        "Forbidden" => Results.Json(problem, statusCode: StatusCodes.Status403Forbidden),
+        _ => Results.BadRequest(problem)
+    };
+}
+
+/// <summary>
+/// Calculates job match for the current component.
+/// </summary>
 static int CalculateJobMatch(JobPosting job, CandidatePassportSnapshot candidate)
 {
     var score = 0;
@@ -749,6 +956,9 @@ static int CalculateJobMatch(JobPosting job, CandidatePassportSnapshot candidate
     return Math.Clamp(score, 0, 100);
 }
 
+/// <summary>
+/// Performs the overlap score operation for the current component.
+/// </summary>
 static int OverlapScore(string required, string actual, int maxScore)
 {
     var requiredTokens = Tokens(required);
@@ -761,6 +971,9 @@ static int OverlapScore(string required, string actual, int maxScore)
     return Math.Clamp((int)Math.Round(maxScore * (matches / (decimal)requiredTokens.Count)), 0, maxScore);
 }
 
+/// <summary>
+/// Performs the tokens operation for the current component.
+/// </summary>
 static List<string> Tokens(string value)
 {
     return string.IsNullOrWhiteSpace(value)
@@ -773,6 +986,9 @@ static List<string> Tokens(string value)
             .ToList();
 }
 
+/// <summary>
+/// Performs the contains operation for the current component.
+/// </summary>
 static bool Contains(string value, string? search)
 {
     return !string.IsNullOrWhiteSpace(value) &&

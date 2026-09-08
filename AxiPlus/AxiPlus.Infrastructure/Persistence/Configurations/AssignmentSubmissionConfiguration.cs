@@ -6,9 +6,12 @@ namespace AxiPlus.Infrastructure.Persistence.Configurations;
 
 public class AssignmentSubmissionConfiguration
     : IEntityTypeConfiguration<AssignmentSubmission>
-{       
+{
+    /// <summary>
+    /// Performs the configure operation for AssignmentSubmissionConfiguration.
+    /// </summary>
     public void Configure(EntityTypeBuilder<AssignmentSubmission> builder)
-   {
+    {
         builder.HasKey(x => x.Id);
 
         builder.Property(x => x.SubmissionLink)
@@ -21,7 +24,7 @@ public class AssignmentSubmissionConfiguration
         builder.Property(x => x.Feedback)
             .HasMaxLength(2000);
 
-        builder.HasIndex(x => new{ x.AssignmentId, x.StudentId })
+        builder.HasIndex(x => new { x.AssignmentId, x.StudentId })
             .IsUnique();
 
         builder.HasOne(x => x.Assignment)

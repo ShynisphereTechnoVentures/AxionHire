@@ -5,9 +5,12 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 namespace AxiPlus.Infrastructure.Persistence.Configurations;
 
 public class MeetingRequestConfiguration : IEntityTypeConfiguration<MeetingRequest>
-{    
+{
+    /// <summary>
+    /// Performs the configure operation for MeetingRequestConfiguration.
+    /// </summary>
     public void Configure(EntityTypeBuilder<MeetingRequest> builder)
-   {
+    {
         builder.HasKey(x => x.Id);
 
         builder.Property(x => x.MeetingLink).HasMaxLength(1000);
@@ -15,10 +18,7 @@ public class MeetingRequestConfiguration : IEntityTypeConfiguration<MeetingReque
         builder.Property(x => x.StudentResponseNote).HasMaxLength(1000);
         builder.Property(x => x.MentorFollowUpNote).HasMaxLength(1000);
 
-        builder.HasOne(x => x.MentorUser)
-            .WithMany()
-            .HasForeignKey(x => x.MentorUserId)
-            .OnDelete(DeleteBehavior.Restrict);
+        builder.HasIndex(x => x.MentorUserId);
 
         builder.HasOne(x => x.Student)
             .WithMany()

@@ -13,6 +13,9 @@ public sealed class FunctionTrace : IDisposable
     private readonly string _functionName;
     private bool _disposed;
 
+    /// <summary>
+    /// Initializes a new instance of FunctionTrace.
+    /// </summary>
     private FunctionTrace(ILogger? logger, string fileName, string functionName)
     {
         _logger = logger;
@@ -21,6 +24,9 @@ public sealed class FunctionTrace : IDisposable
         Write($"Entering -> {_fileName} -> {_functionName}");
     }
 
+    /// <summary>
+    /// Performs the enter operation for FunctionTrace.
+    /// </summary>
     public static FunctionTrace Enter(ILogger? logger, string fileName, string functionName)
     {
         Console.WriteLine("Entering -> FunctionTrace.cs -> Enter");
@@ -39,6 +45,9 @@ public sealed class FunctionTrace : IDisposable
         }
     }
 
+    /// <summary>
+    /// Performs the exception operation for FunctionTrace.
+    /// </summary>
     public void Exception(Exception exception)
     {
         Console.WriteLine("Entering -> FunctionTrace.cs -> Exception");
@@ -148,6 +157,9 @@ public sealed class FunctionTrace : IDisposable
         }
     }
 
+    /// <summary>
+    /// Performs the dispose operation for FunctionTrace.
+    /// </summary>
     public void Dispose()
     {
         if (_disposed)
@@ -159,6 +171,9 @@ public sealed class FunctionTrace : IDisposable
         _disposed = true;
     }
 
+    /// <summary>
+    /// Performs the write operation for FunctionTrace.
+    /// </summary>
     private void Write(string message, Exception? exception = null)
     {
         Console.WriteLine(message);

@@ -1,0 +1,327 @@
+@using AxiPlus.Domain.Enums
+@using AxiPlus.Web.Models.AdminPortal
+@using AxiPlus.Web.Services
+
+@inject AdminPortalApiService AdminService
+@inject ISnackbar Snackbar
+
+<MudGrid>
+    <MudItem xs="12" md="4">
+        <MudPaper Class="surface-card pa-5">
+            <MudText Typo="Typo.h6">Create timetable entry</MudText>
+            <MudText Typo="Typo.body2" Color="Color.Secondary" Class="mb-4">
+                The selected batch schedule is visible to every student assigned to that batch.
+            </MudText>
+
+            <MudSelect T="Guid"
+                       Label="Batch"
+                       Variant="Variant.Outlined"
+                       Value="@selectedBatchId"
+                       ValueChanged="OnBatchChangedAsync"
+                       Class="mb-3">
+                @foreach (var batch in Batches)
+                {
+                    <MudSelectItem T="Guid" Value="@batch.Id">
+                        @batch.Name / @batch.TrackName
+                    </MudSelectItem>
+                }
+            </MudSelect>
+
+            <MudSelect T="DayOfWeek"
+                       Label="Day"
+                       Variant="Variant.Outlined"
+                       @bind-Value="entryDay"
+                       Class="mb-3">
+                @foreach (var day in WeekDays)
+                {
+                    <MudSelectItem T="DayOfWeek" Value="@day">@day</MudSelectItem>
+                }
+            </MudSelect>
+
+            <MudSelect T="TimetableActivityType"
+                       Label="Activity type"
+                       Variant="Variant.Outlined"
+                       @bind-Value="entryActivityType"
+                       Class="mb-3">
+                @foreach (var activityType in Enum.GetValues<TimetableActivityType>())
+                {
+                    <MudSelectItem T="TimetableActivityType" Value="@activityType">@activityType</MudSelectItem>
+                }
+            </MudSelect>
+
+            <MudGrid>
+                <MudItem xs="6">
+                    <MudTimePicker Label="Starts"
+                                   Variant="Variant.Outlined"
+                                   AmPm="true"
+                                   @bind-Time="entryStart" />
+                </MudItem>
+                <MudItem xs="6">
+                    <MudTimePicker Label="Ends"
+                                   Variant="Variant.Outlined"
+                                   AmPm="true"
+                                   @bind-Time="entryEnd" />
+                </MudItem>
+            </MudGrid>
+
+            <MudTextField T="string"
+                          Label="Class or subject"
+                          Variant="Variant.Outlined"
+                          @bind-Value="entryTitle"
+                          Class="my-3" />
+            <MudTextField T="string"
+                          Label="Learning format"
+                          Variant="Variant.Outlined"
+                          @bind-Value="entryFormat"
+                          Class="mb-3" />
+            <MudTextField T="string"
+                          Label="Purpose"
+                          Variant="Variant.Outlined"
+                          Lines="3"
+                          @bind-Value="entryPurpose"
+                          Class="mb-3" />
+            <MudTextField T="string"
+                          Label="Room or location"
+                          Variant="Variant.Outlined"
+                          @bind-Value="entryLocation"
+                          Class="mb-3" />
+            <MudTextField T="string"
+                          Label="Meeting link"
+                          Variant="Variant.Outlined"
+                          @bind-Value="entryMeetingLink"
+                          Class="mb-4" />
+
+            <MudStack Row="true" Spacing="2">
+                <MudButton Variant="Variant.Filled"
+                           Color="Color.Primary"
+                           Disabled="@isSaving"
+                           OnClick="SaveAsync">
+                    @(editingEntryId.HasValue ? "Update" : "Add")
+                </MudButton>
+                @if (editingEntryId.HasValue)
+                {
+                    <MudButton Variant="Variant.Text" OnClick="ResetForm">Cancel</MudButton>
+                }
+            </MudStack>
+        </MudPaper>
+    </MudItem>
+
+    <MudItem xs="12" md="8">
+        <MudPaper Class="surface-card pa-5">
+            <MudStack Row="true"
+                      AlignItems="AlignItems.Center"
+                      Justify="Justify.SpaceBetween"
+                      Class="mb-4">
+                <div>
+                    <MudText Typo="Typo.h6">Published weekly timetable</MudText>
+                    <MudText Typo="Typo.caption" Color="Color.Secondary">
+                        Overlapping sessions on the same day are rejected.
+                    </MudText>
+                </div>
+                <MudButton Variant="Variant.Text"
+                           StartIcon="@Icons.Material.Filled.Refresh"
+                           OnClick="LoadEntriesAsync">
+                    Refresh
+                </MudButton>
+            </MudStack>
+
+            @if (isLoading)
+            {
+                <MudProgressCircular Indeterminate="true" />
+            }
+            else if (entries.Count == 0)
+            {
+                <MudAlert Severity="Severity.Info">
+                    No timetable entries have been published for this batch.
+                </MudAlert>
+            }
+            else
+            {
+                <MudTable T="AdminBatchTimetableEntryModel"
+                          Items="entries"
+                          Dense="true"
+                          Hover="true">
+                    <HeaderContent>
+                        <MudTh>Day</MudTh>
+                        <MudTh>Time</MudTh>
+                        <MudTh>Activity</MudTh>
+                        <MudTh>Session</MudTh>
+                        <MudTh>Location</MudTh>
+                        <MudTh></MudTh>
+                    </HeaderContent>
+                    <RowTemplate>
+                        <MudTd DataLabel="Day">@context.DayOfWeek</MudTd>
+                        <MudTd DataLabel="Time">
+                            @context.StartTime.ToString("hh:mm tt") - @context.EndTime.ToString("hh:mm tt")
+                            <MudText Typo="Typo.caption" Color="Color.Secondary">@context.Format</MudText>
+                        </MudTd>
+                        <MudTd DataLabel="Activity">
+                            <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined">
+                                @context.ActivityType
+                            </MudChip>
+                        </MudTd>
+                        <MudTd DataLabel="Session">
+                            <MudText Typo="Typo.body2">@context.Title</MudText>
+                            <MudText Typo="Typo.caption" Color="Color.Secondary">@context.Purpose</MudText>
+                        </MudTd>
+                        <MudTd DataLabel="Location">@context.Location</MudTd>
+                        <MudTd>
+                            <MudIconButton Icon="@Icons.Material.Filled.Edit"
+                                           Color="Color.Primary"
+                                           OnClick="@(() => Edit(context))" />
+                            <MudIconButton Icon="@Icons.Material.Filled.Delete"
+                                           Color="Color.Error"
+                                           OnClick="@(() => DeleteAsync(context))" />
+                        </MudTd>
+                    </RowTemplate>
+                </MudTable>
+            }
+        </MudPaper>
+    </MudItem>
+</MudGrid>
+
+@code {
+    private static readonly DayOfWeek[] WeekDays =
+    {
+        DayOfWeek.Monday,
+        DayOfWeek.Tuesday,
+        DayOfWeek.Wednesday,
+        DayOfWeek.Thursday,
+        DayOfWeek.Friday,
+        DayOfWeek.Saturday,
+        DayOfWeek.Sunday
+    };
+
+    [Parameter]
+    public IReadOnlyList<AdminBatchModel> Batches { get; set; }
+        = Array.Empty<AdminBatchModel>();
+
+    private readonly List<AdminBatchTimetableEntryModel> entries = new();
+    private Guid selectedBatchId;
+    private Guid? editingEntryId;
+    private DayOfWeek entryDay = DayOfWeek.Monday;
+    private TimetableActivityType entryActivityType = TimetableActivityType.Class;
+    private TimeSpan? entryStart = new(9, 0, 0);
+    private TimeSpan? entryEnd = new(10, 0, 0);
+    private string entryTitle = string.Empty;
+    private string entryFormat = string.Empty;
+    private string entryPurpose = string.Empty;
+    private string entryLocation = string.Empty;
+    private string entryMeetingLink = string.Empty;
+    private bool isLoading;
+    private bool isSaving;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (selectedBatchId == Guid.Empty && Batches.Count > 0)
+        {
+            selectedBatchId = Batches[0].Id;
+            await LoadEntriesAsync();
+        }
+    }
+
+    private async Task OnBatchChangedAsync(Guid batchId)
+    {
+        selectedBatchId = batchId;
+        ResetForm();
+        await LoadEntriesAsync();
+    }
+
+    private async Task LoadEntriesAsync()
+    {
+        entries.Clear();
+        if (selectedBatchId == Guid.Empty)
+        {
+            return;
+        }
+
+        isLoading = true;
+        entries.AddRange(await AdminService.GetBatchTimetableAsync(selectedBatchId));
+        isLoading = false;
+    }
+
+    private async Task SaveAsync()
+    {
+        if (selectedBatchId == Guid.Empty ||
+            string.IsNullOrWhiteSpace(entryTitle) ||
+            entryStart == null ||
+            entryEnd == null ||
+            entryStart >= entryEnd)
+        {
+            Snackbar.Add("Select a batch and enter a valid title and time range.", Severity.Error);
+            return;
+        }
+
+        isSaving = true;
+        var model = new SaveAdminBatchTimetableEntryModel
+        {
+            DayOfWeek = entryDay,
+            StartTime = TimeOnly.FromTimeSpan(entryStart.Value),
+            EndTime = TimeOnly.FromTimeSpan(entryEnd.Value),
+            Title = entryTitle,
+            ActivityType = entryActivityType,
+            Format = entryFormat,
+            Purpose = entryPurpose,
+            Location = entryLocation,
+            MeetingLink = entryMeetingLink
+        };
+
+        var saved = editingEntryId.HasValue
+            ? await AdminService.UpdateBatchTimetableEntryAsync(
+                selectedBatchId,
+                editingEntryId.Value,
+                model)
+            : await AdminService.CreateBatchTimetableEntryAsync(
+                selectedBatchId,
+                model);
+        isSaving = false;
+
+        if (saved == null)
+        {
+            Snackbar.Add("The timetable entry could not be saved. Check for an overlapping session.", Severity.Error);
+            return;
+        }
+
+        Snackbar.Add("Timetable published for the batch.", Severity.Success);
+        ResetForm();
+        await LoadEntriesAsync();
+    }
+
+    private void Edit(AdminBatchTimetableEntryModel entry)
+    {
+        editingEntryId = entry.Id;
+        entryDay = entry.DayOfWeek;
+        entryActivityType = entry.ActivityType;
+        entryStart = entry.StartTime.ToTimeSpan();
+        entryEnd = entry.EndTime.ToTimeSpan();
+        entryTitle = entry.Title;
+        entryFormat = entry.Format;
+        entryPurpose = entry.Purpose;
+        entryLocation = entry.Location;
+        entryMeetingLink = entry.MeetingLink;
+    }
+
+    private async Task DeleteAsync(AdminBatchTimetableEntryModel entry)
+    {
+        if (await AdminService.DeleteBatchTimetableEntryAsync(entry.BatchId, entry.Id))
+        {
+            Snackbar.Add("Timetable entry deleted.", Severity.Success);
+            await LoadEntriesAsync();
+        }
+    }
+
+    private void ResetForm()
+    {
+        editingEntryId = null;
+        entryDay = DayOfWeek.Monday;
+        entryActivityType = TimetableActivityType.Class;
+        entryStart = new TimeSpan(9, 0, 0);
+        entryEnd = new TimeSpan(10, 0, 0);
+        entryTitle = string.Empty;
+        entryFormat = string.Empty;
+        entryPurpose = string.Empty;
+        entryLocation = string.Empty;
+        entryMeetingLink = string.Empty;
+    }
+}
+

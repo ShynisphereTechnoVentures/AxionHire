@@ -16,6 +16,9 @@ public sealed class AxiForgeAdminController : ControllerBase
     private readonly AxiForgeDbContext _context;
     private readonly AppDbContext _axiPlusContext;
 
+    /// <summary>
+    /// Initializes a new instance of AxiForgeAdminController.
+    /// </summary>
     public AxiForgeAdminController(
         AxiForgeDbContext context,
         AppDbContext axiPlusContext)
@@ -286,6 +289,7 @@ public sealed class AxiForgeAdminController : ControllerBase
                 {
                     Title = step.Title.Trim(),
                     Description = step.Description.Trim(),
+                    ProblemId = step.ProblemId,
                     Order = step.Order
                 });
             }
@@ -931,7 +935,7 @@ public sealed class AxiForgeAdminController : ControllerBase
                     roadmap.CompanyTags,
                     roadmap.IsPublished,
                     roadmap.ApprovalStatus,
-                    roadmap.Steps.Select(x => new SaveAxiForgeRoadmapStepDto(x.Title, x.Description, x.Order)).ToList()), cancellationToken);
+                    roadmap.Steps.Select(x => new SaveAxiForgeRoadmapStepDto(x.Title, x.Description, x.ProblemId, x.Order)).ToList()), cancellationToken);
             }
 
             foreach (var assessment in bundle.Assessments)
@@ -965,6 +969,9 @@ public sealed class AxiForgeAdminController : ControllerBase
         }
     }
 
+    /// <summary>
+    /// Builds slug for AxiForgeAdminController.
+    /// </summary>
     private static string BuildSlug(string? requestedSlug, string title)
     {
         Console.WriteLine("Entering -> AxiPlus.API -> Controllers -> AxiForgeAdminController.cs -> BuildSlug");
@@ -995,6 +1002,9 @@ public sealed class AxiForgeAdminController : ControllerBase
         }
     }
 
+    /// <summary>
+    /// Normalizes option for AxiForgeAdminController.
+    /// </summary>
     private static string NormalizeOption(string option)
     {
         Console.WriteLine("Entering -> AxiPlus.API -> Controllers -> AxiForgeAdminController.cs -> NormalizeOption");
@@ -1017,6 +1027,9 @@ public sealed class AxiForgeAdminController : ControllerBase
         }
     }
 
+    /// <summary>
+    /// Normalizes taxonomy type for AxiForgeAdminController.
+    /// </summary>
     private static string NormalizeTaxonomyType(string taxonomyType)
     {
         var normalized = taxonomyType.Trim();
@@ -1025,6 +1038,9 @@ public sealed class AxiForgeAdminController : ControllerBase
             : "Class";
     }
 
+    /// <summary>
+    /// Applies authoring state for AxiForgeAdminController.
+    /// </summary>
     private static void ApplyAuthoringState(
         CodingProblem problem,
         bool requestedPublish,
@@ -1039,6 +1055,9 @@ public sealed class AxiForgeAdminController : ControllerBase
         }
     }
 
+    /// <summary>
+    /// Applies authoring state for AxiForgeAdminController.
+    /// </summary>
     private static void ApplyAuthoringState(
         RoadmapTemplate roadmap,
         bool requestedPublish,
@@ -1053,6 +1072,9 @@ public sealed class AxiForgeAdminController : ControllerBase
         }
     }
 
+    /// <summary>
+    /// Applies authoring state for AxiForgeAdminController.
+    /// </summary>
     private static void ApplyAuthoringState(
         AssessmentTemplate assessment,
         bool requestedPublish,
@@ -1067,6 +1089,9 @@ public sealed class AxiForgeAdminController : ControllerBase
         }
     }
 
+    /// <summary>
+    /// Normalizes approval status for AxiForgeAdminController.
+    /// </summary>
     private static string NormalizeApprovalStatus(string? status, bool requestedPublish)
     {
         if (requestedPublish && string.IsNullOrWhiteSpace(status))
@@ -1084,6 +1109,9 @@ public sealed class AxiForgeAdminController : ControllerBase
         };
     }
 
+    /// <summary>
+    /// Updates approval state for AxiForgeAdminController.
+    /// </summary>
     private async Task<bool> UpdateApprovalStateAsync(
         string contentType,
         Guid id,
@@ -1154,6 +1182,9 @@ public sealed class AxiForgeAdminController : ControllerBase
         return false;
     }
 
+    /// <summary>
+    /// Performs the to problem dto operation for AxiForgeAdminController.
+    /// </summary>
     private static AxiForgeAdminProblemDto ToProblemDto(CodingProblem problem)
     {
         Console.WriteLine("Entering -> AxiPlus.API -> Controllers -> AxiForgeAdminController.cs -> ToProblemDto");
@@ -1199,6 +1230,9 @@ public sealed class AxiForgeAdminController : ControllerBase
         }
     }
 
+    /// <summary>
+    /// Performs the to roadmap dto operation for AxiForgeAdminController.
+    /// </summary>
     private static AxiForgeAdminRoadmapDto ToRoadmapDto(RoadmapTemplate roadmap)
     {
         Console.WriteLine("Entering -> AxiPlus.API -> Controllers -> AxiForgeAdminController.cs -> ToRoadmapDto");
@@ -1219,7 +1253,7 @@ public sealed class AxiForgeAdminController : ControllerBase
                 roadmap.ApprovedBy,
                 roadmap.RejectionReason,
                 roadmap.Steps.OrderBy(x => x.Order).Select(x =>
-                    new AxiForgeAdminRoadmapStepDto(x.Id, x.Title, x.Description, x.Order)).ToList());
+                    new AxiForgeAdminRoadmapStepDto(x.Id, x.Title, x.Description, x.ProblemId, x.Order)).ToList());
         }
         catch (Exception ex)
         {
@@ -1232,6 +1266,9 @@ public sealed class AxiForgeAdminController : ControllerBase
         }
     }
 
+    /// <summary>
+    /// Performs the to assessment dto operation for AxiForgeAdminController.
+    /// </summary>
     private static AxiForgeAdminAssessmentDto ToAssessmentDto(AssessmentTemplate assessment)
     {
         Console.WriteLine("Entering -> AxiPlus.API -> Controllers -> AxiForgeAdminController.cs -> ToAssessmentDto");
@@ -1274,6 +1311,9 @@ public sealed class AxiForgeAdminController : ControllerBase
         }
     }
 
+    /// <summary>
+    /// Performs the write audit operation for AxiForgeAdminController.
+    /// </summary>
     private void WriteAudit(string entityType, Guid? entityId, string action, string summary)
     {
         Console.WriteLine("Entering -> AxiPlus.API -> Controllers -> AxiForgeAdminController.cs -> WriteAudit");
@@ -1302,6 +1342,9 @@ public sealed class AxiForgeAdminController : ControllerBase
         }
     }
 
+    /// <summary>
+    /// Retrieves actor email for AxiForgeAdminController.
+    /// </summary>
     private string GetActorEmail() =>
         User.FindFirstValue(ClaimTypes.Email) ??
         User.Identity?.Name ??
@@ -1405,11 +1448,13 @@ public sealed record AxiForgeAdminRoadmapStepDto(
     Guid Id,
     string Title,
     string Description,
+    Guid? ProblemId,
     int Order);
 
 public sealed record SaveAxiForgeRoadmapStepDto(
     string Title,
     string Description,
+    Guid? ProblemId,
     int Order);
 
 public sealed record AxiForgeAdminAssessmentDto(

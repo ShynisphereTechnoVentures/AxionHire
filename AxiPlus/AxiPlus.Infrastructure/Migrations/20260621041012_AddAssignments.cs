@@ -7,14 +7,14 @@ namespace AxiPlus.Infrastructure.Migrations
 {
     /// <inheritdoc />
     public partial class AddAssignments : Migration
-   {
+    {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
-       {
+        {
             migrationBuilder.CreateTable(
                 name: "Assignments",
                 columns: table => new
-               {
+                {
                     Id = table.Column<Guid>(type: "uuid", nullable: false),
                     BatchId = table.Column<Guid>(type: "uuid", nullable: false),
                     LessonId = table.Column<Guid>(type: "uuid", nullable: true),
@@ -27,25 +27,25 @@ namespace AxiPlus.Infrastructure.Migrations
                 },
                 constraints: table =>
                {
-                    table.PrimaryKey("PK_Assignments", x => x.Id);
-                    table.ForeignKey(
-                        name: "FK_Assignments_Batches_BatchId",
-                        column: x => x.BatchId,
-                        principalTable: "Batches",
-                        principalColumn: "Id",
-                        onDelete: ReferentialAction.Cascade);
-                    table.ForeignKey(
-                        name: "FK_Assignments_Lessons_LessonId",
-                        column: x => x.LessonId,
-                        principalTable: "Lessons",
-                        principalColumn: "Id",
-                        onDelete: ReferentialAction.SetNull);
-                });
+                   table.PrimaryKey("PK_Assignments", x => x.Id);
+                   table.ForeignKey(
+                       name: "FK_Assignments_Batches_BatchId",
+                       column: x => x.BatchId,
+                       principalTable: "Batches",
+                       principalColumn: "Id",
+                       onDelete: ReferentialAction.Cascade);
+                   table.ForeignKey(
+                       name: "FK_Assignments_Lessons_LessonId",
+                       column: x => x.LessonId,
+                       principalTable: "Lessons",
+                       principalColumn: "Id",
+                       onDelete: ReferentialAction.SetNull);
+               });
 
             migrationBuilder.CreateTable(
                 name: "AssignmentSubmissions",
                 columns: table => new
-               {
+                {
                     Id = table.Column<Guid>(type: "uuid", nullable: false),
                     AssignmentId = table.Column<Guid>(type: "uuid", nullable: false),
                     StudentId = table.Column<Guid>(type: "uuid", nullable: false),
@@ -59,20 +59,20 @@ namespace AxiPlus.Infrastructure.Migrations
                 },
                 constraints: table =>
                {
-                    table.PrimaryKey("PK_AssignmentSubmissions", x => x.Id);
-                    table.ForeignKey(
-                        name: "FK_AssignmentSubmissions_Assignments_AssignmentId",
-                        column: x => x.AssignmentId,
-                        principalTable: "Assignments",
-                        principalColumn: "Id",
-                        onDelete: ReferentialAction.Cascade);
-                    table.ForeignKey(
-                        name: "FK_AssignmentSubmissions_Students_StudentId",
-                        column: x => x.StudentId,
-                        principalTable: "Students",
-                        principalColumn: "Id",
-                        onDelete: ReferentialAction.Cascade);
-                });
+                   table.PrimaryKey("PK_AssignmentSubmissions", x => x.Id);
+                   table.ForeignKey(
+                       name: "FK_AssignmentSubmissions_Assignments_AssignmentId",
+                       column: x => x.AssignmentId,
+                       principalTable: "Assignments",
+                       principalColumn: "Id",
+                       onDelete: ReferentialAction.Cascade);
+                   table.ForeignKey(
+                       name: "FK_AssignmentSubmissions_Students_StudentId",
+                       column: x => x.StudentId,
+                       principalTable: "Students",
+                       principalColumn: "Id",
+                       onDelete: ReferentialAction.Cascade);
+               });
 
             migrationBuilder.CreateIndex(
                 name: "IX_Assignments_BatchId",
@@ -87,7 +87,7 @@ namespace AxiPlus.Infrastructure.Migrations
             migrationBuilder.CreateIndex(
                 name: "IX_AssignmentSubmissions_AssignmentId_StudentId",
                 table: "AssignmentSubmissions",
-                columns: new[]{ "AssignmentId", "StudentId" },
+                columns: new[] { "AssignmentId", "StudentId" },
                 unique: true);
 
             migrationBuilder.CreateIndex(
@@ -98,7 +98,7 @@ namespace AxiPlus.Infrastructure.Migrations
 
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
-       {
+        {
             migrationBuilder.DropTable(
                 name: "AssignmentSubmissions");
 

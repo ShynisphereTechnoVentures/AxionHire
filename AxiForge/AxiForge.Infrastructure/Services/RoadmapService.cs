@@ -13,6 +13,9 @@ public sealed class RoadmapService : IRoadmapService
     private readonly AxiForgeDbContext _context;
     private readonly ILogger<RoadmapService> _logger;
 
+    /// <summary>
+    /// Initializes a new instance of RoadmapService.
+    /// </summary>
     public RoadmapService(AxiForgeDbContext context, ILogger<RoadmapService> logger)
     {
         _context = context;
@@ -144,6 +147,9 @@ public sealed class RoadmapService : IRoadmapService
         }
     }
 
+    /// <summary>
+    /// Performs the to detail operation for RoadmapService.
+    /// </summary>
     private static RoadmapDetailDto ToDetail(RoadmapTemplate roadmap)
     {
         Console.WriteLine("Entering -> RoadmapService.cs -> ToDetail");
@@ -180,6 +186,9 @@ public sealed class RoadmapService : IRoadmapService
         }
     }
 
+    /// <summary>
+    /// Performs the to student dto operation for RoadmapService.
+    /// </summary>
     private static StudentRoadmapDto ToStudentDto(StudentRoadmap roadmap)
     {
         Console.WriteLine("Entering -> RoadmapService.cs -> ToStudentDto");

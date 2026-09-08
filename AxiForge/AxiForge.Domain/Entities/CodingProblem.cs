@@ -20,6 +20,8 @@ public sealed class CodingProblem
 
     public string Explanation { get; set; } = string.Empty;
 
+    public string HintsJson { get; set; } = "[]";
+
     public string Difficulty { get; set; } = "Easy";
 
     public string Topic { get; set; } = string.Empty;

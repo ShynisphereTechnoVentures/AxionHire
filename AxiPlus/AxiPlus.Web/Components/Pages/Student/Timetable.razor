@@ -1,0 +1,174 @@
+@page "/student/timetable"
+
+@using AxiPlus.Domain.Enums
+@using AxiPlus.Web.Models.StudentPortal
+@using AxiPlus.Web.Services
+
+@inject StudentPortalApiService StudentPortalService
+
+<div class="page-shell">
+    <div class="page-header">
+        <div>
+            <MudText Typo="Typo.h4">Weekly Timetable</MudText>
+            <MudText Typo="Typo.body2" Color="Color.Secondary">
+                Your curriculum learning rhythm for @(BatchName ?? "the assigned batch")
+            </MudText>
+        </div>
+    </div>
+
+    @if (isLoading)
+    {
+        <div class="loading-state">
+            <MudProgressCircular Indeterminate="true" />
+        </div>
+    }
+    else if (entries.Count == 0)
+    {
+        <MudAlert Severity="Severity.Info">
+            Your batch timetable has not been published yet. It will appear here after the administrator adds it.
+        </MudAlert>
+    }
+    else
+    {
+        <MudStack Row="true" Spacing="2" Class="mb-4" Style="flex-wrap: wrap;">
+            <MudChip T="string" Color="Color.Primary" Variant="Variant.Outlined"
+                     Icon="@Icons.Material.Filled.School">3 mentor sessions</MudChip>
+            <MudChip T="string" Color="Color.Info" Variant="Variant.Outlined"
+                     Icon="@Icons.Material.Filled.Code">5 practice sessions</MudChip>
+            <MudChip T="string" Color="Color.Secondary" Variant="Variant.Outlined"
+                     Icon="@Icons.Material.Filled.Assignment">1 weekly assignment</MudChip>
+        </MudStack>
+
+        <MudGrid>
+            @foreach (var day in WeekDays)
+            {
+                var dayEntries = EntriesFor(day);
+                if (dayEntries.Count == 0)
+                {
+                    continue;
+                }
+
+                <MudItem xs="12" lg="6">
+                    <MudPaper Class="surface-card pa-5 h-100">
+                        <MudStack Row="true"
+                                  AlignItems="AlignItems.Center"
+                                  Justify="Justify.SpaceBetween">
+                            <MudText Typo="Typo.h6">@day</MudText>
+                            <MudChip T="string" Size="Size.Small" Color="Color.Primary">
+                                @dayEntries.Count session@(dayEntries.Count == 1 ? string.Empty : "s")
+                            </MudChip>
+                        </MudStack>
+                        <MudDivider Class="my-3" />
+
+                        <MudStack Spacing="2">
+                            @foreach (var entry in dayEntries)
+                            {
+                                <MudPaper Outlined="true" Elevation="0" Class="pa-4">
+                                    <MudStack Row="true"
+                                              AlignItems="AlignItems.Center"
+                                              Justify="Justify.SpaceBetween"
+                                              Class="mb-1">
+                                        <MudText Typo="Typo.subtitle1">@entry.Title</MudText>
+                                        <MudChip T="string"
+                                                 Size="Size.Small"
+                                                 Variant="Variant.Outlined"
+                                                 Color="@ActivityColor(entry.ActivityType)">
+                                            @entry.ActivityType
+                                        </MudChip>
+                                    </MudStack>
+                                    <MudText Typo="Typo.body2" Color="Color.Secondary">
+                                        @entry.StartTime.ToString("hh:mm tt") - @entry.EndTime.ToString("hh:mm tt")
+                                    </MudText>
+                                    @if (!string.IsNullOrWhiteSpace(entry.Format))
+                                    {
+                                        <MudText Typo="Typo.caption" Style="display: block;">@entry.Format</MudText>
+                                    }
+                                    @if (!string.IsNullOrWhiteSpace(entry.Location))
+                                    {
+                                        <MudText Typo="Typo.caption" Color="Color.Secondary" Style="display: block;">@entry.Location</MudText>
+                                    }
+                                    @if (!string.IsNullOrWhiteSpace(entry.Purpose))
+                                    {
+                                        <MudText Typo="Typo.body2" Class="mt-2">@entry.Purpose</MudText>
+                                    }
+                                    @if (!string.IsNullOrWhiteSpace(entry.MeetingLink))
+                                    {
+                                        <MudButton Href="@entry.MeetingLink"
+                                                   Variant="Variant.Text"
+                                                   Color="@ActivityColor(entry.ActivityType)"
+                                                   StartIcon="@ActionIcon(entry.ActivityType)"
+                                                   Class="mt-2">
+                                            @ActionLabel(entry.ActivityType)
+                                        </MudButton>
+                                    }
+                                </MudPaper>
+                            }
+                        </MudStack>
+                    </MudPaper>
+                </MudItem>
+            }
+        </MudGrid>
+    }
+</div>
+
+@code {
+    private static readonly DayOfWeek[] WeekDays =
+    {
+        DayOfWeek.Monday,
+        DayOfWeek.Tuesday,
+        DayOfWeek.Wednesday,
+        DayOfWeek.Thursday,
+        DayOfWeek.Friday,
+        DayOfWeek.Saturday,
+        DayOfWeek.Sunday
+    };
+
+    private readonly List<StudentTimetableEntryModel> entries = new();
+    private bool isLoading = true;
+    private string? BatchName => entries.FirstOrDefault()?.BatchName;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        entries.AddRange(await StudentPortalService.GetTimetableAsync());
+        isLoading = false;
+        StateHasChanged();
+    }
+
+    private List<StudentTimetableEntryModel> EntriesFor(DayOfWeek day) => entries
+        .Where(x => x.DayOfWeek == day)
+        .OrderBy(x => x.StartTime)
+        .ToList();
+
+    /// <summary>
+    /// Selects a consistent visual color for each learning activity.
+    /// </summary>
+    private static Color ActivityColor(TimetableActivityType activityType) => activityType switch
+    {
+        TimetableActivityType.Practice => Color.Info,
+        TimetableActivityType.Assignment => Color.Secondary,
+        _ => Color.Primary
+    };
+
+    /// <summary>
+    /// Selects the destination icon shown on each timetable action.
+    /// </summary>
+    private static string ActionIcon(TimetableActivityType activityType) => activityType switch
+    {
+        TimetableActivityType.Practice => Icons.Material.Filled.Code,
+        TimetableActivityType.Assignment => Icons.Material.Filled.Assignment,
+        _ => Icons.Material.Filled.VideoCall
+    };
+
+    private static string ActionLabel(TimetableActivityType activityType) => activityType switch
+    {
+        TimetableActivityType.Practice => "Open practice",
+        TimetableActivityType.Assignment => "View assignment",
+        _ => "Join class"
+    };
+}
+

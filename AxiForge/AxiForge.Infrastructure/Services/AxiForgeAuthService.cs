@@ -21,6 +21,9 @@ public sealed class AxiForgeAuthService : IAuthService
     private readonly IEmailDeliveryService _emailDeliveryService;
     private readonly ILogger<AxiForgeAuthService> _logger;
 
+    /// <summary>
+    /// Initializes a new instance of AxiForgeAuthService.
+    /// </summary>
     public AxiForgeAuthService(
         AxiCoreDbContext context,
         IConfiguration configuration,
@@ -450,12 +453,18 @@ public sealed class AxiForgeAuthService : IAuthService
         }
     }
 
+    /// <summary>
+    /// Builds app link for AxiForgeAuthService.
+    /// </summary>
     private string BuildAppLink(string path, string token)
     {
-        var baseUrl = _configuration["EmailDelivery:AppBaseUrl"] ?? "http://localhost:5242";
+        const string baseUrl = "http://localhost:5242";
         return $"{baseUrl.TrimEnd('/')}{path}?token={Uri.EscapeDataString(token)}";
     }
 
+    /// <summary>
+    /// Validates purpose token for AxiForgeAuthService.
+    /// </summary>
     private Guid? ValidatePurposeToken(string token, string expectedPurpose)
     {
         if (string.IsNullOrWhiteSpace(token))
@@ -496,6 +505,9 @@ public sealed class AxiForgeAuthService : IAuthService
         }
     }
 
+    /// <summary>
+    /// Ensures role for AxiForgeAuthService.
+    /// </summary>
     private async Task EnsureRoleAsync(Guid userId, string roleName, CancellationToken cancellationToken)
     {
         var role = await _context.Roles
@@ -525,6 +537,9 @@ public sealed class AxiForgeAuthService : IAuthService
         }
     }
 
+    /// <summary>
+    /// Ensures product access for AxiForgeAuthService.
+    /// </summary>
     private void EnsureProductAccess(Guid userId, string productCode)
     {
         var exists = _context.UserProductAccess

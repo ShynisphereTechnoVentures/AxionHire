@@ -3,6 +3,7 @@ using AxiForge.Infrastructure.Data;
 using AxiHire.Application.DTOs;
 using AxiHire.Application.Interfaces;
 using AxiHire.Domain.Entities;
+using AxiHire.Domain.Policies;
 using AxiHire.Infrastructure.Data;
 using AxiPlus.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
@@ -20,6 +21,9 @@ public sealed class CandidateVerificationService : ICandidateVerificationService
     private readonly IConfiguration _configuration;
     private readonly ILogger<CandidateVerificationService> _logger;
 
+    /// <summary>
+    /// Initializes a new instance of CandidateVerificationService.
+    /// </summary>
     public CandidateVerificationService(
         AxiHireDbContext context,
         AppDbContext axiPlusContext,
@@ -39,6 +43,7 @@ public sealed class CandidateVerificationService : ICandidateVerificationService
     /// Returns only verification-ready summary data and avoids raw LMS or practice history.
     /// </summary>
     public async Task<List<CandidateSummaryDto>> GetCandidatesAsync(
+        Guid recruiterOrganizationId,
         CancellationToken cancellationToken = default)
     {
         using var trace = FunctionTrace.Enter(_logger, nameof(CandidateVerificationService), nameof(GetCandidatesAsync));
@@ -48,6 +53,9 @@ public sealed class CandidateVerificationService : ICandidateVerificationService
 
             var candidates = await _context.CandidatePassportSnapshots
                 .AsNoTracking()
+                .Where(x => x.EmployerProfileSharingConsent &&
+                    (!_context.CandidateSharingGrants.Any(g => g.CandidatePassportSnapshotId == x.Id && g.RecruiterOrganizationId == recruiterOrganizationId) ||
+                     _context.CandidateSharingGrants.Any(g => g.CandidatePassportSnapshotId == x.Id && g.RecruiterOrganizationId == recruiterOrganizationId && g.IsActive && (!g.ExpiresAt.HasValue || g.ExpiresAt > DateTime.UtcNow))))
                 .OrderByDescending(x => x.ReadinessScore)
                 .Select(x => new CandidateSummaryDto
                 {
@@ -64,6 +72,7 @@ public sealed class CandidateVerificationService : ICandidateVerificationService
                     WorkPreference = x.WorkPreference,
                     ReadinessScore = x.ReadinessScore,
                     VerificationStatus = x.VerificationStatus,
+                    EmploymentStatus = x.EmploymentStatus,
                     LastSyncedAt = x.LastSyncedAt
                 })
                 .ToListAsync(cancellationToken);
@@ -71,21 +80,21 @@ public sealed class CandidateVerificationService : ICandidateVerificationService
             var candidateIds = candidates.Select(x => x.Id).ToArray();
             var shortlistedIds = await _context.CandidateShortlistEntries
                 .AsNoTracking()
-                .Where(x => x.IsActive && candidateIds.Contains(x.CandidatePassportSnapshotId))
+                .Where(x => x.RecruiterOrganizationId == recruiterOrganizationId && x.IsActive && candidateIds.Contains(x.CandidatePassportSnapshotId))
                 .Select(x => x.CandidatePassportSnapshotId)
                 .Distinct()
                 .ToListAsync(cancellationToken);
 
             var inviteCounts = await _context.CandidateVerificationInvites
                 .AsNoTracking()
-                .Where(x => candidateIds.Contains(x.CandidatePassportSnapshotId))
+                .Where(x => x.RecruiterOrganizationId == recruiterOrganizationId && candidateIds.Contains(x.CandidatePassportSnapshotId))
                 .GroupBy(x => x.CandidatePassportSnapshotId)
                 .Select(x => new { CandidateId = x.Key, Count = x.Count(), Last = x.Max(i => i.InvitedAt) })
                 .ToListAsync(cancellationToken);
 
             var noteCounts = await _context.CandidateRecruiterNotes
                 .AsNoTracking()
-                .Where(x => candidateIds.Contains(x.CandidatePassportSnapshotId))
+                .Where(x => x.RecruiterOrganizationId == recruiterOrganizationId && candidateIds.Contains(x.CandidatePassportSnapshotId))
                 .GroupBy(x => x.CandidatePassportSnapshotId)
                 .Select(x => new { CandidateId = x.Key, Count = x.Count(), Last = x.Max(n => n.CreatedAt) })
                 .ToListAsync(cancellationToken);
@@ -116,11 +125,13 @@ public sealed class CandidateVerificationService : ICandidateVerificationService
     /// </summary>
     public async Task<CandidateDetailDto?> GetCandidateAsync(
         Guid candidateId,
+        Guid? recruiterOrganizationId,
         CancellationToken cancellationToken = default)
     {
         using var trace = FunctionTrace.Enter(_logger, nameof(CandidateVerificationService), nameof(GetCandidateAsync));
         try
         {
+            if (recruiterOrganizationId.HasValue && !await CanAccessAsync(candidateId, recruiterOrganizationId.Value, cancellationToken)) return null;
             var candidate = await _context.CandidatePassportSnapshots
                 .AsNoTracking()
                 .FirstOrDefaultAsync(x => x.Id == candidateId, cancellationToken);
@@ -133,7 +144,7 @@ public sealed class CandidateVerificationService : ICandidateVerificationService
             var invites = await _context.CandidateVerificationInvites
                 .AsNoTracking()
                 .Include(x => x.RecruiterOrganization)
-                .Where(x => x.CandidatePassportSnapshotId == candidate.Id)
+                .Where(x => x.CandidatePassportSnapshotId == candidate.Id && (!recruiterOrganizationId.HasValue || x.RecruiterOrganizationId == recruiterOrganizationId.Value))
                 .OrderByDescending(x => x.InvitedAt)
                 .Select(x => new CandidateInviteDto
                 {
@@ -151,13 +162,13 @@ public sealed class CandidateVerificationService : ICandidateVerificationService
 
             var shortlist = await _context.CandidateShortlistEntries
                 .AsNoTracking()
-                .Where(x => x.CandidatePassportSnapshotId == candidate.Id && x.IsActive)
+                .Where(x => x.CandidatePassportSnapshotId == candidate.Id && x.IsActive && (!recruiterOrganizationId.HasValue || x.RecruiterOrganizationId == recruiterOrganizationId.Value))
                 .OrderByDescending(x => x.ShortlistedAt)
                 .FirstOrDefaultAsync(cancellationToken);
 
             var notes = await _context.CandidateRecruiterNotes
                 .AsNoTracking()
-                .Where(x => x.CandidatePassportSnapshotId == candidate.Id)
+                .Where(x => x.CandidatePassportSnapshotId == candidate.Id && (!recruiterOrganizationId.HasValue || x.RecruiterOrganizationId == recruiterOrganizationId.Value))
                 .OrderByDescending(x => x.CreatedAt)
                 .Select(x => new CandidateNoteDto
                 {
@@ -173,7 +184,7 @@ public sealed class CandidateVerificationService : ICandidateVerificationService
 
             var accessAudit = await _context.CandidateAccessAuditEntries
                 .AsNoTracking()
-                .Where(x => x.CandidatePassportSnapshotId == candidate.Id)
+                .Where(x => x.CandidatePassportSnapshotId == candidate.Id && (!recruiterOrganizationId.HasValue || x.RecruiterOrganizationId == recruiterOrganizationId.Value))
                 .OrderByDescending(x => x.CreatedAt)
                 .Take(20)
                 .Select(x => new CandidateAccessAuditDto
@@ -197,6 +208,8 @@ public sealed class CandidateVerificationService : ICandidateVerificationService
                 SkillSummary = candidate.SkillSummary,
                 ReadinessScore = candidate.ReadinessScore,
                 VerificationStatus = candidate.VerificationStatus,
+                EmploymentStatus = candidate.EmploymentStatus,
+                HiredAt = candidate.HiredAt,
                 LastSyncedAt = candidate.LastSyncedAt,
                 IsShortlisted = shortlist != null,
                 ShortlistedAt = shortlist?.ShortlistedAt,
@@ -213,8 +226,12 @@ public sealed class CandidateVerificationService : ICandidateVerificationService
         }
     }
 
+    /// <summary>
+    /// Creates invite for CandidateVerificationService.
+    /// </summary>
     public async Task<CandidateInviteDto?> CreateInviteAsync(
         Guid candidateId,
+        Guid recruiterOrganizationId,
         CreateCandidateInviteRequestDto request,
         CancellationToken cancellationToken = default)
     {
@@ -229,24 +246,9 @@ public sealed class CandidateVerificationService : ICandidateVerificationService
                 return null;
             }
 
-            var organizationName = Clean(request.OrganizationName, "Recruiter Organization");
-            var contactEmail = CleanEmail(request.ContactEmail);
-            var organization = await _context.RecruiterOrganizations
-                .FirstOrDefaultAsync(
-                    x => x.ContactEmail == contactEmail || x.Name == organizationName,
-                    cancellationToken);
-
-            if (organization == null)
-            {
-                organization = new RecruiterOrganization
-                {
-                    Name = organizationName,
-                    ContactEmail = contactEmail,
-                    IsVerified = true,
-                    CreatedAt = DateTime.UtcNow
-                };
-                _context.RecruiterOrganizations.Add(organization);
-            }
+            if (!await CanAccessAsync(candidateId, recruiterOrganizationId, cancellationToken)) return null;
+            var organization = await _context.RecruiterOrganizations.SingleOrDefaultAsync(x => x.Id == recruiterOrganizationId && x.IsVerified, cancellationToken);
+            if (organization is null) return null;
 
             var verificationCode = $"AXH-{CreateToken(4)}".ToUpperInvariant();
             var accessToken = CreateToken(24);
@@ -263,7 +265,7 @@ public sealed class CandidateVerificationService : ICandidateVerificationService
             };
 
             _context.CandidateVerificationInvites.Add(invite);
-            AddAudit(candidate.Id, "InviteCreated", organization.Name, organization.ContactEmail, organization.Name);
+            AddAudit(candidate.Id, recruiterOrganizationId, "InviteCreated", organization.Name, organization.ContactEmail, organization.Name);
             await _context.SaveChangesAsync(cancellationToken);
 
             return new CandidateInviteDto
@@ -286,8 +288,12 @@ public sealed class CandidateVerificationService : ICandidateVerificationService
         }
     }
 
+    /// <summary>
+    /// Adds note for CandidateVerificationService.
+    /// </summary>
     public async Task<CandidateNoteDto?> AddNoteAsync(
         Guid candidateId,
+        Guid recruiterOrganizationId,
         SaveCandidateNoteRequestDto request,
         CancellationToken cancellationToken = default)
     {
@@ -297,6 +303,9 @@ public sealed class CandidateVerificationService : ICandidateVerificationService
             var exists = await _context.CandidatePassportSnapshots
                 .AnyAsync(x => x.Id == candidateId, cancellationToken);
 
+            if (!await CanAccessAsync(candidateId, recruiterOrganizationId, cancellationToken)) return null;
+            var organization = await _context.RecruiterOrganizations.SingleAsync(x => x.Id == recruiterOrganizationId, cancellationToken);
+
             if (!exists || string.IsNullOrWhiteSpace(request.NoteText))
             {
                 return null;
@@ -305,16 +314,17 @@ public sealed class CandidateVerificationService : ICandidateVerificationService
             var note = new CandidateRecruiterNote
             {
                 CandidatePassportSnapshotId = candidateId,
+                RecruiterOrganizationId = recruiterOrganizationId,
                 RecruiterName = Clean(request.RecruiterName, "Recruiter"),
-                RecruiterEmail = CleanEmail(request.RecruiterEmail),
-                OrganizationName = Clean(request.OrganizationName, "Recruiter Organization"),
+                RecruiterEmail = organization!.ContactEmail,
+                OrganizationName = organization!.Name,
                 NoteText = request.NoteText.Trim(),
                 Visibility = Clean(request.Visibility, "RecruiterPrivate"),
                 CreatedAt = DateTime.UtcNow
             };
 
             _context.CandidateRecruiterNotes.Add(note);
-            AddAudit(candidateId, "NoteAdded", note.RecruiterName, note.RecruiterEmail, note.OrganizationName);
+            AddAudit(candidateId, recruiterOrganizationId, "NoteAdded", note.RecruiterName, note.RecruiterEmail, note.OrganizationName);
             await _context.SaveChangesAsync(cancellationToken);
 
             return new CandidateNoteDto
@@ -335,8 +345,12 @@ public sealed class CandidateVerificationService : ICandidateVerificationService
         }
     }
 
+    /// <summary>
+    /// Sets shortlist for CandidateVerificationService.
+    /// </summary>
     public async Task<bool> SetShortlistAsync(
         Guid candidateId,
+        Guid recruiterOrganizationId,
         ShortlistCandidateRequestDto request,
         CancellationToken cancellationToken = default)
     {
@@ -351,11 +365,12 @@ public sealed class CandidateVerificationService : ICandidateVerificationService
                 return false;
             }
 
-            var recruiterEmail = CleanEmail(request.RecruiterEmail);
+            if (!await CanAccessAsync(candidateId, recruiterOrganizationId, cancellationToken)) return false;
+            var organization = await _context.RecruiterOrganizations.SingleAsync(x => x.Id == recruiterOrganizationId, cancellationToken);
+            var recruiterEmail = organization.ContactEmail;
             var shortlist = await _context.CandidateShortlistEntries
                 .FirstOrDefaultAsync(
-                    x => x.CandidatePassportSnapshotId == candidateId &&
-                        x.RecruiterEmail == recruiterEmail,
+                    x => x.CandidatePassportSnapshotId == candidateId && x.RecruiterOrganizationId == recruiterOrganizationId,
                     cancellationToken);
 
             if (request.IsShortlisted)
@@ -365,23 +380,24 @@ public sealed class CandidateVerificationService : ICandidateVerificationService
                     shortlist = new CandidateShortlistEntry
                     {
                         CandidatePassportSnapshotId = candidateId,
+                        RecruiterOrganizationId = recruiterOrganizationId,
                         RecruiterEmail = recruiterEmail
                     };
                     _context.CandidateShortlistEntries.Add(shortlist);
                 }
 
                 shortlist.RecruiterName = Clean(request.RecruiterName, "Recruiter");
-                shortlist.OrganizationName = Clean(request.OrganizationName, "Recruiter Organization");
+                shortlist.OrganizationName = organization!.Name;
                 shortlist.IsActive = true;
                 shortlist.ShortlistedAt = DateTime.UtcNow;
                 shortlist.RemovedAt = null;
-                AddAudit(candidateId, "Shortlisted", shortlist.RecruiterName, shortlist.RecruiterEmail, shortlist.OrganizationName);
+                AddAudit(candidateId, recruiterOrganizationId, "Shortlisted", shortlist.RecruiterName, shortlist.RecruiterEmail, shortlist.OrganizationName);
             }
             else if (shortlist != null)
             {
                 shortlist.IsActive = false;
                 shortlist.RemovedAt = DateTime.UtcNow;
-                AddAudit(candidateId, "ShortlistRemoved", shortlist.RecruiterName, shortlist.RecruiterEmail, shortlist.OrganizationName);
+                AddAudit(candidateId, recruiterOrganizationId, "ShortlistRemoved", shortlist.RecruiterName, shortlist.RecruiterEmail, shortlist.OrganizationName);
             }
 
             await _context.SaveChangesAsync(cancellationToken);
@@ -394,6 +410,9 @@ public sealed class CandidateVerificationService : ICandidateVerificationService
         }
     }
 
+    /// <summary>
+    /// Verifies candidate access for CandidateVerificationService.
+    /// </summary>
     public async Task<CandidateDetailDto?> VerifyCandidateAccessAsync(
         string verificationCode,
         CancellationToken cancellationToken = default)
@@ -419,18 +438,26 @@ public sealed class CandidateVerificationService : ICandidateVerificationService
                 return null;
             }
 
+            if (!await CanAccessAsync(invite.CandidatePassportSnapshotId, invite.RecruiterOrganizationId, cancellationToken))
+            {
+                invite.Status = "Revoked";
+                await _context.SaveChangesAsync(cancellationToken);
+                return null;
+            }
+
             invite.Status = "Viewed";
             invite.AccessedAt = DateTime.UtcNow;
             invite.AccessedByEmail = invite.RecruiterOrganization.ContactEmail;
             AddAudit(
                 invite.CandidatePassportSnapshotId,
+                invite.RecruiterOrganizationId,
                 "VerificationViewed",
                 invite.RecruiterOrganization.Name,
                 invite.RecruiterOrganization.ContactEmail,
                 invite.RecruiterOrganization.Name);
 
             await _context.SaveChangesAsync(cancellationToken);
-            return await GetCandidateAsync(invite.CandidatePassportSnapshotId, cancellationToken);
+            return await GetCandidateAsync(invite.CandidatePassportSnapshotId, invite.RecruiterOrganizationId, cancellationToken);
         }
         catch (Exception ex)
         {
@@ -439,6 +466,9 @@ public sealed class CandidateVerificationService : ICandidateVerificationService
         }
     }
 
+    /// <summary>
+    /// Performs the sync connected student snapshots operation for CandidateVerificationService.
+    /// </summary>
     private async Task SyncConnectedStudentSnapshotsAsync(CancellationToken cancellationToken)
     {
         try
@@ -605,6 +635,9 @@ public sealed class CandidateVerificationService : ICandidateVerificationService
         }
     }
 
+    /// <summary>
+    /// Applies connected student snapshot for CandidateVerificationService.
+    /// </summary>
     private static void ApplyConnectedStudentSnapshot(
         CandidatePassportSnapshot snapshot,
         AxiPlus.Domain.Entities.Student student,
@@ -698,9 +731,15 @@ public sealed class CandidateVerificationService : ICandidateVerificationService
             lastRoadmapAt);
     }
 
+    /// <summary>
+    /// Performs the effective axi core user id operation for CandidateVerificationService.
+    /// </summary>
     private static Guid EffectiveAxiCoreUserId(AxiPlus.Domain.Entities.Student student) =>
         student.UserId == Guid.Empty ? student.Id : student.UserId;
 
+    /// <summary>
+    /// Calculates connected readiness for CandidateVerificationService.
+    /// </summary>
     private static int CalculateConnectedReadiness(
         int completionPercent,
         int codingPercent,
@@ -720,6 +759,9 @@ public sealed class CandidateVerificationService : ICandidateVerificationService
         return Math.Clamp(score, 20, 95);
     }
 
+    /// <summary>
+    /// Builds headline for CandidateVerificationService.
+    /// </summary>
     private static string BuildHeadline(
         string trackName,
         string trackLevel,
@@ -753,6 +795,9 @@ public sealed class CandidateVerificationService : ICandidateVerificationService
             : string.Join(" - ", parts);
     }
 
+    /// <summary>
+    /// Builds skill summary for CandidateVerificationService.
+    /// </summary>
     private static string BuildSkillSummary(
         string trackName,
         string batchName,
@@ -774,6 +819,9 @@ public sealed class CandidateVerificationService : ICandidateVerificationService
             $"{assessmentAttempts} assessments, {roadmaps} roadmaps.";
     }
 
+    /// <summary>
+    /// Performs the infer desired role operation for CandidateVerificationService.
+    /// </summary>
     private static string InferDesiredRole(string trackName, string? topLanguage)
     {
         if (!string.IsNullOrWhiteSpace(trackName) &&
@@ -790,6 +838,9 @@ public sealed class CandidateVerificationService : ICandidateVerificationService
         return "Software Developer";
     }
 
+    /// <summary>
+    /// Builds technology stack for CandidateVerificationService.
+    /// </summary>
     private static string BuildTechnologyStack(string? topLanguage, string trackName)
     {
         var technologies = new List<string>();
@@ -808,6 +859,9 @@ public sealed class CandidateVerificationService : ICandidateVerificationService
             : string.Join(", ", technologies.Distinct(StringComparer.OrdinalIgnoreCase));
     }
 
+    /// <summary>
+    /// Performs the extract first technology operation for CandidateVerificationService.
+    /// </summary>
     private static string ExtractFirstTechnology(string value) =>
         string.IsNullOrWhiteSpace(value)
             ? string.Empty
@@ -816,6 +870,9 @@ public sealed class CandidateVerificationService : ICandidateVerificationService
                     StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
                 .FirstOrDefault() ?? string.Empty;
 
+    /// <summary>
+    /// Performs the name from email operation for CandidateVerificationService.
+    /// </summary>
     private static string NameFromEmail(string email)
     {
         if (string.IsNullOrWhiteSpace(email) || !email.Contains('@'))
@@ -829,9 +886,15 @@ public sealed class CandidateVerificationService : ICandidateVerificationService
             .Trim();
     }
 
+    /// <summary>
+    /// Performs the first non empty operation for CandidateVerificationService.
+    /// </summary>
     private static string FirstNonEmpty(params string?[] values) =>
         values.FirstOrDefault(x => !string.IsNullOrWhiteSpace(x))?.Trim() ?? string.Empty;
 
+    /// <summary>
+    /// Performs the latest date operation for CandidateVerificationService.
+    /// </summary>
     private static DateTime LatestDate(params DateTime?[] values) =>
         values
             .Where(x => x.HasValue)
@@ -839,8 +902,24 @@ public sealed class CandidateVerificationService : ICandidateVerificationService
             .DefaultIfEmpty(DateTime.UtcNow)
             .Max();
 
+    /// <summary>
+    /// Determines whether can access for CandidateVerificationService.
+    /// </summary>
+    private async Task<bool> CanAccessAsync(Guid candidateId, Guid organizationId, CancellationToken cancellationToken)
+    {
+        var organizationVerified = await _context.RecruiterOrganizations.AnyAsync(x => x.Id == organizationId && x.IsVerified, cancellationToken);
+        if (!organizationVerified) return false;
+        var candidate = await _context.CandidatePassportSnapshots.AsNoTracking().Where(x => x.Id == candidateId).Select(x => new { x.EmployerProfileSharingConsent }).SingleOrDefaultAsync(cancellationToken);
+        if (candidate?.EmployerProfileSharingConsent != true) return false;
+        var grant = await _context.CandidateSharingGrants.AsNoTracking().SingleOrDefaultAsync(x => x.CandidatePassportSnapshotId == candidateId && x.RecruiterOrganizationId == organizationId, cancellationToken);
+        return CandidateSharingAccessPolicy.IsAllowed(candidate.EmployerProfileSharingConsent, grant, DateTime.UtcNow);
+    }
+    /// <summary>
+    /// Adds audit for CandidateVerificationService.
+    /// </summary>
     private void AddAudit(
         Guid candidateId,
+        Guid recruiterOrganizationId,
         string action,
         string recruiterName,
         string recruiterEmail,
@@ -849,6 +928,7 @@ public sealed class CandidateVerificationService : ICandidateVerificationService
         _context.CandidateAccessAuditEntries.Add(new CandidateAccessAuditEntry
         {
             CandidatePassportSnapshotId = candidateId,
+            RecruiterOrganizationId = recruiterOrganizationId,
             RecruiterName = Clean(recruiterName, "Recruiter"),
             RecruiterEmail = CleanEmail(recruiterEmail),
             OrganizationName = Clean(organizationName, "Recruiter Organization"),
@@ -858,12 +938,18 @@ public sealed class CandidateVerificationService : ICandidateVerificationService
         });
     }
 
+    /// <summary>
+    /// Builds verification url for CandidateVerificationService.
+    /// </summary>
     private string BuildVerificationUrl(string verificationCode)
     {
-        var baseUrl = _configuration["RecruiterAccess:BaseUrl"] ?? "http://localhost:5267";
+        var baseUrl = _configuration["RecruiterAccess:BaseUrl"] ?? "http://localhost:5268";
         return $"{baseUrl.TrimEnd('/')}/verify/{Uri.EscapeDataString(verificationCode)}";
     }
 
+    /// <summary>
+    /// Performs the clean operation for CandidateVerificationService.
+    /// </summary>
     private static string Clean(string value, string fallback)
     {
         return string.IsNullOrWhiteSpace(value)
@@ -871,6 +957,9 @@ public sealed class CandidateVerificationService : ICandidateVerificationService
             : value.Trim();
     }
 
+    /// <summary>
+    /// Performs the clean email operation for CandidateVerificationService.
+    /// </summary>
     private static string CleanEmail(string value)
     {
         return string.IsNullOrWhiteSpace(value)
@@ -878,11 +967,17 @@ public sealed class CandidateVerificationService : ICandidateVerificationService
             : value.Trim().ToLowerInvariant();
     }
 
+    /// <summary>
+    /// Creates token for CandidateVerificationService.
+    /// </summary>
     private static string CreateToken(int byteCount)
     {
         return Convert.ToHexString(RandomNumberGenerator.GetBytes(byteCount)).ToLowerInvariant();
     }
 
+    /// <summary>
+    /// Performs the max date operation for CandidateVerificationService.
+    /// </summary>
     private static DateTime? MaxDate(DateTime first, DateTime? second, DateTime? third)
     {
         var max = first;

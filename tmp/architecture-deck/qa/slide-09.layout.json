@@ -1,0 +1,1213 @@
+{
+  "schema": "openai.presentation.layout/v4",
+  "unit": "px",
+  "slide": {
+    "aid": "sl/dp9y6k",
+    "id": "dp9y6k",
+    "slide": 9,
+    "layoutId": "d10c2b45-b0b5-4081-9ca6-dddfc6b17833",
+    "layoutName": "Title Slide",
+    "layoutType": "title",
+    "masterLayoutId": "0ed9b3e2-6745-4e20-99fe-68fd7caee737",
+    "masterLayoutName": "Master",
+    "backgroundColor": "#FFFFFF",
+    "frame": {
+      "left": 0,
+      "top": 0,
+      "width": 1280,
+      "height": 720
+    }
+  },
+  "theme": {
+    "colorSchemeName": "ChatGPT",
+    "colors": {
+      "accent1": "#156082",
+      "accent2": "#E97132",
+      "accent3": "#196B24",
+      "accent4": "#0F9ED5",
+      "accent5": "#A02B93",
+      "accent6": "#4EA72E",
+      "bg1": "#FFFFFF",
+      "bg2": "#000000",
+      "tx1": "#1F1F1F",
+      "tx2": "#FFFFFF",
+      "dk1": "#000000",
+      "lt1": "#FFFFFF",
+      "dk2": "#0E2841",
+      "lt2": "#E8E8E8",
+      "hlink": "#467886",
+      "folHlink": "#96607D"
+    },
+    "typefaces": [
+      "+mn-lt"
+    ]
+  },
+  "inheritedLayers": [
+    {
+      "scope": "layout",
+      "id": "d10c2b45-b0b5-4081-9ca6-dddfc6b17833",
+      "name": "Title Slide",
+      "type": "title",
+      "parentLayoutId": "0ed9b3e2-6745-4e20-99fe-68fd7caee737",
+      "elements": []
+    },
+    {
+      "scope": "master",
+      "id": "0ed9b3e2-6745-4e20-99fe-68fd7caee737",
+      "name": "Master",
+      "type": "master",
+      "elements": []
+    }
+  ],
+  "elements": [
+    {
+      "order": 1,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/50repof2",
+      "id": "1",
+      "name": "kicker",
+      "bbox": [
+        72,
+        42,
+        500,
+        26
+      ],
+      "geometry": "rect",
+      "text": "FLOW 3 • EVIDENCE TO HIRING",
+      "textPreview": "FLOW 3 • EVIDENCE TO HIRING",
+      "resolvedFontSize": 14,
+      "resolvedTextStyle": {
+        "fontSize": 14,
+        "typeface": "+mn-lt",
+        "color": "#2675FF",
+        "bold": true,
+        "alignment": "left",
+        "insets": {
+          "top": 4.8,
+          "right": 9.6,
+          "bottom": 4.8,
+          "left": 9.6
+        }
+      },
+      "textLayout": {
+        "lineCount": 1,
+        "lines": [
+          {
+            "index": 1,
+            "text": "FLOW 3 • EVIDENCE TO HIRING"
+          }
+        ]
+      },
+      "paragraphs": [
+        {
+          "index": 1,
+          "text": "FLOW 3 • EVIDENCE TO HIRING",
+          "resolvedTextStyle": {
+            "fontSize": 14,
+            "color": "#2675FF",
+            "bold": true,
+            "alignment": "left"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "FLOW 3 • EVIDENCE TO HIRING",
+              "fontSize": 14,
+              "color": "#2675FF",
+              "bold": true,
+              "alignment": "left"
+            }
+          ],
+          "marginLeft": 0
+        }
+      ],
+      "lineWidth": 0
+    },
+    {
+      "order": 2,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/id0vu9gb",
+      "id": "2",
+      "name": "title",
+      "bbox": [
+        72,
+        76,
+        1136,
+        58
+      ],
+      "geometry": "rect",
+      "text": "AxiPassport turns learning evidence into recruiter-safe verification",
+      "textPreview": "AxiPassport turns learning evidence into recruiter-safe verification",
+      "resolvedFontSize": 38,
+      "resolvedTextStyle": {
+        "fontSize": 38,
+        "typeface": "+mn-lt",
+        "color": "#111318",
+        "bold": true,
+        "alignment": "left",
+        "insets": {
+          "top": 4.8,
+          "right": 9.6,
+          "bottom": 4.8,
+          "left": 9.6
+        }
+      },
+      "textLayout": {
+        "lineCount": 1,
+        "lines": [
+          {
+            "index": 1,
+            "text": "AxiPassport turns learning evidence into recruiter-safe verification"
+          }
+        ]
+      },
+      "paragraphs": [
+        {
+          "index": 1,
+          "text": "AxiPassport turns learning evidence into recruiter-safe verification",
+          "resolvedTextStyle": {
+            "fontSize": 38,
+            "color": "#111318",
+            "bold": true,
+            "alignment": "left"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "AxiPassport turns learning evidence into recruiter-safe verification",
+              "fontSize": 38,
+              "color": "#111318",
+              "bold": true,
+              "alignment": "left"
+            }
+          ],
+          "marginLeft": 0
+        }
+      ],
+      "lineWidth": 0
+    },
+    {
+      "order": 3,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/jy9wnexw",
+      "id": "3",
+      "bbox": [
+        72,
+        146,
+        1136,
+        0
+      ],
+      "geometry": "line",
+      "lineColor": "#BCC3CC",
+      "lineWidth": 1
+    },
+    {
+      "order": 4,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/s3ix03yt",
+      "id": "4",
+      "name": "shape",
+      "bbox": [
+        72,
+        188,
+        1136,
+        78
+      ],
+      "geometry": "rect",
+      "fillColor": "#FFFFFF",
+      "lineColor": "#BCC3CC",
+      "lineWidth": 1
+    },
+    {
+      "order": 5,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/t4betofe",
+      "id": "5",
+      "name": "text",
+      "bbox": [
+        92,
+        206,
+        220,
+        32
+      ],
+      "geometry": "rect",
+      "text": "Student evidence",
+      "textPreview": "Student evidence",
+      "resolvedFontSize": 22,
+      "resolvedTextStyle": {
+        "fontSize": 22,
+        "typeface": "+mn-lt",
+        "color": "#111318",
+        "bold": true,
+        "alignment": "left",
+        "insets": {
+          "top": 4.8,
+          "right": 9.6,
+          "bottom": 4.8,
+          "left": 9.6
+        }
+      },
+      "textLayout": {
+        "lineCount": 1,
+        "lines": [
+          {
+            "index": 1,
+            "text": "Student evidence"
+          }
+        ]
+      },
+      "paragraphs": [
+        {
+          "index": 1,
+          "text": "Student evidence",
+          "resolvedTextStyle": {
+            "fontSize": 22,
+            "color": "#111318",
+            "bold": true,
+            "alignment": "left"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "Student evidence",
+              "fontSize": 22,
+              "color": "#111318",
+              "bold": true,
+              "alignment": "left"
+            }
+          ],
+          "marginLeft": 0
+        }
+      ],
+      "lineWidth": 0
+    },
+    {
+      "order": 6,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/610vytgn",
+      "id": "6",
+      "name": "text",
+      "bbox": [
+        340,
+        206,
+        220,
+        32
+      ],
+      "geometry": "rect",
+      "text": "AxiPlus + AxiForge",
+      "textPreview": "AxiPlus + AxiForge",
+      "resolvedFontSize": 18,
+      "resolvedTextStyle": {
+        "fontSize": 18,
+        "typeface": "+mn-lt",
+        "color": "#2675FF",
+        "bold": true,
+        "alignment": "left",
+        "insets": {
+          "top": 4.8,
+          "right": 9.6,
+          "bottom": 4.8,
+          "left": 9.6
+        }
+      },
+      "textLayout": {
+        "lineCount": 1,
+        "lines": [
+          {
+            "index": 1,
+            "text": "AxiPlus + AxiForge"
+          }
+        ]
+      },
+      "paragraphs": [
+        {
+          "index": 1,
+          "text": "AxiPlus + AxiForge",
+          "resolvedTextStyle": {
+            "fontSize": 18,
+            "color": "#2675FF",
+            "bold": true,
+            "alignment": "left"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "AxiPlus + AxiForge",
+              "fontSize": 18,
+              "color": "#2675FF",
+              "bold": true,
+              "alignment": "left"
+            }
+          ],
+          "marginLeft": 0
+        }
+      ],
+      "lineWidth": 0
+    },
+    {
+      "order": 7,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/r29wryx8",
+      "id": "7",
+      "name": "text",
+      "bbox": [
+        600,
+        206,
+        560,
+        32
+      ],
+      "geometry": "rect",
+      "text": "Modules • practice • assessments",
+      "textPreview": "Modules • practice • assessments",
+      "resolvedFontSize": 18,
+      "resolvedTextStyle": {
+        "fontSize": 18,
+        "typeface": "+mn-lt",
+        "color": "#58606B",
+        "alignment": "left",
+        "insets": {
+          "top": 4.8,
+          "right": 9.6,
+          "bottom": 4.8,
+          "left": 9.6
+        }
+      },
+      "textLayout": {
+        "lineCount": 1,
+        "lines": [
+          {
+            "index": 1,
+            "text": "Modules • practice • assessments"
+          }
+        ]
+      },
+      "paragraphs": [
+        {
+          "index": 1,
+          "text": "Modules • practice • assessments",
+          "resolvedTextStyle": {
+            "fontSize": 18,
+            "color": "#58606B",
+            "alignment": "left"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "Modules • practice • assessments",
+              "fontSize": 18,
+              "color": "#58606B",
+              "alignment": "left"
+            }
+          ],
+          "marginLeft": 0
+        }
+      ],
+      "lineWidth": 0
+    },
+    {
+      "order": 8,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/87ydozy9",
+      "id": "8",
+      "bbox": [
+        640,
+        266,
+        0,
+        24
+      ],
+      "geometry": "line",
+      "lineColor": "#BCC3CC",
+      "lineWidth": 2
+    },
+    {
+      "order": 9,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/987eh4fu",
+      "id": "9",
+      "name": "shape",
+      "bbox": [
+        72,
+        290,
+        1136,
+        78
+      ],
+      "geometry": "rect",
+      "fillColor": "#FFFFFF",
+      "lineColor": "#BCC3CC",
+      "lineWidth": 1
+    },
+    {
+      "order": 10,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/dwzq9gze",
+      "id": "10",
+      "name": "text",
+      "bbox": [
+        92,
+        308,
+        220,
+        32
+      ],
+      "geometry": "rect",
+      "text": "Shared identity",
+      "textPreview": "Shared identity",
+      "resolvedFontSize": 22,
+      "resolvedTextStyle": {
+        "fontSize": 22,
+        "typeface": "+mn-lt",
+        "color": "#111318",
+        "bold": true,
+        "alignment": "left",
+        "insets": {
+          "top": 4.8,
+          "right": 9.6,
+          "bottom": 4.8,
+          "left": 9.6
+        }
+      },
+      "textLayout": {
+        "lineCount": 1,
+        "lines": [
+          {
+            "index": 1,
+            "text": "Shared identity"
+          }
+        ]
+      },
+      "paragraphs": [
+        {
+          "index": 1,
+          "text": "Shared identity",
+          "resolvedTextStyle": {
+            "fontSize": 22,
+            "color": "#111318",
+            "bold": true,
+            "alignment": "left"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "Shared identity",
+              "fontSize": 22,
+              "color": "#111318",
+              "bold": true,
+              "alignment": "left"
+            }
+          ],
+          "marginLeft": 0
+        }
+      ],
+      "lineWidth": 0
+    },
+    {
+      "order": 11,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/cbq90byt",
+      "id": "11",
+      "name": "text",
+      "bbox": [
+        340,
+        308,
+        220,
+        32
+      ],
+      "geometry": "rect",
+      "text": "AxiCoreDb",
+      "textPreview": "AxiCoreDb",
+      "resolvedFontSize": 18,
+      "resolvedTextStyle": {
+        "fontSize": 18,
+        "typeface": "+mn-lt",
+        "color": "#2675FF",
+        "bold": true,
+        "alignment": "left",
+        "insets": {
+          "top": 4.8,
+          "right": 9.6,
+          "bottom": 4.8,
+          "left": 9.6
+        }
+      },
+      "textLayout": {
+        "lineCount": 1,
+        "lines": [
+          {
+            "index": 1,
+            "text": "AxiCoreDb"
+          }
+        ]
+      },
+      "paragraphs": [
+        {
+          "index": 1,
+          "text": "AxiCoreDb",
+          "resolvedTextStyle": {
+            "fontSize": 18,
+            "color": "#2675FF",
+            "bold": true,
+            "alignment": "left"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "AxiCoreDb",
+              "fontSize": 18,
+              "color": "#2675FF",
+              "bold": true,
+              "alignment": "left"
+            }
+          ],
+          "marginLeft": 0
+        }
+      ],
+      "lineWidth": 0
+    },
+    {
+      "order": 12,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/bah876h8",
+      "id": "12",
+      "name": "text",
+      "bbox": [
+        600,
+        308,
+        560,
+        32
+      ],
+      "geometry": "rect",
+      "text": "One user mapped across products",
+      "textPreview": "One user mapped across products",
+      "resolvedFontSize": 18,
+      "resolvedTextStyle": {
+        "fontSize": 18,
+        "typeface": "+mn-lt",
+        "color": "#58606B",
+        "alignment": "left",
+        "insets": {
+          "top": 4.8,
+          "right": 9.6,
+          "bottom": 4.8,
+          "left": 9.6
+        }
+      },
+      "textLayout": {
+        "lineCount": 1,
+        "lines": [
+          {
+            "index": 1,
+            "text": "One user mapped across products"
+          }
+        ]
+      },
+      "paragraphs": [
+        {
+          "index": 1,
+          "text": "One user mapped across products",
+          "resolvedTextStyle": {
+            "fontSize": 18,
+            "color": "#58606B",
+            "alignment": "left"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "One user mapped across products",
+              "fontSize": 18,
+              "color": "#58606B",
+              "alignment": "left"
+            }
+          ],
+          "marginLeft": 0
+        }
+      ],
+      "lineWidth": 0
+    },
+    {
+      "order": 13,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/q98ry1gn",
+      "id": "13",
+      "bbox": [
+        640,
+        368,
+        0,
+        24
+      ],
+      "geometry": "line",
+      "lineColor": "#BCC3CC",
+      "lineWidth": 2
+    },
+    {
+      "order": 14,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/l0jadgza",
+      "id": "14",
+      "name": "shape",
+      "bbox": [
+        72,
+        392,
+        1136,
+        78
+      ],
+      "geometry": "rect",
+      "fillColor": "#FFF7E8",
+      "lineColor": "#E89518",
+      "lineWidth": 1
+    },
+    {
+      "order": 15,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/0za94byp",
+      "id": "15",
+      "name": "text",
+      "bbox": [
+        92,
+        410,
+        220,
+        32
+      ],
+      "geometry": "rect",
+      "text": "Passport profile",
+      "textPreview": "Passport profile",
+      "resolvedFontSize": 22,
+      "resolvedTextStyle": {
+        "fontSize": 22,
+        "typeface": "+mn-lt",
+        "color": "#111318",
+        "bold": true,
+        "alignment": "left",
+        "insets": {
+          "top": 4.8,
+          "right": 9.6,
+          "bottom": 4.8,
+          "left": 9.6
+        }
+      },
+      "textLayout": {
+        "lineCount": 1,
+        "lines": [
+          {
+            "index": 1,
+            "text": "Passport profile"
+          }
+        ]
+      },
+      "paragraphs": [
+        {
+          "index": 1,
+          "text": "Passport profile",
+          "resolvedTextStyle": {
+            "fontSize": 22,
+            "color": "#111318",
+            "bold": true,
+            "alignment": "left"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "Passport profile",
+              "fontSize": 22,
+              "color": "#111318",
+              "bold": true,
+              "alignment": "left"
+            }
+          ],
+          "marginLeft": 0
+        }
+      ],
+      "lineWidth": 0
+    },
+    {
+      "order": 16,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/zyhsb6h4",
+      "id": "16",
+      "name": "text",
+      "bbox": [
+        340,
+        410,
+        220,
+        32
+      ],
+      "geometry": "rect",
+      "text": "AxiHire",
+      "textPreview": "AxiHire",
+      "resolvedFontSize": 18,
+      "resolvedTextStyle": {
+        "fontSize": 18,
+        "typeface": "+mn-lt",
+        "color": "#E89518",
+        "bold": true,
+        "alignment": "left",
+        "insets": {
+          "top": 4.8,
+          "right": 9.6,
+          "bottom": 4.8,
+          "left": 9.6
+        }
+      },
+      "textLayout": {
+        "lineCount": 1,
+        "lines": [
+          {
+            "index": 1,
+            "text": "AxiHire"
+          }
+        ]
+      },
+      "paragraphs": [
+        {
+          "index": 1,
+          "text": "AxiHire",
+          "resolvedTextStyle": {
+            "fontSize": 18,
+            "color": "#E89518",
+            "bold": true,
+            "alignment": "left"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "AxiHire",
+              "fontSize": 18,
+              "color": "#E89518",
+              "bold": true,
+              "alignment": "left"
+            }
+          ],
+          "marginLeft": 0
+        }
+      ],
+      "lineWidth": 0
+    },
+    {
+      "order": 17,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/yx8r2lgz",
+      "id": "17",
+      "name": "text",
+      "bbox": [
+        600,
+        410,
+        560,
+        32
+      ],
+      "geometry": "rect",
+      "text": "Analytics snapshot • documents",
+      "textPreview": "Analytics snapshot • documents",
+      "resolvedFontSize": 18,
+      "resolvedTextStyle": {
+        "fontSize": 18,
+        "typeface": "+mn-lt",
+        "color": "#58606B",
+        "alignment": "left",
+        "insets": {
+          "top": 4.8,
+          "right": 9.6,
+          "bottom": 4.8,
+          "left": 9.6
+        }
+      },
+      "textLayout": {
+        "lineCount": 1,
+        "lines": [
+          {
+            "index": 1,
+            "text": "Analytics snapshot • documents"
+          }
+        ]
+      },
+      "paragraphs": [
+        {
+          "index": 1,
+          "text": "Analytics snapshot • documents",
+          "resolvedTextStyle": {
+            "fontSize": 18,
+            "color": "#58606B",
+            "alignment": "left"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "Analytics snapshot • documents",
+              "fontSize": 18,
+              "color": "#58606B",
+              "alignment": "left"
+            }
+          ],
+          "marginLeft": 0
+        }
+      ],
+      "lineWidth": 0
+    },
+    {
+      "order": 18,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/94jah0zm",
+      "id": "18",
+      "bbox": [
+        640,
+        470,
+        0,
+        24
+      ],
+      "geometry": "line",
+      "lineColor": "#BCC3CC",
+      "lineWidth": 2
+    },
+    {
+      "order": 19,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/83a98vy1",
+      "id": "19",
+      "name": "shape",
+      "bbox": [
+        72,
+        494,
+        1136,
+        78
+      ],
+      "geometry": "rect",
+      "fillColor": "#FFFFFF",
+      "lineColor": "#BCC3CC",
+      "lineWidth": 1
+    },
+    {
+      "order": 20,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/s7it4z6x",
+      "id": "20",
+      "name": "text",
+      "bbox": [
+        92,
+        512,
+        220,
+        32
+      ],
+      "geometry": "rect",
+      "text": "Recruiter workflow",
+      "textPreview": "Recruiter workflow",
+      "resolvedFontSize": 22,
+      "resolvedTextStyle": {
+        "fontSize": 22,
+        "typeface": "+mn-lt",
+        "color": "#111318",
+        "bold": true,
+        "alignment": "left",
+        "insets": {
+          "top": 4.8,
+          "right": 9.6,
+          "bottom": 4.8,
+          "left": 9.6
+        }
+      },
+      "textLayout": {
+        "lineCount": 1,
+        "lines": [
+          {
+            "index": 1,
+            "text": "Recruiter workflow"
+          }
+        ]
+      },
+      "paragraphs": [
+        {
+          "index": 1,
+          "text": "Recruiter workflow",
+          "resolvedTextStyle": {
+            "fontSize": 22,
+            "color": "#111318",
+            "bold": true,
+            "alignment": "left"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "Recruiter workflow",
+              "fontSize": 22,
+              "color": "#111318",
+              "bold": true,
+              "alignment": "left"
+            }
+          ],
+          "marginLeft": 0
+        }
+      ],
+      "lineWidth": 0
+    },
+    {
+      "order": 21,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/t8rud4ni",
+      "id": "21",
+      "name": "text",
+      "bbox": [
+        340,
+        512,
+        220,
+        32
+      ],
+      "geometry": "rect",
+      "text": "AxiHire",
+      "textPreview": "AxiHire",
+      "resolvedFontSize": 18,
+      "resolvedTextStyle": {
+        "fontSize": 18,
+        "typeface": "+mn-lt",
+        "color": "#2675FF",
+        "bold": true,
+        "alignment": "left",
+        "insets": {
+          "top": 4.8,
+          "right": 9.6,
+          "bottom": 4.8,
+          "left": 9.6
+        }
+      },
+      "textLayout": {
+        "lineCount": 1,
+        "lines": [
+          {
+            "index": 1,
+            "text": "AxiHire"
+          }
+        ]
+      },
+      "paragraphs": [
+        {
+          "index": 1,
+          "text": "AxiHire",
+          "resolvedTextStyle": {
+            "fontSize": 18,
+            "color": "#2675FF",
+            "bold": true,
+            "alignment": "left"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "AxiHire",
+              "fontSize": 18,
+              "color": "#2675FF",
+              "bold": true,
+              "alignment": "left"
+            }
+          ],
+          "marginLeft": 0
+        }
+      ],
+      "lineWidth": 0
+    },
+    {
+      "order": 22,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/650b2po7",
+      "id": "22",
+      "name": "text",
+      "bbox": [
+        600,
+        512,
+        560,
+        32
+      ],
+      "geometry": "rect",
+      "text": "Invite • verify • note • shortlist",
+      "textPreview": "Invite • verify • note • shortlist",
+      "resolvedFontSize": 18,
+      "resolvedTextStyle": {
+        "fontSize": 18,
+        "typeface": "+mn-lt",
+        "color": "#58606B",
+        "alignment": "left",
+        "insets": {
+          "top": 4.8,
+          "right": 9.6,
+          "bottom": 4.8,
+          "left": 9.6
+        }
+      },
+      "textLayout": {
+        "lineCount": 1,
+        "lines": [
+          {
+            "index": 1,
+            "text": "Invite • verify • note • shortlist"
+          }
+        ]
+      },
+      "paragraphs": [
+        {
+          "index": 1,
+          "text": "Invite • verify • note • shortlist",
+          "resolvedTextStyle": {
+            "fontSize": 18,
+            "color": "#58606B",
+            "alignment": "left"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "Invite • verify • note • shortlist",
+              "fontSize": 18,
+              "color": "#58606B",
+              "alignment": "left"
+            }
+          ],
+          "marginLeft": 0
+        }
+      ],
+      "lineWidth": 0
+    },
+    {
+      "order": 23,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/769cbu5s",
+      "id": "23",
+      "name": "text",
+      "bbox": [
+        120,
+        608,
+        1040,
+        34
+      ],
+      "geometry": "rect",
+      "text": "Privacy boundary: expose recruiter-safe summaries and verification evidence—not unrestricted product records.",
+      "textPreview": "Privacy boundary: expose recruiter-safe summaries and verification evidence—not unrestricted product records.",
+      "resolvedFontSize": 21,
+      "resolvedTextStyle": {
+        "fontSize": 21,
+        "typeface": "+mn-lt",
+        "color": "#111318",
+        "bold": true,
+        "alignment": "center",
+        "insets": {
+          "top": 4.8,
+          "right": 9.6,
+          "bottom": 4.8,
+          "left": 9.6
+        }
+      },
+      "textLayout": {
+        "lineCount": 1,
+        "lines": [
+          {
+            "index": 1,
+            "text": "Privacy boundary: expose recruiter-safe summaries and verification evidence—not unrestricted product records."
+          }
+        ]
+      },
+      "paragraphs": [
+        {
+          "index": 1,
+          "text": "Privacy boundary: expose recruiter-safe summaries and verification evidence—not unrestricted product records.",
+          "resolvedTextStyle": {
+            "fontSize": 21,
+            "color": "#111318",
+            "bold": true,
+            "alignment": "center"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "Privacy boundary: expose recruiter-safe summaries and verification evidence—not unrestricted product records.",
+              "fontSize": 21,
+              "color": "#111318",
+              "bold": true,
+              "alignment": "center"
+            }
+          ],
+          "marginLeft": 0
+        }
+      ],
+      "lineWidth": 0
+    },
+    {
+      "order": 24,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/gb2t8j69",
+      "id": "24",
+      "name": "text",
+      "bbox": [
+        72,
+        680,
+        360,
+        18
+      ],
+      "geometry": "rect",
+      "text": "AXICORE ARCHITECTURE  •  09",
+      "textPreview": "AXICORE ARCHITECTURE  •  09",
+      "resolvedFontSize": 11,
+      "resolvedTextStyle": {
+        "fontSize": 11,
+        "typeface": "+mn-lt",
+        "color": "#58606B",
+        "bold": true,
+        "alignment": "left",
+        "insets": {
+          "top": 4.8,
+          "right": 9.6,
+          "bottom": 4.8,
+          "left": 9.6
+        }
+      },
+      "textLayout": {
+        "lineCount": 1,
+        "lines": [
+          {
+            "index": 1,
+            "text": "AXICORE ARCHITECTURE  •  09"
+          }
+        ]
+      },
+      "paragraphs": [
+        {
+          "index": 1,
+          "text": "AXICORE ARCHITECTURE  •  09",
+          "resolvedTextStyle": {
+            "fontSize": 11,
+            "color": "#58606B",
+            "bold": true,
+            "alignment": "left"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "AXICORE ARCHITECTURE  •  09",
+              "fontSize": 11,
+              "color": "#58606B",
+              "bold": true,
+              "alignment": "left"
+            }
+          ],
+          "marginLeft": 0
+        }
+      ],
+      "lineWidth": 0
+    }
+  ],
+  "composeRuns": []
+}

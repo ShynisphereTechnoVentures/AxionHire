@@ -10,6 +10,9 @@ public sealed class FunctionTraceEndpointFilter : IEndpointFilter
 {
     private readonly ILogger<FunctionTraceEndpointFilter> _logger;
 
+    /// <summary>
+    /// Initializes a new instance of FunctionTraceEndpointFilter.
+    /// </summary>
     public FunctionTraceEndpointFilter(ILogger<FunctionTraceEndpointFilter> logger)
     {
         _logger = logger;

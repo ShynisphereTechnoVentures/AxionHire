@@ -1,0 +1,1250 @@
+{
+  "schema": "openai.presentation.layout/v4",
+  "unit": "px",
+  "slide": {
+    "aid": "sl/w7kjsu",
+    "id": "w7kjsu",
+    "slide": 4,
+    "layoutId": "d10c2b45-b0b5-4081-9ca6-dddfc6b17833",
+    "layoutName": "Title Slide",
+    "layoutType": "title",
+    "masterLayoutId": "0ed9b3e2-6745-4e20-99fe-68fd7caee737",
+    "masterLayoutName": "Master",
+    "backgroundColor": "#FFFFFF",
+    "frame": {
+      "left": 0,
+      "top": 0,
+      "width": 1280,
+      "height": 720
+    }
+  },
+  "theme": {
+    "colorSchemeName": "ChatGPT",
+    "colors": {
+      "accent1": "#156082",
+      "accent2": "#E97132",
+      "accent3": "#196B24",
+      "accent4": "#0F9ED5",
+      "accent5": "#A02B93",
+      "accent6": "#4EA72E",
+      "bg1": "#FFFFFF",
+      "bg2": "#000000",
+      "tx1": "#1F1F1F",
+      "tx2": "#FFFFFF",
+      "dk1": "#000000",
+      "lt1": "#FFFFFF",
+      "dk2": "#0E2841",
+      "lt2": "#E8E8E8",
+      "hlink": "#467886",
+      "folHlink": "#96607D"
+    },
+    "typefaces": [
+      "+mn-lt"
+    ]
+  },
+  "inheritedLayers": [
+    {
+      "scope": "layout",
+      "id": "d10c2b45-b0b5-4081-9ca6-dddfc6b17833",
+      "name": "Title Slide",
+      "type": "title",
+      "parentLayoutId": "0ed9b3e2-6745-4e20-99fe-68fd7caee737",
+      "elements": []
+    },
+    {
+      "scope": "master",
+      "id": "0ed9b3e2-6745-4e20-99fe-68fd7caee737",
+      "name": "Master",
+      "type": "master",
+      "elements": []
+    }
+  ],
+  "elements": [
+    {
+      "order": 1,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/bqxkb6lk",
+      "id": "1",
+      "name": "kicker",
+      "bbox": [
+        72,
+        42,
+        500,
+        26
+      ],
+      "geometry": "rect",
+      "text": "BOUNDED CONTEXTS",
+      "textPreview": "BOUNDED CONTEXTS",
+      "resolvedFontSize": 14,
+      "resolvedTextStyle": {
+        "fontSize": 14,
+        "typeface": "+mn-lt",
+        "color": "#2675FF",
+        "bold": true,
+        "alignment": "left",
+        "insets": {
+          "top": 4.8,
+          "right": 9.6,
+          "bottom": 4.8,
+          "left": 9.6
+        }
+      },
+      "textLayout": {
+        "lineCount": 1,
+        "lines": [
+          {
+            "index": 1,
+            "text": "BOUNDED CONTEXTS"
+          }
+        ]
+      },
+      "paragraphs": [
+        {
+          "index": 1,
+          "text": "BOUNDED CONTEXTS",
+          "resolvedTextStyle": {
+            "fontSize": 14,
+            "color": "#2675FF",
+            "bold": true,
+            "alignment": "left"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "BOUNDED CONTEXTS",
+              "fontSize": 14,
+              "color": "#2675FF",
+              "bold": true,
+              "alignment": "left"
+            }
+          ],
+          "marginLeft": 0
+        }
+      ],
+      "lineWidth": 0
+    },
+    {
+      "order": 2,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/crql4b25",
+      "id": "2",
+      "name": "title",
+      "bbox": [
+        72,
+        76,
+        1136,
+        58
+      ],
+      "geometry": "rect",
+      "text": "Product boundaries follow business capability—not technical convenience",
+      "textPreview": "Product boundaries follow business capability—not technical convenience",
+      "resolvedFontSize": 38,
+      "resolvedTextStyle": {
+        "fontSize": 38,
+        "typeface": "+mn-lt",
+        "color": "#111318",
+        "bold": true,
+        "alignment": "left",
+        "insets": {
+          "top": 4.8,
+          "right": 9.6,
+          "bottom": 4.8,
+          "left": 9.6
+        }
+      },
+      "textLayout": {
+        "lineCount": 2,
+        "lines": [
+          {
+            "index": 1,
+            "text": "Product boundaries follow business capability—not technical"
+          },
+          {
+            "index": 2,
+            "text": "convenience"
+          }
+        ]
+      },
+      "paragraphs": [
+        {
+          "index": 1,
+          "text": "Product boundaries follow business capability—not technical convenience",
+          "resolvedTextStyle": {
+            "fontSize": 38,
+            "color": "#111318",
+            "bold": true,
+            "alignment": "left"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "Product boundaries follow business capability—not technical convenience",
+              "fontSize": 38,
+              "color": "#111318",
+              "bold": true,
+              "alignment": "left"
+            }
+          ],
+          "marginLeft": 0
+        }
+      ],
+      "lineWidth": 0
+    },
+    {
+      "order": 3,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/dsz2dg3q",
+      "id": "3",
+      "bbox": [
+        72,
+        146,
+        1136,
+        0
+      ],
+      "geometry": "line",
+      "lineColor": "#BCC3CC",
+      "lineWidth": 1
+    },
+    {
+      "order": 4,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/2lojyhk3",
+      "id": "4",
+      "name": "shape",
+      "bbox": [
+        72,
+        188,
+        320,
+        370
+      ],
+      "geometry": "rect",
+      "fillColor": "#EAF5FF",
+      "lineColor": "#2675FF",
+      "lineWidth": 1
+    },
+    {
+      "order": 5,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/3mxk7mlo",
+      "id": "5",
+      "name": "text",
+      "bbox": [
+        96,
+        214,
+        270,
+        40
+      ],
+      "geometry": "rect",
+      "text": "AxiPlus",
+      "textPreview": "AxiPlus",
+      "resolvedFontSize": 30,
+      "resolvedTextStyle": {
+        "fontSize": 30,
+        "typeface": "+mn-lt",
+        "color": "#111318",
+        "bold": true,
+        "alignment": "left",
+        "insets": {
+          "top": 4.8,
+          "right": 9.6,
+          "bottom": 4.8,
+          "left": 9.6
+        }
+      },
+      "textLayout": {
+        "lineCount": 1,
+        "lines": [
+          {
+            "index": 1,
+            "text": "AxiPlus"
+          }
+        ]
+      },
+      "paragraphs": [
+        {
+          "index": 1,
+          "text": "AxiPlus",
+          "resolvedTextStyle": {
+            "fontSize": 30,
+            "color": "#111318",
+            "bold": true,
+            "alignment": "left"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "AxiPlus",
+              "fontSize": 30,
+              "color": "#111318",
+              "bold": true,
+              "alignment": "left"
+            }
+          ],
+          "marginLeft": 0
+        }
+      ],
+      "lineWidth": 0
+    },
+    {
+      "order": 6,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/on6l0r29",
+      "id": "6",
+      "name": "text",
+      "bbox": [
+        100,
+        286,
+        260,
+        230
+      ],
+      "geometry": "rect",
+      "text": "Student onboarding\nTracks & modules\nBilling & payments\nMentor operations\nAttendance & support",
+      "textPreview": "Student onboarding | Tracks & modules | Billing & payments | Mentor operations | Attendance & support",
+      "resolvedFontSize": 21,
+      "resolvedTextStyle": {
+        "fontSize": 21,
+        "typeface": "+mn-lt",
+        "color": "#111318",
+        "alignment": "left",
+        "insets": {
+          "top": 4.8,
+          "right": 9.6,
+          "bottom": 4.8,
+          "left": 9.6
+        }
+      },
+      "textLayout": {
+        "lineCount": 5,
+        "lines": [
+          {
+            "index": 1,
+            "text": "Student onboarding"
+          },
+          {
+            "index": 2,
+            "text": "Tracks & modules"
+          },
+          {
+            "index": 3,
+            "text": "Billing & payments"
+          },
+          {
+            "index": 4,
+            "text": "Mentor operations"
+          },
+          {
+            "index": 5,
+            "text": "Attendance & support"
+          }
+        ]
+      },
+      "paragraphs": [
+        {
+          "index": 1,
+          "text": "Student onboarding",
+          "resolvedTextStyle": {
+            "fontSize": 21,
+            "color": "#111318",
+            "alignment": "left"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "Student onboarding",
+              "fontSize": 21,
+              "color": "#111318",
+              "alignment": "left"
+            }
+          ],
+          "marginLeft": 0
+        },
+        {
+          "index": 2,
+          "text": "Tracks & modules",
+          "resolvedTextStyle": {
+            "fontSize": 21,
+            "color": "#111318",
+            "alignment": "left"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "Tracks & modules",
+              "fontSize": 21,
+              "color": "#111318",
+              "alignment": "left"
+            }
+          ],
+          "marginLeft": 0
+        },
+        {
+          "index": 3,
+          "text": "Billing & payments",
+          "resolvedTextStyle": {
+            "fontSize": 21,
+            "color": "#111318",
+            "alignment": "left"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "Billing & payments",
+              "fontSize": 21,
+              "color": "#111318",
+              "alignment": "left"
+            }
+          ],
+          "marginLeft": 0
+        },
+        {
+          "index": 4,
+          "text": "Mentor operations",
+          "resolvedTextStyle": {
+            "fontSize": 21,
+            "color": "#111318",
+            "alignment": "left"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "Mentor operations",
+              "fontSize": 21,
+              "color": "#111318",
+              "alignment": "left"
+            }
+          ],
+          "marginLeft": 0
+        },
+        {
+          "index": 5,
+          "text": "Attendance & support",
+          "resolvedTextStyle": {
+            "fontSize": 21,
+            "color": "#111318",
+            "alignment": "left"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "Attendance & support",
+              "fontSize": 21,
+              "color": "#111318",
+              "alignment": "left"
+            }
+          ],
+          "marginLeft": 0
+        }
+      ],
+      "lineWidth": 0
+    },
+    {
+      "order": 7,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/pof29w3u",
+      "id": "7",
+      "name": "shape",
+      "bbox": [
+        430,
+        188,
+        320,
+        370
+      ],
+      "geometry": "rect",
+      "fillColor": "#EAF9F2",
+      "lineColor": "#22A06B",
+      "lineWidth": 1
+    },
+    {
+      "order": 8,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/ex4juh4r",
+      "id": "8",
+      "name": "text",
+      "bbox": [
+        454,
+        214,
+        270,
+        40
+      ],
+      "geometry": "rect",
+      "text": "AxiForge",
+      "textPreview": "AxiForge",
+      "resolvedFontSize": 30,
+      "resolvedTextStyle": {
+        "fontSize": 30,
+        "typeface": "+mn-lt",
+        "color": "#111318",
+        "bold": true,
+        "alignment": "left",
+        "insets": {
+          "top": 4.8,
+          "right": 9.6,
+          "bottom": 4.8,
+          "left": 9.6
+        }
+      },
+      "textLayout": {
+        "lineCount": 1,
+        "lines": [
+          {
+            "index": 1,
+            "text": "AxiForge"
+          }
+        ]
+      },
+      "paragraphs": [
+        {
+          "index": 1,
+          "text": "AxiForge",
+          "resolvedTextStyle": {
+            "fontSize": 30,
+            "color": "#111318",
+            "bold": true,
+            "alignment": "left"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "AxiForge",
+              "fontSize": 30,
+              "color": "#111318",
+              "bold": true,
+              "alignment": "left"
+            }
+          ],
+          "marginLeft": 0
+        }
+      ],
+      "lineWidth": 0
+    },
+    {
+      "order": 9,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/fydk3mlc",
+      "id": "9",
+      "name": "text",
+      "bbox": [
+        458,
+        286,
+        260,
+        230
+      ],
+      "geometry": "rect",
+      "text": "Coding practice\nAssessments\nRoadmaps\nStudent dashboard\nLaunch-token access",
+      "textPreview": "Coding practice | Assessments | Roadmaps | Student dashboard | Launch-token access",
+      "resolvedFontSize": 21,
+      "resolvedTextStyle": {
+        "fontSize": 21,
+        "typeface": "+mn-lt",
+        "color": "#111318",
+        "alignment": "left",
+        "insets": {
+          "top": 4.8,
+          "right": 9.6,
+          "bottom": 4.8,
+          "left": 9.6
+        }
+      },
+      "textLayout": {
+        "lineCount": 5,
+        "lines": [
+          {
+            "index": 1,
+            "text": "Coding practice"
+          },
+          {
+            "index": 2,
+            "text": "Assessments"
+          },
+          {
+            "index": 3,
+            "text": "Roadmaps"
+          },
+          {
+            "index": 4,
+            "text": "Student dashboard"
+          },
+          {
+            "index": 5,
+            "text": "Launch-token access"
+          }
+        ]
+      },
+      "paragraphs": [
+        {
+          "index": 1,
+          "text": "Coding practice",
+          "resolvedTextStyle": {
+            "fontSize": 21,
+            "color": "#111318",
+            "alignment": "left"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "Coding practice",
+              "fontSize": 21,
+              "color": "#111318",
+              "alignment": "left"
+            }
+          ],
+          "marginLeft": 0
+        },
+        {
+          "index": 2,
+          "text": "Assessments",
+          "resolvedTextStyle": {
+            "fontSize": 21,
+            "color": "#111318",
+            "alignment": "left"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "Assessments",
+              "fontSize": 21,
+              "color": "#111318",
+              "alignment": "left"
+            }
+          ],
+          "marginLeft": 0
+        },
+        {
+          "index": 3,
+          "text": "Roadmaps",
+          "resolvedTextStyle": {
+            "fontSize": 21,
+            "color": "#111318",
+            "alignment": "left"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "Roadmaps",
+              "fontSize": 21,
+              "color": "#111318",
+              "alignment": "left"
+            }
+          ],
+          "marginLeft": 0
+        },
+        {
+          "index": 4,
+          "text": "Student dashboard",
+          "resolvedTextStyle": {
+            "fontSize": 21,
+            "color": "#111318",
+            "alignment": "left"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "Student dashboard",
+              "fontSize": 21,
+              "color": "#111318",
+              "alignment": "left"
+            }
+          ],
+          "marginLeft": 0
+        },
+        {
+          "index": 5,
+          "text": "Launch-token access",
+          "resolvedTextStyle": {
+            "fontSize": 21,
+            "color": "#111318",
+            "alignment": "left"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "Launch-token access",
+              "fontSize": 21,
+              "color": "#111318",
+              "alignment": "left"
+            }
+          ],
+          "marginLeft": 0
+        }
+      ],
+      "lineWidth": 0
+    },
+    {
+      "order": 10,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/vex0zqts",
+      "id": "10",
+      "name": "shape",
+      "bbox": [
+        788,
+        188,
+        320,
+        370
+      ],
+      "geometry": "rect",
+      "fillColor": "#FFF7E8",
+      "lineColor": "#E89518",
+      "lineWidth": 1
+    },
+    {
+      "order": 11,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/udozqls7",
+      "id": "11",
+      "name": "text",
+      "bbox": [
+        812,
+        214,
+        270,
+        40
+      ],
+      "geometry": "rect",
+      "text": "AxiHire",
+      "textPreview": "AxiHire",
+      "resolvedFontSize": 30,
+      "resolvedTextStyle": {
+        "fontSize": 30,
+        "typeface": "+mn-lt",
+        "color": "#111318",
+        "bold": true,
+        "alignment": "left",
+        "insets": {
+          "top": 4.8,
+          "right": 9.6,
+          "bottom": 4.8,
+          "left": 9.6
+        }
+      },
+      "textLayout": {
+        "lineCount": 1,
+        "lines": [
+          {
+            "index": 1,
+            "text": "AxiHire"
+          }
+        ]
+      },
+      "paragraphs": [
+        {
+          "index": 1,
+          "text": "AxiHire",
+          "resolvedTextStyle": {
+            "fontSize": 30,
+            "color": "#111318",
+            "bold": true,
+            "alignment": "left"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "AxiHire",
+              "fontSize": 30,
+              "color": "#111318",
+              "bold": true,
+              "alignment": "left"
+            }
+          ],
+          "marginLeft": 0
+        }
+      ],
+      "lineWidth": 0
+    },
+    {
+      "order": 12,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/hgfi10by",
+      "id": "12",
+      "name": "text",
+      "bbox": [
+        816,
+        286,
+        260,
+        230
+      ],
+      "geometry": "rect",
+      "text": "Candidate passport\nRecruiter access\nJob applications\nShortlists & notes\nVerification links",
+      "textPreview": "Candidate passport | Recruiter access | Job applications | Shortlists & notes | Verification links",
+      "resolvedFontSize": 21,
+      "resolvedTextStyle": {
+        "fontSize": 21,
+        "typeface": "+mn-lt",
+        "color": "#111318",
+        "alignment": "left",
+        "insets": {
+          "top": 4.8,
+          "right": 9.6,
+          "bottom": 4.8,
+          "left": 9.6
+        }
+      },
+      "textLayout": {
+        "lineCount": 5,
+        "lines": [
+          {
+            "index": 1,
+            "text": "Candidate passport"
+          },
+          {
+            "index": 2,
+            "text": "Recruiter access"
+          },
+          {
+            "index": 3,
+            "text": "Job applications"
+          },
+          {
+            "index": 4,
+            "text": "Shortlists & notes"
+          },
+          {
+            "index": 5,
+            "text": "Verification links"
+          }
+        ]
+      },
+      "paragraphs": [
+        {
+          "index": 1,
+          "text": "Candidate passport",
+          "resolvedTextStyle": {
+            "fontSize": 21,
+            "color": "#111318",
+            "alignment": "left"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "Candidate passport",
+              "fontSize": 21,
+              "color": "#111318",
+              "alignment": "left"
+            }
+          ],
+          "marginLeft": 0
+        },
+        {
+          "index": 2,
+          "text": "Recruiter access",
+          "resolvedTextStyle": {
+            "fontSize": 21,
+            "color": "#111318",
+            "alignment": "left"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "Recruiter access",
+              "fontSize": 21,
+              "color": "#111318",
+              "alignment": "left"
+            }
+          ],
+          "marginLeft": 0
+        },
+        {
+          "index": 3,
+          "text": "Job applications",
+          "resolvedTextStyle": {
+            "fontSize": 21,
+            "color": "#111318",
+            "alignment": "left"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "Job applications",
+              "fontSize": 21,
+              "color": "#111318",
+              "alignment": "left"
+            }
+          ],
+          "marginLeft": 0
+        },
+        {
+          "index": 4,
+          "text": "Shortlists & notes",
+          "resolvedTextStyle": {
+            "fontSize": 21,
+            "color": "#111318",
+            "alignment": "left"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "Shortlists & notes",
+              "fontSize": 21,
+              "color": "#111318",
+              "alignment": "left"
+            }
+          ],
+          "marginLeft": 0
+        },
+        {
+          "index": 5,
+          "text": "Verification links",
+          "resolvedTextStyle": {
+            "fontSize": 21,
+            "color": "#111318",
+            "alignment": "left"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "Verification links",
+              "fontSize": 21,
+              "color": "#111318",
+              "alignment": "left"
+            }
+          ],
+          "marginLeft": 0
+        }
+      ],
+      "lineWidth": 0
+    },
+    {
+      "order": 13,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/gf6hsvad",
+      "id": "13",
+      "name": "shape",
+      "bbox": [
+        1128,
+        188,
+        80,
+        370
+      ],
+      "geometry": "rect",
+      "fillColor": "#171B23",
+      "lineColor": "#171B23",
+      "lineWidth": 1
+    },
+    {
+      "order": 14,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/3ih03at4",
+      "id": "14",
+      "name": "text",
+      "bbox": [
+        1148,
+        226,
+        40,
+        270
+      ],
+      "geometry": "rect",
+      "text": "S\nH\nA\nR\nE\nD",
+      "textPreview": "S | H | A | R | E | D",
+      "resolvedFontSize": 23,
+      "resolvedTextStyle": {
+        "fontSize": 23,
+        "typeface": "+mn-lt",
+        "color": "#FFFFFF",
+        "bold": true,
+        "alignment": "center",
+        "insets": {
+          "top": 4.8,
+          "right": 9.6,
+          "bottom": 4.8,
+          "left": 9.6
+        }
+      },
+      "textLayout": {
+        "lineCount": 6,
+        "lines": [
+          {
+            "index": 1,
+            "text": "S"
+          },
+          {
+            "index": 2,
+            "text": "H"
+          },
+          {
+            "index": 3,
+            "text": "A"
+          },
+          {
+            "index": 4,
+            "text": "R"
+          },
+          {
+            "index": 5,
+            "text": "E"
+          },
+          {
+            "index": 6,
+            "text": "D"
+          }
+        ]
+      },
+      "paragraphs": [
+        {
+          "index": 1,
+          "text": "S",
+          "resolvedTextStyle": {
+            "fontSize": 23,
+            "color": "#FFFFFF",
+            "bold": true,
+            "alignment": "center"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "S",
+              "fontSize": 23,
+              "color": "#FFFFFF",
+              "bold": true,
+              "alignment": "center"
+            }
+          ],
+          "marginLeft": 0
+        },
+        {
+          "index": 2,
+          "text": "H",
+          "resolvedTextStyle": {
+            "fontSize": 23,
+            "color": "#FFFFFF",
+            "bold": true,
+            "alignment": "center"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "H",
+              "fontSize": 23,
+              "color": "#FFFFFF",
+              "bold": true,
+              "alignment": "center"
+            }
+          ],
+          "marginLeft": 0
+        },
+        {
+          "index": 3,
+          "text": "A",
+          "resolvedTextStyle": {
+            "fontSize": 23,
+            "color": "#FFFFFF",
+            "bold": true,
+            "alignment": "center"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "A",
+              "fontSize": 23,
+              "color": "#FFFFFF",
+              "bold": true,
+              "alignment": "center"
+            }
+          ],
+          "marginLeft": 0
+        },
+        {
+          "index": 4,
+          "text": "R",
+          "resolvedTextStyle": {
+            "fontSize": 23,
+            "color": "#FFFFFF",
+            "bold": true,
+            "alignment": "center"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "R",
+              "fontSize": 23,
+              "color": "#FFFFFF",
+              "bold": true,
+              "alignment": "center"
+            }
+          ],
+          "marginLeft": 0
+        },
+        {
+          "index": 5,
+          "text": "E",
+          "resolvedTextStyle": {
+            "fontSize": 23,
+            "color": "#FFFFFF",
+            "bold": true,
+            "alignment": "center"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "E",
+              "fontSize": 23,
+              "color": "#FFFFFF",
+              "bold": true,
+              "alignment": "center"
+            }
+          ],
+          "marginLeft": 0
+        },
+        {
+          "index": 6,
+          "text": "D",
+          "resolvedTextStyle": {
+            "fontSize": 23,
+            "color": "#FFFFFF",
+            "bold": true,
+            "alignment": "center"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "D",
+              "fontSize": 23,
+              "color": "#FFFFFF",
+              "bold": true,
+              "alignment": "center"
+            }
+          ],
+          "marginLeft": 0
+        }
+      ],
+      "lineWidth": 0
+    },
+    {
+      "order": 15,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/ih8zu5sj",
+      "id": "15",
+      "name": "text",
+      "bbox": [
+        72,
+        590,
+        1060,
+        44
+      ],
+      "geometry": "rect",
+      "text": "Shared libraries carry stable cross-cutting primitives; product rules remain inside each product.",
+      "textPreview": "Shared libraries carry stable cross-cutting primitives; product rules remain inside each product.",
+      "resolvedFontSize": 21,
+      "resolvedTextStyle": {
+        "fontSize": 21,
+        "typeface": "+mn-lt",
+        "color": "#58606B",
+        "alignment": "left",
+        "insets": {
+          "top": 4.8,
+          "right": 9.6,
+          "bottom": 4.8,
+          "left": 9.6
+        }
+      },
+      "textLayout": {
+        "lineCount": 1,
+        "lines": [
+          {
+            "index": 1,
+            "text": "Shared libraries carry stable cross-cutting primitives; product rules remain inside each product."
+          }
+        ]
+      },
+      "paragraphs": [
+        {
+          "index": 1,
+          "text": "Shared libraries carry stable cross-cutting primitives; product rules remain inside each product.",
+          "resolvedTextStyle": {
+            "fontSize": 21,
+            "color": "#58606B",
+            "alignment": "left"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "Shared libraries carry stable cross-cutting primitives; product rules remain inside each product.",
+              "fontSize": 21,
+              "color": "#58606B",
+              "alignment": "left"
+            }
+          ],
+          "marginLeft": 0
+        }
+      ],
+      "lineWidth": 0
+    },
+    {
+      "order": 16,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/54zi5kbu",
+      "id": "16",
+      "name": "text",
+      "bbox": [
+        72,
+        680,
+        360,
+        18
+      ],
+      "geometry": "rect",
+      "text": "AXICORE ARCHITECTURE  •  04",
+      "textPreview": "AXICORE ARCHITECTURE  •  04",
+      "resolvedFontSize": 11,
+      "resolvedTextStyle": {
+        "fontSize": 11,
+        "typeface": "+mn-lt",
+        "color": "#58606B",
+        "bold": true,
+        "alignment": "left",
+        "insets": {
+          "top": 4.8,
+          "right": 9.6,
+          "bottom": 4.8,
+          "left": 9.6
+        }
+      },
+      "textLayout": {
+        "lineCount": 1,
+        "lines": [
+          {
+            "index": 1,
+            "text": "AXICORE ARCHITECTURE  •  04"
+          }
+        ]
+      },
+      "paragraphs": [
+        {
+          "index": 1,
+          "text": "AXICORE ARCHITECTURE  •  04",
+          "resolvedTextStyle": {
+            "fontSize": 11,
+            "color": "#58606B",
+            "bold": true,
+            "alignment": "left"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "AXICORE ARCHITECTURE  •  04",
+              "fontSize": 11,
+              "color": "#58606B",
+              "bold": true,
+              "alignment": "left"
+            }
+          ],
+          "marginLeft": 0
+        }
+      ],
+      "lineWidth": 0
+    }
+  ],
+  "composeRuns": []
+}

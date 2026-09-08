@@ -8,7 +8,9 @@ public sealed class AxiPassportAnalyticsDto
 
     public DateTime CalculatedAt { get; set; }
 
-    public string CalculationVersion { get; set; } = "2026.07.20.1";
+    public string CalculationVersion { get; set; } = "2026.08.19.1";
+
+    public TalentPassportDto TalentPassport { get; set; } = new();
 
     public AxiPassportProfileDto Profile { get; set; } = new();
 

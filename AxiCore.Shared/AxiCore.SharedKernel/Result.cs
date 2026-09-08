@@ -6,6 +6,9 @@ namespace AxiCore.SharedKernel;
 /// </summary>
 public sealed record Result(bool Succeeded, string? Error)
 {
+    /// <summary>
+    /// Performs the success operation for Result.
+    /// </summary>
     public static Result Success()
     {
         Console.WriteLine("Entering -> Result.cs -> Success");
@@ -24,6 +27,9 @@ public sealed record Result(bool Succeeded, string? Error)
         }
     }
 
+    /// <summary>
+    /// Performs the failure operation for Result.
+    /// </summary>
     public static Result Failure(string error)
     {
         Console.WriteLine("Entering -> Result.cs -> Failure");

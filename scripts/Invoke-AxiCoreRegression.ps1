@@ -1,10 +1,10 @@
 param(
     [string]$AxiForgeApi = "http://localhost:5055",
     [string]$AxiForgeWeb = "http://localhost:5242",
-    [string]$AxiPlusApi = "http://localhost:5228",
-    [string]$AxiPlusWeb = "http://localhost:5094",
-    [string]$AxiHireApi = "http://localhost:5067",
-    [string]$AxiHireWeb = "http://localhost:5267"
+    [string]$AxiPlusApi = "http://localhost:5235",
+    [string]$AxiPlusWeb = "http://localhost:5099",
+    [string]$AxiHireApi = "http://localhost:5068",
+    [string]$AxiHireWeb = "http://localhost:5268"
 )
 
 $ErrorActionPreference = "Stop"
@@ -40,8 +40,8 @@ function Assert-HttpSuccess {
     Write-Host "Entering -> AxiCore -> scripts -> Invoke-AxiCoreRegression.ps1 -> Assert-HttpSuccess"
     try {
         $parameters = @{
-            Uri = $Url
-            Method = $Method
+            Uri             = $Url
+            Method          = $Method
             UseBasicParsing = $true
         }
 
@@ -72,8 +72,8 @@ function Assert-HttpStatus {
     Write-Host "Entering -> AxiCore -> scripts -> Invoke-AxiCoreRegression.ps1 -> Assert-HttpStatus"
     try {
         $parameters = @{
-            Uri = $Url
-            Method = $Method
+            Uri             = $Url
+            Method          = $Method
             UseBasicParsing = $true
         }
 

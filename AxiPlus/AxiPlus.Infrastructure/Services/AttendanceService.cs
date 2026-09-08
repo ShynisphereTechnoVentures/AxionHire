@@ -7,22 +7,28 @@ using Microsoft.EntityFrameworkCore;
 namespace AxiPlus.Infrastructure.Services;
 
 public class AttendanceService : IAttendanceService
-{       
+{
     private readonly AppDbContext _context;
 
+    /// <summary>
+    /// Initializes a new instance of AttendanceService.
+    /// </summary>
     public AttendanceService(AppDbContext context)
-   {
+    {
         _context = context;
     }
 
+    /// <summary>
+    /// Retrieves for student for AttendanceService.
+    /// </summary>
     public async Task<StudentAttendanceSummaryDto?> GetForStudentAsync(
         string email)
-   {
+    {
         var student = await _context.Students
             .FirstOrDefaultAsync(x => x.Email == email);
 
         if (student == null)
-       {
+        {
             return null;
         }
 
@@ -33,7 +39,7 @@ public class AttendanceService : IAttendanceService
                 attendance => attendance.SessionId,
                 session => session.Id,
                 (attendance, session) => new
-               {        
+                {
                     attendance.Status,
                     Session = session
                 })
@@ -53,7 +59,7 @@ public class AttendanceService : IAttendanceService
             : Math.Round(((present + late) * 100m) / total, 2);
 
         return new StudentAttendanceSummaryDto
-       {      
+        {
             TotalClasses = total,
             PresentCount = present,
             AbsentCount = absent,
@@ -62,7 +68,7 @@ public class AttendanceService : IAttendanceService
             RecentClasses = records
                 .Take(10)
                 .Select(x => new AttendanceRecordDto
-               {       
+                {
                     SessionId = x.Session.Id,
                     Title = x.Session.Title,
                     StartTime = x.Session.StartTime,

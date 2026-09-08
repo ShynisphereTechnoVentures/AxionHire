@@ -1,0 +1,1471 @@
+{
+  "schema": "openai.presentation.layout/v4",
+  "unit": "px",
+  "slide": {
+    "aid": "sl/w7ivub",
+    "id": "w7ivub",
+    "slide": 11,
+    "layoutId": "d10c2b45-b0b5-4081-9ca6-dddfc6b17833",
+    "layoutName": "Title Slide",
+    "layoutType": "title",
+    "masterLayoutId": "0ed9b3e2-6745-4e20-99fe-68fd7caee737",
+    "masterLayoutName": "Master",
+    "backgroundColor": "#FFFFFF",
+    "frame": {
+      "left": 0,
+      "top": 0,
+      "width": 1280,
+      "height": 720
+    }
+  },
+  "theme": {
+    "colorSchemeName": "ChatGPT",
+    "colors": {
+      "accent1": "#156082",
+      "accent2": "#E97132",
+      "accent3": "#196B24",
+      "accent4": "#0F9ED5",
+      "accent5": "#A02B93",
+      "accent6": "#4EA72E",
+      "bg1": "#FFFFFF",
+      "bg2": "#000000",
+      "tx1": "#1F1F1F",
+      "tx2": "#FFFFFF",
+      "dk1": "#000000",
+      "lt1": "#FFFFFF",
+      "dk2": "#0E2841",
+      "lt2": "#E8E8E8",
+      "hlink": "#467886",
+      "folHlink": "#96607D"
+    },
+    "typefaces": [
+      "+mn-lt"
+    ]
+  },
+  "inheritedLayers": [
+    {
+      "scope": "layout",
+      "id": "d10c2b45-b0b5-4081-9ca6-dddfc6b17833",
+      "name": "Title Slide",
+      "type": "title",
+      "parentLayoutId": "0ed9b3e2-6745-4e20-99fe-68fd7caee737",
+      "elements": []
+    },
+    {
+      "scope": "master",
+      "id": "0ed9b3e2-6745-4e20-99fe-68fd7caee737",
+      "name": "Master",
+      "type": "master",
+      "elements": []
+    }
+  ],
+  "elements": [
+    {
+      "order": 1,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/obadonyd",
+      "id": "1",
+      "name": "kicker",
+      "bbox": [
+        72,
+        42,
+        500,
+        26
+      ],
+      "geometry": "rect",
+      "text": "DEPLOYMENT TOPOLOGY",
+      "textPreview": "DEPLOYMENT TOPOLOGY",
+      "resolvedFontSize": 14,
+      "resolvedTextStyle": {
+        "fontSize": 14,
+        "typeface": "+mn-lt",
+        "color": "#2675FF",
+        "bold": true,
+        "alignment": "left",
+        "insets": {
+          "top": 4.8,
+          "right": 9.6,
+          "bottom": 4.8,
+          "left": 9.6
+        }
+      },
+      "textLayout": {
+        "lineCount": 1,
+        "lines": [
+          {
+            "index": 1,
+            "text": "DEPLOYMENT TOPOLOGY"
+          }
+        ]
+      },
+      "paragraphs": [
+        {
+          "index": 1,
+          "text": "DEPLOYMENT TOPOLOGY",
+          "resolvedTextStyle": {
+            "fontSize": 14,
+            "color": "#2675FF",
+            "bold": true,
+            "alignment": "left"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "DEPLOYMENT TOPOLOGY",
+              "fontSize": 14,
+              "color": "#2675FF",
+              "bold": true,
+              "alignment": "left"
+            }
+          ],
+          "marginLeft": 0
+        }
+      ],
+      "lineWidth": 0
+    },
+    {
+      "order": 2,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/3ahcv2hs",
+      "id": "2",
+      "name": "title",
+      "bbox": [
+        72,
+        76,
+        1136,
+        58
+      ],
+      "geometry": "rect",
+      "text": "The cloud topology maps cleanly to Azure Container Apps and managed PostgreSQL",
+      "textPreview": "The cloud topology maps cleanly to Azure Container Apps and managed PostgreSQL",
+      "resolvedFontSize": 38,
+      "resolvedTextStyle": {
+        "fontSize": 38,
+        "typeface": "+mn-lt",
+        "color": "#111318",
+        "bold": true,
+        "alignment": "left",
+        "insets": {
+          "top": 4.8,
+          "right": 9.6,
+          "bottom": 4.8,
+          "left": 9.6
+        }
+      },
+      "textLayout": {
+        "lineCount": 2,
+        "lines": [
+          {
+            "index": 1,
+            "text": "The cloud topology maps cleanly to Azure Container Apps and"
+          },
+          {
+            "index": 2,
+            "text": "managed PostgreSQL"
+          }
+        ]
+      },
+      "paragraphs": [
+        {
+          "index": 1,
+          "text": "The cloud topology maps cleanly to Azure Container Apps and managed PostgreSQL",
+          "resolvedTextStyle": {
+            "fontSize": 38,
+            "color": "#111318",
+            "bold": true,
+            "alignment": "left"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "The cloud topology maps cleanly to Azure Container Apps and managed PostgreSQL",
+              "fontSize": 38,
+              "color": "#111318",
+              "bold": true,
+              "alignment": "left"
+            }
+          ],
+          "marginLeft": 0
+        }
+      ],
+      "lineWidth": 0
+    },
+    {
+      "order": 3,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/298bmxg7",
+      "id": "3",
+      "bbox": [
+        72,
+        146,
+        1136,
+        0
+      ],
+      "geometry": "line",
+      "lineColor": "#BCC3CC",
+      "lineWidth": 1
+    },
+    {
+      "order": 4,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/18zutszm",
+      "id": "4",
+      "name": "Users",
+      "bbox": [
+        72,
+        284,
+        150,
+        80
+      ],
+      "geometry": "roundRect",
+      "fillColor": "#FFFFFF",
+      "lineColor": "#BCC3CC",
+      "lineWidth": 1
+    },
+    {
+      "order": 5,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/g7qtkny1",
+      "id": "5",
+      "name": "text",
+      "bbox": [
+        86,
+        296,
+        122,
+        28
+      ],
+      "geometry": "rect",
+      "text": "Users",
+      "textPreview": "Users",
+      "resolvedFontSize": 20,
+      "resolvedTextStyle": {
+        "fontSize": 20,
+        "typeface": "+mn-lt",
+        "color": "#111318",
+        "bold": true,
+        "alignment": "center",
+        "insets": {
+          "top": 4.8,
+          "right": 9.6,
+          "bottom": 4.8,
+          "left": 9.6
+        }
+      },
+      "textLayout": {
+        "lineCount": 1,
+        "lines": [
+          {
+            "index": 1,
+            "text": "Users"
+          }
+        ]
+      },
+      "paragraphs": [
+        {
+          "index": 1,
+          "text": "Users",
+          "resolvedTextStyle": {
+            "fontSize": 20,
+            "color": "#111318",
+            "bold": true,
+            "alignment": "center"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "Users",
+              "fontSize": 20,
+              "color": "#111318",
+              "bold": true,
+              "alignment": "center"
+            }
+          ],
+          "marginLeft": 0
+        }
+      ],
+      "lineWidth": 0
+    },
+    {
+      "order": 6,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/f6hcrihg",
+      "id": "6",
+      "name": "text",
+      "bbox": [
+        84,
+        327,
+        126,
+        30
+      ],
+      "geometry": "rect",
+      "text": "HTTPS",
+      "textPreview": "HTTPS",
+      "resolvedFontSize": 14,
+      "resolvedTextStyle": {
+        "fontSize": 14,
+        "typeface": "+mn-lt",
+        "color": "#58606B",
+        "alignment": "center",
+        "insets": {
+          "top": 4.8,
+          "right": 9.6,
+          "bottom": 4.8,
+          "left": 9.6
+        }
+      },
+      "textLayout": {
+        "lineCount": 1,
+        "lines": [
+          {
+            "index": 1,
+            "text": "HTTPS"
+          }
+        ]
+      },
+      "paragraphs": [
+        {
+          "index": 1,
+          "text": "HTTPS",
+          "resolvedTextStyle": {
+            "fontSize": 14,
+            "color": "#58606B",
+            "alignment": "center"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "HTTPS",
+              "fontSize": 14,
+              "color": "#58606B",
+              "alignment": "center"
+            }
+          ],
+          "marginLeft": 0
+        }
+      ],
+      "lineWidth": 0
+    },
+    {
+      "order": 7,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/e58bidgb",
+      "id": "7",
+      "name": "Ingress / DNS",
+      "bbox": [
+        286,
+        284,
+        190,
+        80
+      ],
+      "geometry": "roundRect",
+      "fillColor": "#EAF5FF",
+      "lineColor": "#2675FF",
+      "lineWidth": 1
+    },
+    {
+      "order": 8,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/l43u5cz6",
+      "id": "8",
+      "name": "text",
+      "bbox": [
+        300,
+        296,
+        162,
+        28
+      ],
+      "geometry": "rect",
+      "text": "Ingress / DNS",
+      "textPreview": "Ingress / DNS",
+      "resolvedFontSize": 20,
+      "resolvedTextStyle": {
+        "fontSize": 20,
+        "typeface": "+mn-lt",
+        "color": "#111318",
+        "bold": true,
+        "alignment": "center",
+        "insets": {
+          "top": 4.8,
+          "right": 9.6,
+          "bottom": 4.8,
+          "left": 9.6
+        }
+      },
+      "textLayout": {
+        "lineCount": 1,
+        "lines": [
+          {
+            "index": 1,
+            "text": "Ingress / DNS"
+          }
+        ]
+      },
+      "paragraphs": [
+        {
+          "index": 1,
+          "text": "Ingress / DNS",
+          "resolvedTextStyle": {
+            "fontSize": 20,
+            "color": "#111318",
+            "bold": true,
+            "alignment": "center"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "Ingress / DNS",
+              "fontSize": 20,
+              "color": "#111318",
+              "bold": true,
+              "alignment": "center"
+            }
+          ],
+          "marginLeft": 0
+        }
+      ],
+      "lineWidth": 0
+    },
+    {
+      "order": 9,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/03udw7yl",
+      "id": "9",
+      "name": "text",
+      "bbox": [
+        298,
+        327,
+        166,
+        30
+      ],
+      "geometry": "rect",
+      "text": "TLS routing",
+      "textPreview": "TLS routing",
+      "resolvedFontSize": 14,
+      "resolvedTextStyle": {
+        "fontSize": 14,
+        "typeface": "+mn-lt",
+        "color": "#58606B",
+        "alignment": "center",
+        "insets": {
+          "top": 4.8,
+          "right": 9.6,
+          "bottom": 4.8,
+          "left": 9.6
+        }
+      },
+      "textLayout": {
+        "lineCount": 1,
+        "lines": [
+          {
+            "index": 1,
+            "text": "TLS routing"
+          }
+        ]
+      },
+      "paragraphs": [
+        {
+          "index": 1,
+          "text": "TLS routing",
+          "resolvedTextStyle": {
+            "fontSize": 14,
+            "color": "#58606B",
+            "alignment": "center"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "TLS routing",
+              "fontSize": 14,
+              "color": "#58606B",
+              "alignment": "center"
+            }
+          ],
+          "marginLeft": 0
+        }
+      ],
+      "lineWidth": 0
+    },
+    {
+      "order": 10,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/qt0fqlwb",
+      "id": "10",
+      "bbox": [
+        222,
+        324,
+        64,
+        0
+      ],
+      "geometry": "line",
+      "lineColor": "#2675FF",
+      "lineWidth": 2
+    },
+    {
+      "order": 11,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/ru9wjqdw",
+      "id": "11",
+      "name": "AxiPlus Web/API",
+      "bbox": [
+        548,
+        190,
+        240,
+        78
+      ],
+      "geometry": "roundRect",
+      "fillColor": "#FFFFFF",
+      "lineColor": "#2675FF",
+      "lineWidth": 1
+    },
+    {
+      "order": 12,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/cv2xsveh",
+      "id": "12",
+      "name": "text",
+      "bbox": [
+        562,
+        202,
+        212,
+        28
+      ],
+      "geometry": "rect",
+      "text": "AxiPlus Web/API",
+      "textPreview": "AxiPlus Web/API",
+      "resolvedFontSize": 20,
+      "resolvedTextStyle": {
+        "fontSize": 20,
+        "typeface": "+mn-lt",
+        "color": "#111318",
+        "bold": true,
+        "alignment": "center",
+        "insets": {
+          "top": 4.8,
+          "right": 9.6,
+          "bottom": 4.8,
+          "left": 9.6
+        }
+      },
+      "textLayout": {
+        "lineCount": 1,
+        "lines": [
+          {
+            "index": 1,
+            "text": "AxiPlus Web/API"
+          }
+        ]
+      },
+      "paragraphs": [
+        {
+          "index": 1,
+          "text": "AxiPlus Web/API",
+          "resolvedTextStyle": {
+            "fontSize": 20,
+            "color": "#111318",
+            "bold": true,
+            "alignment": "center"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "AxiPlus Web/API",
+              "fontSize": 20,
+              "color": "#111318",
+              "bold": true,
+              "alignment": "center"
+            }
+          ],
+          "marginLeft": 0
+        }
+      ],
+      "lineWidth": 0
+    },
+    {
+      "order": 13,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/dwbel0v2",
+      "id": "13",
+      "name": "text",
+      "bbox": [
+        560,
+        233,
+        216,
+        28
+      ],
+      "geometry": "rect",
+      "text": "Container Apps",
+      "textPreview": "Container Apps",
+      "resolvedFontSize": 14,
+      "resolvedTextStyle": {
+        "fontSize": 14,
+        "typeface": "+mn-lt",
+        "color": "#58606B",
+        "alignment": "center",
+        "insets": {
+          "top": 4.8,
+          "right": 9.6,
+          "bottom": 4.8,
+          "left": 9.6
+        }
+      },
+      "textLayout": {
+        "lineCount": 1,
+        "lines": [
+          {
+            "index": 1,
+            "text": "Container Apps"
+          }
+        ]
+      },
+      "paragraphs": [
+        {
+          "index": 1,
+          "text": "Container Apps",
+          "resolvedTextStyle": {
+            "fontSize": 14,
+            "color": "#58606B",
+            "alignment": "center"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "Container Apps",
+              "fontSize": 14,
+              "color": "#58606B",
+              "alignment": "center"
+            }
+          ],
+          "marginLeft": 0
+        }
+      ],
+      "lineWidth": 0
+    },
+    {
+      "order": 14,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/2p0vmlwf",
+      "id": "14",
+      "bbox": [
+        476,
+        324,
+        72,
+        -95
+      ],
+      "geometry": "line",
+      "lineColor": "#BCC3CC",
+      "lineWidth": 2
+    },
+    {
+      "order": 15,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/3q9wfqdk",
+      "id": "15",
+      "name": "AxiForge Web/API",
+      "bbox": [
+        548,
+        300,
+        240,
+        78
+      ],
+      "geometry": "roundRect",
+      "fillColor": "#FFFFFF",
+      "lineColor": "#22A06B",
+      "lineWidth": 1
+    },
+    {
+      "order": 16,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/4rixove5",
+      "id": "16",
+      "name": "text",
+      "bbox": [
+        562,
+        312,
+        212,
+        28
+      ],
+      "geometry": "rect",
+      "text": "AxiForge Web/API",
+      "textPreview": "AxiForge Web/API",
+      "resolvedFontSize": 20,
+      "resolvedTextStyle": {
+        "fontSize": 20,
+        "typeface": "+mn-lt",
+        "color": "#111318",
+        "bold": true,
+        "alignment": "center",
+        "insets": {
+          "top": 4.8,
+          "right": 9.6,
+          "bottom": 4.8,
+          "left": 9.6
+        }
+      },
+      "textLayout": {
+        "lineCount": 1,
+        "lines": [
+          {
+            "index": 1,
+            "text": "AxiForge Web/API"
+          }
+        ]
+      },
+      "paragraphs": [
+        {
+          "index": 1,
+          "text": "AxiForge Web/API",
+          "resolvedTextStyle": {
+            "fontSize": 20,
+            "color": "#111318",
+            "bold": true,
+            "alignment": "center"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "AxiForge Web/API",
+              "fontSize": 20,
+              "color": "#111318",
+              "bold": true,
+              "alignment": "center"
+            }
+          ],
+          "marginLeft": 0
+        }
+      ],
+      "lineWidth": 0
+    },
+    {
+      "order": 17,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/psreh0vq",
+      "id": "17",
+      "name": "text",
+      "bbox": [
+        560,
+        343,
+        216,
+        28
+      ],
+      "geometry": "rect",
+      "text": "Container Apps",
+      "textPreview": "Container Apps",
+      "resolvedFontSize": 14,
+      "resolvedTextStyle": {
+        "fontSize": 14,
+        "typeface": "+mn-lt",
+        "color": "#58606B",
+        "alignment": "center",
+        "insets": {
+          "top": 4.8,
+          "right": 9.6,
+          "bottom": 4.8,
+          "left": 9.6
+        }
+      },
+      "textLayout": {
+        "lineCount": 1,
+        "lines": [
+          {
+            "index": 1,
+            "text": "Container Apps"
+          }
+        ]
+      },
+      "paragraphs": [
+        {
+          "index": 1,
+          "text": "Container Apps",
+          "resolvedTextStyle": {
+            "fontSize": 14,
+            "color": "#58606B",
+            "alignment": "center"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "Container Apps",
+              "fontSize": 14,
+              "color": "#58606B",
+              "alignment": "center"
+            }
+          ],
+          "marginLeft": 0
+        }
+      ],
+      "lineWidth": 0
+    },
+    {
+      "order": 18,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/mlkfy5wj",
+      "id": "18",
+      "bbox": [
+        476,
+        324,
+        72,
+        15
+      ],
+      "geometry": "line",
+      "lineColor": "#BCC3CC",
+      "lineWidth": 2
+    },
+    {
+      "order": 19,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/nmtwrad4",
+      "id": "19",
+      "name": "AxiHire Web/API",
+      "bbox": [
+        548,
+        410,
+        240,
+        78
+      ],
+      "geometry": "roundRect",
+      "fillColor": "#FFFFFF",
+      "lineColor": "#E89518",
+      "lineWidth": 1
+    },
+    {
+      "order": 20,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/j65cj2tg",
+      "id": "20",
+      "name": "text",
+      "bbox": [
+        562,
+        422,
+        212,
+        28
+      ],
+      "geometry": "rect",
+      "text": "AxiHire Web/API",
+      "textPreview": "AxiHire Web/API",
+      "resolvedFontSize": 20,
+      "resolvedTextStyle": {
+        "fontSize": 20,
+        "typeface": "+mn-lt",
+        "color": "#111318",
+        "bold": true,
+        "alignment": "center",
+        "insets": {
+          "top": 4.8,
+          "right": 9.6,
+          "bottom": 4.8,
+          "left": 9.6
+        }
+      },
+      "textLayout": {
+        "lineCount": 1,
+        "lines": [
+          {
+            "index": 1,
+            "text": "AxiHire Web/API"
+          }
+        ]
+      },
+      "paragraphs": [
+        {
+          "index": 1,
+          "text": "AxiHire Web/API",
+          "resolvedTextStyle": {
+            "fontSize": 20,
+            "color": "#111318",
+            "bold": true,
+            "alignment": "center"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "AxiHire Web/API",
+              "fontSize": 20,
+              "color": "#111318",
+              "bold": true,
+              "alignment": "center"
+            }
+          ],
+          "marginLeft": 0
+        }
+      ],
+      "lineWidth": 0
+    },
+    {
+      "order": 21,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/y5wbqxcv",
+      "id": "21",
+      "name": "text",
+      "bbox": [
+        560,
+        453,
+        216,
+        28
+      ],
+      "geometry": "rect",
+      "text": "Container Apps",
+      "textPreview": "Container Apps",
+      "resolvedFontSize": 14,
+      "resolvedTextStyle": {
+        "fontSize": 14,
+        "typeface": "+mn-lt",
+        "color": "#58606B",
+        "alignment": "center",
+        "insets": {
+          "top": 4.8,
+          "right": 9.6,
+          "bottom": 4.8,
+          "left": 9.6
+        }
+      },
+      "textLayout": {
+        "lineCount": 1,
+        "lines": [
+          {
+            "index": 1,
+            "text": "Container Apps"
+          }
+        ]
+      },
+      "paragraphs": [
+        {
+          "index": 1,
+          "text": "Container Apps",
+          "resolvedTextStyle": {
+            "fontSize": 14,
+            "color": "#58606B",
+            "alignment": "center"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "Container Apps",
+              "fontSize": 14,
+              "color": "#58606B",
+              "alignment": "center"
+            }
+          ],
+          "marginLeft": 0
+        }
+      ],
+      "lineWidth": 0
+    },
+    {
+      "order": 22,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/l8nulcbm",
+      "id": "22",
+      "bbox": [
+        476,
+        324,
+        72,
+        125
+      ],
+      "geometry": "line",
+      "lineColor": "#BCC3CC",
+      "lineWidth": 2
+    },
+    {
+      "order": 23,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/k7ets7u1",
+      "id": "23",
+      "name": "Azure PostgreSQL",
+      "bbox": [
+        912,
+        240,
+        250,
+        92
+      ],
+      "geometry": "roundRect",
+      "fillColor": "#FFFFFF",
+      "lineColor": "#BCC3CC",
+      "lineWidth": 1
+    },
+    {
+      "order": 24,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/7a5cnmtc",
+      "id": "24",
+      "name": "text",
+      "bbox": [
+        926,
+        252,
+        222,
+        28
+      ],
+      "geometry": "rect",
+      "text": "Azure PostgreSQL",
+      "textPreview": "Azure PostgreSQL",
+      "resolvedFontSize": 20,
+      "resolvedTextStyle": {
+        "fontSize": 20,
+        "typeface": "+mn-lt",
+        "color": "#111318",
+        "bold": true,
+        "alignment": "center",
+        "insets": {
+          "top": 4.8,
+          "right": 9.6,
+          "bottom": 4.8,
+          "left": 9.6
+        }
+      },
+      "textLayout": {
+        "lineCount": 1,
+        "lines": [
+          {
+            "index": 1,
+            "text": "Azure PostgreSQL"
+          }
+        ]
+      },
+      "paragraphs": [
+        {
+          "index": 1,
+          "text": "Azure PostgreSQL",
+          "resolvedTextStyle": {
+            "fontSize": 20,
+            "color": "#111318",
+            "bold": true,
+            "alignment": "center"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "Azure PostgreSQL",
+              "fontSize": 20,
+              "color": "#111318",
+              "bold": true,
+              "alignment": "center"
+            }
+          ],
+          "marginLeft": 0
+        }
+      ],
+      "lineWidth": 0
+    },
+    {
+      "order": 25,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/69wbuhc7",
+      "id": "25",
+      "name": "text",
+      "bbox": [
+        924,
+        283,
+        226,
+        42
+      ],
+      "geometry": "rect",
+      "text": "AxiCore + 3 product DBs",
+      "textPreview": "AxiCore + 3 product DBs",
+      "resolvedFontSize": 14,
+      "resolvedTextStyle": {
+        "fontSize": 14,
+        "typeface": "+mn-lt",
+        "color": "#58606B",
+        "alignment": "center",
+        "insets": {
+          "top": 4.8,
+          "right": 9.6,
+          "bottom": 4.8,
+          "left": 9.6
+        }
+      },
+      "textLayout": {
+        "lineCount": 1,
+        "lines": [
+          {
+            "index": 1,
+            "text": "AxiCore + 3 product DBs"
+          }
+        ]
+      },
+      "paragraphs": [
+        {
+          "index": 1,
+          "text": "AxiCore + 3 product DBs",
+          "resolvedTextStyle": {
+            "fontSize": 14,
+            "color": "#58606B",
+            "alignment": "center"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "AxiCore + 3 product DBs",
+              "fontSize": 14,
+              "color": "#58606B",
+              "alignment": "center"
+            }
+          ],
+          "marginLeft": 0
+        }
+      ],
+      "lineWidth": 0
+    },
+    {
+      "order": 26,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/tw7upwbi",
+      "id": "26",
+      "name": "External services",
+      "bbox": [
+        912,
+        392,
+        250,
+        92
+      ],
+      "geometry": "roundRect",
+      "fillColor": "#FFFFFF",
+      "lineColor": "#BCC3CC",
+      "lineWidth": 1
+    },
+    {
+      "order": 27,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/8vetwrux",
+      "id": "27",
+      "name": "text",
+      "bbox": [
+        926,
+        404,
+        222,
+        28
+      ],
+      "geometry": "rect",
+      "text": "External services",
+      "textPreview": "External services",
+      "resolvedFontSize": 20,
+      "resolvedTextStyle": {
+        "fontSize": 20,
+        "typeface": "+mn-lt",
+        "color": "#111318",
+        "bold": true,
+        "alignment": "center",
+        "insets": {
+          "top": 4.8,
+          "right": 9.6,
+          "bottom": 4.8,
+          "left": 9.6
+        }
+      },
+      "textLayout": {
+        "lineCount": 1,
+        "lines": [
+          {
+            "index": 1,
+            "text": "External services"
+          }
+        ]
+      },
+      "paragraphs": [
+        {
+          "index": 1,
+          "text": "External services",
+          "resolvedTextStyle": {
+            "fontSize": 20,
+            "color": "#111318",
+            "bold": true,
+            "alignment": "center"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "External services",
+              "fontSize": 20,
+              "color": "#111318",
+              "bold": true,
+              "alignment": "center"
+            }
+          ],
+          "marginLeft": 0
+        }
+      ],
+      "lineWidth": 0
+    },
+    {
+      "order": 28,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/vypcrmto",
+      "id": "28",
+      "name": "text",
+      "bbox": [
+        924,
+        435,
+        226,
+        42
+      ],
+      "geometry": "rect",
+      "text": "Judge0 • email • future AI",
+      "textPreview": "Judge0 • email • future AI",
+      "resolvedFontSize": 14,
+      "resolvedTextStyle": {
+        "fontSize": 14,
+        "typeface": "+mn-lt",
+        "color": "#58606B",
+        "alignment": "center",
+        "insets": {
+          "top": 4.8,
+          "right": 9.6,
+          "bottom": 4.8,
+          "left": 9.6
+        }
+      },
+      "textLayout": {
+        "lineCount": 1,
+        "lines": [
+          {
+            "index": 1,
+            "text": "Judge0 • email • future AI"
+          }
+        ]
+      },
+      "paragraphs": [
+        {
+          "index": 1,
+          "text": "Judge0 • email • future AI",
+          "resolvedTextStyle": {
+            "fontSize": 14,
+            "color": "#58606B",
+            "alignment": "center"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "Judge0 • email • future AI",
+              "fontSize": 14,
+              "color": "#58606B",
+              "alignment": "center"
+            }
+          ],
+          "marginLeft": 0
+        }
+      ],
+      "lineWidth": 0
+    },
+    {
+      "order": 29,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/uxgby1c3",
+      "id": "29",
+      "bbox": [
+        788,
+        222,
+        124,
+        64
+      ],
+      "geometry": "line",
+      "lineColor": "#BCC3CC",
+      "lineWidth": 1
+    },
+    {
+      "order": 30,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/c3itorah",
+      "id": "30",
+      "bbox": [
+        788,
+        332,
+        124,
+        -46
+      ],
+      "geometry": "line",
+      "lineColor": "#BCC3CC",
+      "lineWidth": 1
+    },
+    {
+      "order": 31,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/d4rahwrm",
+      "id": "31",
+      "bbox": [
+        788,
+        442,
+        124,
+        -156
+      ],
+      "geometry": "line",
+      "lineColor": "#BCC3CC",
+      "lineWidth": 1
+    },
+    {
+      "order": 32,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/q1gbm1sb",
+      "id": "32",
+      "bbox": [
+        788,
+        449,
+        124,
+        -11
+      ],
+      "geometry": "line",
+      "lineColor": "#BCC3CC",
+      "lineWidth": 1
+    },
+    {
+      "order": 33,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/r2psf69w",
+      "id": "33",
+      "name": "text",
+      "bbox": [
+        100,
+        582,
+        1080,
+        48
+      ],
+      "geometry": "rect",
+      "text": "Containers remain stateless; configuration and secrets arrive through environment/secret stores; health endpoints support orchestration.",
+      "textPreview": "Containers remain stateless; configuration and secrets arrive through environment/secret stores; health endpoints support orchestration.",
+      "resolvedFontSize": 20,
+      "resolvedTextStyle": {
+        "fontSize": 20,
+        "typeface": "+mn-lt",
+        "color": "#58606B",
+        "alignment": "center",
+        "insets": {
+          "top": 4.8,
+          "right": 9.6,
+          "bottom": 4.8,
+          "left": 9.6
+        }
+      },
+      "textLayout": {
+        "lineCount": 2,
+        "lines": [
+          {
+            "index": 1,
+            "text": "Containers remain stateless; configuration and secrets arrive through environment/secret stores; health endpoints support"
+          },
+          {
+            "index": 2,
+            "text": "orchestration."
+          }
+        ]
+      },
+      "paragraphs": [
+        {
+          "index": 1,
+          "text": "Containers remain stateless; configuration and secrets arrive through environment/secret stores; health endpoints support orchestration.",
+          "resolvedTextStyle": {
+            "fontSize": 20,
+            "color": "#58606B",
+            "alignment": "center"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "Containers remain stateless; configuration and secrets arrive through environment/secret stores; health endpoints support orchestration.",
+              "fontSize": 20,
+              "color": "#58606B",
+              "alignment": "center"
+            }
+          ],
+          "marginLeft": 0
+        }
+      ],
+      "lineWidth": 0
+    },
+    {
+      "order": 34,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/4zytkra5",
+      "id": "34",
+      "name": "text",
+      "bbox": [
+        72,
+        680,
+        360,
+        18
+      ],
+      "geometry": "rect",
+      "text": "AXICORE ARCHITECTURE  •  11",
+      "textPreview": "AXICORE ARCHITECTURE  •  11",
+      "resolvedFontSize": 11,
+      "resolvedTextStyle": {
+        "fontSize": 11,
+        "typeface": "+mn-lt",
+        "color": "#58606B",
+        "bold": true,
+        "alignment": "left",
+        "insets": {
+          "top": 4.8,
+          "right": 9.6,
+          "bottom": 4.8,
+          "left": 9.6
+        }
+      },
+      "textLayout": {
+        "lineCount": 1,
+        "lines": [
+          {
+            "index": 1,
+            "text": "AXICORE ARCHITECTURE  •  11"
+          }
+        ]
+      },
+      "paragraphs": [
+        {
+          "index": 1,
+          "text": "AXICORE ARCHITECTURE  •  11",
+          "resolvedTextStyle": {
+            "fontSize": 11,
+            "color": "#58606B",
+            "bold": true,
+            "alignment": "left"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "AXICORE ARCHITECTURE  •  11",
+              "fontSize": 11,
+              "color": "#58606B",
+              "bold": true,
+              "alignment": "left"
+            }
+          ],
+          "marginLeft": 0
+        }
+      ],
+      "lineWidth": 0
+    }
+  ],
+  "composeRuns": []
+}

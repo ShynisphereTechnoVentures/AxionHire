@@ -5,9 +5,12 @@ using AxiPlus.Domain.Entities;
 namespace AxiPlus.Infrastructure.Persistence.Configurations;
 
 public class ModuleConfiguration : IEntityTypeConfiguration<Module>
-{        
+{
+    /// <summary>
+    /// Performs the configure operation for ModuleConfiguration.
+    /// </summary>
     public void Configure(EntityTypeBuilder<Module> builder)
-   {
+    {
         builder.HasKey(x => x.Id);
 
         builder.Property(x => x.Title)

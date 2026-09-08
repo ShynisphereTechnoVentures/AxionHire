@@ -15,6 +15,9 @@ public sealed class CodingPracticeService : ICodingPracticeService
     private readonly IJudge0Client _judge0Client;
     private readonly ILogger<CodingPracticeService> _logger;
 
+    /// <summary>
+    /// Initializes a new instance of CodingPracticeService.
+    /// </summary>
     public CodingPracticeService(
         AxiForgeDbContext context,
         IJudge0Client judge0Client,
@@ -156,6 +159,11 @@ public sealed class CodingPracticeService : ICodingPracticeService
             _context.CodingSubmissions.Add(submission);
             await _context.SaveChangesAsync(cancellationToken);
 
+            if (string.Equals(submission.Status, "Accepted", StringComparison.OrdinalIgnoreCase))
+            {
+                await ApplyRoadmapProgressAsync(accountId, problem.Id, submission.Id, cancellationToken);
+            }
+
             return ToSubmissionDto(submission, problem.Title);
         }
         catch (Exception ex)
@@ -168,6 +176,30 @@ public sealed class CodingPracticeService : ICodingPracticeService
     /// <summary>
     /// Gets the authenticated student's submission history.
     /// Returns recent submissions so the student can review practice attempts.
+    /// </summary>
+    private async Task ApplyRoadmapProgressAsync(Guid accountId, Guid problemId, Guid submissionId, CancellationToken cancellationToken)
+    {
+        var enrollments = await _context.StudentRoadmaps.Where(x => x.AccountId == accountId).ToListAsync(cancellationToken);
+        if (enrollments.Count == 0) return;
+        var templateIds = enrollments.Select(x => x.RoadmapTemplateId).ToList();
+        var matchingSteps = await _context.RoadmapSteps.Where(x => templateIds.Contains(x.RoadmapTemplateId) && x.ProblemId == problemId).ToListAsync(cancellationToken);
+        foreach (var step in matchingSteps)
+        {
+            var enrollment = enrollments.Single(x => x.RoadmapTemplateId == step.RoadmapTemplateId);
+            if (!await _context.StudentRoadmapStepProgress.AnyAsync(x => x.StudentRoadmapId == enrollment.Id && x.RoadmapStepId == step.Id, cancellationToken))
+                _context.StudentRoadmapStepProgress.Add(new StudentRoadmapStepProgress { StudentRoadmapId = enrollment.Id, RoadmapStepId = step.Id, CodingSubmissionId = submissionId });
+        }
+        await _context.SaveChangesAsync(cancellationToken);
+        foreach (var enrollment in enrollments.Where(x => matchingSteps.Any(s => s.RoadmapTemplateId == x.RoadmapTemplateId)))
+        {
+            var total = await _context.RoadmapSteps.CountAsync(x => x.RoadmapTemplateId == enrollment.RoadmapTemplateId, cancellationToken);
+            var completed = await _context.StudentRoadmapStepProgress.CountAsync(x => x.StudentRoadmapId == enrollment.Id, cancellationToken);
+            enrollment.ProgressPercentage = total == 0 ? 0 : (int)Math.Round(completed * 100d / total, MidpointRounding.AwayFromZero);
+        }
+        await _context.SaveChangesAsync(cancellationToken);
+    }
+    /// <summary>
+    /// Retrieves my submissions for CodingPracticeService.
     /// </summary>
     public async Task<List<CodingSubmissionDto>> GetMySubmissionsAsync(
         Guid accountId,
@@ -231,6 +263,7 @@ public sealed class CodingPracticeService : ICodingPracticeService
                 Constraints = problem.Constraints,
                 Examples = problem.Examples,
                 Explanation = problem.Explanation,
+                Hints = JsonSerializer.Deserialize<List<string>>(problem.HintsJson) ?? new(),
                 StarterCode = problem.StarterCode,
                 StarterCodeByLanguage = ParseStarterCodeByLanguage(problem.StarterCodeByLanguage, problem.StarterCode),
                 TimeLimitMilliseconds = problem.TimeLimitMilliseconds,

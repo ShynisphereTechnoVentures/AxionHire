@@ -14,6 +14,9 @@ public sealed class StudentDashboardService : IStudentDashboardService
     private readonly AxiCoreDbContext _coreContext;
     private readonly ILogger<StudentDashboardService> _logger;
 
+    /// <summary>
+    /// Initializes a new instance of StudentDashboardService.
+    /// </summary>
     public StudentDashboardService(
         AxiForgeDbContext context,
         AxiCoreDbContext coreContext,

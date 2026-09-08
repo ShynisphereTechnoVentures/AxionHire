@@ -14,6 +14,9 @@ public class TracingProxy<TService> : DispatchProxy
     private ILogger _logger = null!;
     private string _fileName = typeof(TService).Name;
 
+    /// <summary>
+    /// Creates data for TracingProxy.
+    /// </summary>
     public static TService Create(TService target, ILogger logger, string? fileName = null)
     {
         Console.WriteLine("Entering -> TracingProxy.cs -> Create");
@@ -72,6 +75,9 @@ public class TracingProxy<TService> : DispatchProxy
         }
     }
 
+    /// <summary>
+    /// Performs the wrap task operation for TracingProxy.
+    /// </summary>
     private static object WrapTask(Task task, FunctionTrace trace, Type returnType)
     {
         Console.WriteLine("Entering -> TracingProxy.cs -> WrapTask");
@@ -101,6 +107,9 @@ public class TracingProxy<TService> : DispatchProxy
         }
     }
 
+    /// <summary>
+    /// Performs the await task operation for TracingProxy.
+    /// </summary>
     private static async Task AwaitTask(Task task, FunctionTrace trace)
     {
         Console.WriteLine("Entering -> TracingProxy.cs -> AwaitTask");
@@ -120,6 +129,9 @@ public class TracingProxy<TService> : DispatchProxy
         }
     }
 
+    /// <summary>
+    /// Performs the await generic task operation for TracingProxy.
+    /// </summary>
     private static async Task<TResult> AwaitGenericTask<TResult>(Task task, FunctionTrace trace)
     {
         Console.WriteLine("Entering -> TracingProxy.cs -> AwaitGenericTask");

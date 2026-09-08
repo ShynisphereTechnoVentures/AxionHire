@@ -17,6 +17,7 @@ else
         <p class="eyebrow">@assessment.DurationMinutes minute check</p>
         <h1>@assessment.Title</h1>
         <p class="lead">@assessment.Description</p>
+        @if (session != null) { <p><strong>Submit before:</strong> @session.ExpiresAt.ToLocalTime().ToString("g")</p> }
 
         @foreach (var question in assessment.Questions)
         {
@@ -53,6 +54,7 @@ else
     public Guid AssessmentId { get; set; }
 
     private AssessmentDetailDto? assessment;
+    private AssessmentSessionDto? session;
     private AssessmentResultDto? result;
     private Dictionary<Guid, string> answers = new();
     private string message = string.Empty;
@@ -62,7 +64,13 @@ else
         Console.WriteLine("Entering -> AssessmentTake.razor -> OnInitializedAsync");
         try
         {
-            assessment = await ApiClient.GetAssessmentAsync(AssessmentId);
+            if (!AuthState.IsAuthenticated)
+            {
+                message = "Please login before starting the timed assessment.";
+                return;
+            }
+            session = await ApiClient.StartAssessmentAsync(AssessmentId);
+            assessment = session?.Assessment;
             answers = assessment?.Questions.ToDictionary(x => x.Id, _ => string.Empty)
                 ?? new Dictionary<Guid, string>();
         }
@@ -92,6 +100,7 @@ else
                 new SubmitAssessmentRequestDto
                 {
                     AssessmentTemplateId = AssessmentId,
+                    AttemptId = session?.AttemptId ?? Guid.Empty,
                     Answers = answers
                 });
 

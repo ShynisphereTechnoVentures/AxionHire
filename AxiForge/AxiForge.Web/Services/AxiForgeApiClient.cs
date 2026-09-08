@@ -18,6 +18,9 @@ public sealed class AxiForgeApiClient
 
     public string LastError { get; private set; } = string.Empty;
 
+    /// <summary>
+    /// Initializes a new instance of AxiForgeApiClient.
+    /// </summary>
     public AxiForgeApiClient(
         HttpClient httpClient,
         AuthStateService authState,
@@ -101,6 +104,9 @@ public sealed class AxiForgeApiClient
         }
     }
 
+    /// <summary>
+    /// Resets first login password for AxiForgeApiClient.
+    /// </summary>
     public async Task<bool> ResetFirstLoginPasswordAsync(
         FirstLoginPasswordResetRequestDto request)
     {
@@ -320,6 +326,33 @@ public sealed class AxiForgeApiClient
     /// Submits code for evaluation through the AxiForge API.
     /// Returns the submission result so the practice page can show feedback.
     /// </summary>
+    public async Task<List<Guid>> GetBookmarksAsync()
+    {
+        if (string.IsNullOrWhiteSpace(_authState.Token)) return new();
+        using var request = new HttpRequestMessage(HttpMethod.Get, "api/coding/bookmarks");
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _authState.Token);
+        var response = await _httpClient.SendAsync(request);
+        return response.IsSuccessStatusCode
+            ? await response.Content.ReadFromJsonAsync<List<Guid>>() ?? new()
+            : new();
+    }
+
+    /// <summary>
+    /// Performs the toggle bookmark operation for AxiForgeApiClient.
+    /// </summary>
+    public async Task<bool?> ToggleBookmarkAsync(Guid problemId)
+    {
+        if (string.IsNullOrWhiteSpace(_authState.Token)) return null;
+        using var request = new HttpRequestMessage(HttpMethod.Put, $"api/coding/problems/{problemId}/bookmark");
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _authState.Token);
+        var response = await _httpClient.SendAsync(request);
+        if (!response.IsSuccessStatusCode) return null;
+        using var payload = await System.Text.Json.JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync());
+        return payload.RootElement.GetProperty("bookmarked").GetBoolean();
+    }
+    /// <summary>
+    /// Submits data for AxiForgeApiClient.
+    /// </summary>
     public async Task<CodingSubmissionDto?> SubmitAsync(CreateSubmissionRequestDto submission)
     {
         using var trace = FunctionTrace.Enter(_logger, nameof(AxiForgeApiClient), nameof(SubmitAsync));
@@ -391,6 +424,9 @@ public sealed class AxiForgeApiClient
         }
     }
 
+    /// <summary>
+    /// Retrieves roadmaps for AxiForgeApiClient.
+    /// </summary>
     public async Task<List<RoadmapTemplateDto>> GetRoadmapsAsync()
     {
         using var trace = FunctionTrace.Enter(_logger, nameof(AxiForgeApiClient), nameof(GetRoadmapsAsync));
@@ -424,6 +460,9 @@ public sealed class AxiForgeApiClient
         }
     }
 
+    /// <summary>
+    /// Performs the enroll roadmap operation for AxiForgeApiClient.
+    /// </summary>
     public async Task<StudentRoadmapDto?> EnrollRoadmapAsync(Guid roadmapId)
     {
         using var trace = FunctionTrace.Enter(_logger, nameof(AxiForgeApiClient), nameof(EnrollRoadmapAsync));
@@ -447,6 +486,9 @@ public sealed class AxiForgeApiClient
         }
     }
 
+    /// <summary>
+    /// Retrieves my roadmaps for AxiForgeApiClient.
+    /// </summary>
     public async Task<List<StudentRoadmapDto>> GetMyRoadmapsAsync()
     {
         using var trace = FunctionTrace.Enter(_logger, nameof(AxiForgeApiClient), nameof(GetMyRoadmapsAsync));
@@ -470,6 +512,9 @@ public sealed class AxiForgeApiClient
         }
     }
 
+    /// <summary>
+    /// Retrieves assessments for AxiForgeApiClient.
+    /// </summary>
     public async Task<List<AssessmentTemplateDto>> GetAssessmentsAsync()
     {
         using var trace = FunctionTrace.Enter(_logger, nameof(AxiForgeApiClient), nameof(GetAssessmentsAsync));
@@ -485,6 +530,9 @@ public sealed class AxiForgeApiClient
         }
     }
 
+    /// <summary>
+    /// Retrieves assessment for AxiForgeApiClient.
+    /// </summary>
     public async Task<AssessmentDetailDto?> GetAssessmentAsync(Guid assessmentId)
     {
         using var trace = FunctionTrace.Enter(_logger, nameof(AxiForgeApiClient), nameof(GetAssessmentAsync));
@@ -499,6 +547,20 @@ public sealed class AxiForgeApiClient
         }
     }
 
+    /// <summary>
+    /// Starts assessment for AxiForgeApiClient.
+    /// </summary>
+    public async Task<AssessmentSessionDto?> StartAssessmentAsync(Guid assessmentId)
+    {
+        using var request = CreateAuthorizedRequest(HttpMethod.Post, $"api/assessments/{assessmentId}/start");
+        if (request == null) return null;
+        var response = await _httpClient.SendAsync(request);
+        return response.IsSuccessStatusCode ? await response.Content.ReadFromJsonAsync<AssessmentSessionDto>() : null;
+    }
+
+    /// <summary>
+    /// Submits assessment for AxiForgeApiClient.
+    /// </summary>
     public async Task<AssessmentResultDto?> SubmitAssessmentAsync(SubmitAssessmentRequestDto submission)
     {
         using var trace = FunctionTrace.Enter(_logger, nameof(AxiForgeApiClient), nameof(SubmitAssessmentAsync));
@@ -523,6 +585,9 @@ public sealed class AxiForgeApiClient
         }
     }
 
+    /// <summary>
+    /// Creates authorized request for AxiForgeApiClient.
+    /// </summary>
     private HttpRequestMessage? CreateAuthorizedRequest(HttpMethod method, string url)
     {
         Console.WriteLine("Entering -> AxiForgeApiClient.cs -> CreateAuthorizedRequest");

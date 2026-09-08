@@ -1,0 +1,56 @@
+@page "/student/module-examinations/{ModuleId:int}"
+@using AxiPlus.Application.DTOs.Examinations
+@inject AxiPlus.Web.Services.StudentService StudentService
+
+<PageTitle>Module Examination</PageTitle>
+
+<MudContainer MaxWidth="MaxWidth.Medium" Class="py-6">
+    @if (loading)
+    {
+        <MudProgressLinear Indeterminate="true" />
+    }
+    else if (exam is null)
+    {
+        <MudAlert Severity="Severity.Info">No published examination is available for this module.</MudAlert>
+    }
+    else
+    {
+        <MudPaper Class="pa-5">
+            <MudText Typo="Typo.h4">@exam.Title</MudText>
+            <MudText Typo="Typo.body2">Pass: @exam.PassingScore% · @exam.DurationMinutes minutes · Attempts @exam.AttemptsUsed/@exam.MaximumAttempts</MudText>
+            @if (!exam.Eligible)
+            {
+                <MudAlert Severity="Severity.Warning" Class="mt-4">@exam.EligibilityMessage</MudAlert>
+            }
+            else
+            {
+                @foreach (var question in exam.Questions)
+                {
+                    <MudPaper Outlined="true" Class="pa-4 mt-4">
+                        <MudText Typo="Typo.h6">@question.Order. @question.QuestionText</MudText>
+                        <MudRadioGroup T="string" Value="Answer(question.Id)" ValueChanged="@(value => answers[question.Id] = value)">
+                            @foreach (var option in question.Options) { <MudRadio T="string" Value="@option">@option</MudRadio> }
+                        </MudRadioGroup>
+                    </MudPaper>
+                }
+                <MudButton Color="Color.Primary" Variant="Variant.Filled" Class="mt-4" Disabled="submitting" OnClick="SubmitAsync">Submit examination</MudButton>
+            }
+            @if (result is not null)
+            {
+                <MudAlert Severity="@(result.Passed ? Severity.Success : Severity.Error)" Class="mt-4">Score: @result.Score%. @result.Message</MudAlert>
+            }
+        </MudPaper>
+    }
+</MudContainer>
+
+@code {
+    [Parameter] public int ModuleId { get; set; }
+    private ModuleExaminationDto? exam;
+    private ModuleExaminationResultDto? result;
+    private readonly Dictionary<Guid, string> answers = new();
+    private bool loading = true;
+    private bool submitting;
+    protected override async Task OnParametersSetAsync() { loading = true; exam = await StudentService.GetModuleExaminationAsync(ModuleId); loading = false; }
+    private string Answer(Guid id) => answers.GetValueOrDefault(id, string.Empty);
+    private async Task SubmitAsync() { submitting = true; result = await StudentService.SubmitModuleExaminationAsync(ModuleId, new SubmitModuleExaminationDto { Answers = answers }); submitting = false; if (result?.Passed == true) exam = await StudentService.GetModuleExaminationAsync(ModuleId); }
+}

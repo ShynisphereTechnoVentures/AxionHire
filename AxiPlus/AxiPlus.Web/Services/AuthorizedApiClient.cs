@@ -11,6 +11,9 @@ public sealed class AuthorizedApiClient
     private readonly AuthService _authService;
     private readonly ILogger<AuthorizedApiClient> _logger;
 
+    /// <summary>
+    /// Initializes a new instance of AuthorizedApiClient.
+    /// </summary>
     public AuthorizedApiClient(
         HttpClient httpClient,
         AuthService authService,
@@ -54,18 +57,36 @@ public sealed class AuthorizedApiClient
     /// Sends an authorized POST request and deserializes the response.
     /// Returns default when the user is unauthenticated or the API request fails.
     /// </summary>
-    public async Task<T?> PostAsync<T>(string url, object body)
+    public Task<T?> PostAsync<T>(string url, object body)
     {
-        using var trace = FunctionTrace.Enter(_logger, nameof(AuthorizedApiClient), nameof(PostAsync));
+        return SendAsync<T>(HttpMethod.Post, url, body);
+    }
+
+    /// <summary>
+    /// Sends an authorized request and deserializes a typed response.
+    /// </summary>
+    public async Task<T?> SendAsync<T>(
+        HttpMethod method,
+        string url,
+        object? body = null)
+    {
+        using var trace = FunctionTrace.Enter(
+            _logger,
+            nameof(AuthorizedApiClient),
+            nameof(SendAsync));
         try
         {
-            var request = await CreateRequestAsync(HttpMethod.Post, url);
+            var request = await CreateRequestAsync(method, url);
             if (request == null)
             {
                 return default;
             }
 
-            request.Content = JsonContent.Create(body);
+            if (body != null)
+            {
+                request.Content = JsonContent.Create(body);
+            }
+
             return await SendAsync<T>(request);
         }
         catch (Exception ex)
@@ -115,6 +136,9 @@ public sealed class AuthorizedApiClient
         }
     }
 
+    /// <summary>
+    /// Sends data for AuthorizedApiClient.
+    /// </summary>
     private async Task<T?> SendAsync<T>(HttpRequestMessage request)
     {
         try
@@ -137,6 +161,9 @@ public sealed class AuthorizedApiClient
         }
     }
 
+    /// <summary>
+    /// Creates request for AuthorizedApiClient.
+    /// </summary>
     private async Task<HttpRequestMessage?> CreateRequestAsync(HttpMethod method, string url)
     {
         var token = await _authService.GetTokenAsync();

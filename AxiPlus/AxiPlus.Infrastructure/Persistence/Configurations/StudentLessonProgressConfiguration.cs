@@ -6,10 +6,13 @@ namespace AxiPlus.Infrastructure.Persistence.Configurations;
 
 public class StudentLessonProgressConfiguration
     : IEntityTypeConfiguration<StudentLessonProgress>
-{     
+{
+    /// <summary>
+    /// Performs the configure operation for StudentLessonProgressConfiguration.
+    /// </summary>
     public void Configure(
         EntityTypeBuilder<StudentLessonProgress> builder)
-   {
+    {
         builder.HasKey(x => x.Id);
 
         builder.HasOne(x => x.Student)
@@ -22,9 +25,10 @@ public class StudentLessonProgressConfiguration
             .HasForeignKey(x => x.LessonId)
             .OnDelete(DeleteBehavior.Cascade);
 
-        builder.HasOne(x => x.ReviewedBy)
-.WithMany()
-.HasForeignKey(x => x.ReviewedById)
-.OnDelete(DeleteBehavior.NoAction);
+        builder.Property(x => x.ReviewedBlockIdsJson)
+            .HasColumnType("text")
+            .HasDefaultValue("[]");
+
+        builder.HasIndex(x => x.ReviewedById);
     }
 }

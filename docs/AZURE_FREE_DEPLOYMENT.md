@@ -89,8 +89,7 @@ Run from the repository root:
   -PostgresServerName axicore-free-pg-123 `
   -PostgresAdminPassword "Use-A-Strong-Password-Here" `
   -JwtKey "Use-A-Long-Random-Jwt-Key-At-Least-32-Chars" `
-  -SignedTokenKey "Use-A-Long-Random-Launch-Key-At-Least-32-Chars" `
-  -EmailDeliveryMode Console
+  -SignedTokenKey "Use-A-Long-Random-Launch-Key-At-Least-32-Chars"
 ```
 
 If PowerShell blocks the deployment script, run the same command through:
@@ -103,19 +102,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\deploy-azure-c
   -PostgresServerName axicore-free-pg-123 `
   -PostgresAdminPassword "Use-A-Strong-Password-Here" `
   -JwtKey "Use-A-Long-Random-Jwt-Key-At-Least-32-Chars" `
-  -SignedTokenKey "Use-A-Long-Random-Launch-Key-At-Least-32-Chars" `
-  -EmailDeliveryMode Console
-```
-
-To send real registration credentials through SMTP, pass the same deployment command with:
-
-```powershell
-  -EmailDeliveryMode Smtp `
-  -EmailFromEmail "no-reply@yourdomain.com" `
-  -SmtpHost "smtp.yourprovider.com" `
-  -SmtpPort 587 `
-  -SmtpUsername "smtp-user" `
-  -SmtpPassword "smtp-password"
+  -SignedTokenKey "Use-A-Long-Random-Launch-Key-At-Least-32-Chars"
 ```
 
 The script:
@@ -143,14 +130,6 @@ The script sets these through Azure Container Apps:
 - `SignedTokens__SigningKey`
 - `Cors__AllowedOrigins__0`
 - `Integrations__AxiForge__BaseUrl`
-- `EmailDelivery__Mode`
-- `EmailDelivery__FromEmail`
-- `EmailDelivery__Smtp__Host`
-- `EmailDelivery__Smtp__Port`
-- `EmailDelivery__Smtp__Username`
-- `EmailDelivery__Smtp__Password`
-- `EmailDelivery__Smtp__EnableSsl`
-- `EmailDelivery__AppBaseUrl`
 
 For AxiHire API, `ConnectionStrings__DefaultConnection` points to `AxiPlusDb`, `ConnectionStrings__AxiForgeDb` points to `AxiForgeDb`, and calculated AxiPassport snapshots are stored in `AxiHireDb`.
 

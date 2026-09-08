@@ -42,3 +42,22 @@ window.auth ={
             "fullName");
     }
 };
+
+window.registrationDraft = {
+
+    save: function (value){
+        sessionStorage.setItem(
+            "axiPlusRegistrationDraft",
+            value || "");
+    },
+
+    load: function (){
+        return sessionStorage.getItem(
+            "axiPlusRegistrationDraft");
+    },
+
+    clear: function (){
+        sessionStorage.removeItem(
+            "axiPlusRegistrationDraft");
+    }
+};

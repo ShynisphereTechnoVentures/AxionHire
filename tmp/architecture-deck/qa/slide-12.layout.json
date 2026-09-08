@@ -1,0 +1,1249 @@
+{
+  "schema": "openai.presentation.layout/v4",
+  "unit": "px",
+  "slide": {
+    "aid": "sl/d8v5ns",
+    "id": "d8v5ns",
+    "slide": 12,
+    "layoutId": "d10c2b45-b0b5-4081-9ca6-dddfc6b17833",
+    "layoutName": "Title Slide",
+    "layoutType": "title",
+    "masterLayoutId": "0ed9b3e2-6745-4e20-99fe-68fd7caee737",
+    "masterLayoutName": "Master",
+    "backgroundColor": "#FFFFFF",
+    "frame": {
+      "left": 0,
+      "top": 0,
+      "width": 1280,
+      "height": 720
+    }
+  },
+  "theme": {
+    "colorSchemeName": "ChatGPT",
+    "colors": {
+      "accent1": "#156082",
+      "accent2": "#E97132",
+      "accent3": "#196B24",
+      "accent4": "#0F9ED5",
+      "accent5": "#A02B93",
+      "accent6": "#4EA72E",
+      "bg1": "#FFFFFF",
+      "bg2": "#000000",
+      "tx1": "#1F1F1F",
+      "tx2": "#FFFFFF",
+      "dk1": "#000000",
+      "lt1": "#FFFFFF",
+      "dk2": "#0E2841",
+      "lt2": "#E8E8E8",
+      "hlink": "#467886",
+      "folHlink": "#96607D"
+    },
+    "typefaces": [
+      "+mn-lt"
+    ]
+  },
+  "inheritedLayers": [
+    {
+      "scope": "layout",
+      "id": "d10c2b45-b0b5-4081-9ca6-dddfc6b17833",
+      "name": "Title Slide",
+      "type": "title",
+      "parentLayoutId": "0ed9b3e2-6745-4e20-99fe-68fd7caee737",
+      "elements": []
+    },
+    {
+      "scope": "master",
+      "id": "0ed9b3e2-6745-4e20-99fe-68fd7caee737",
+      "name": "Master",
+      "type": "master",
+      "elements": []
+    }
+  ],
+  "elements": [
+    {
+      "order": 1,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/8zutwru9",
+      "id": "1",
+      "name": "kicker",
+      "bbox": [
+        72,
+        42,
+        500,
+        26
+      ],
+      "geometry": "rect",
+      "text": "ARCHITECTURE PRIORITIES",
+      "textPreview": "ARCHITECTURE PRIORITIES",
+      "resolvedFontSize": 14,
+      "resolvedTextStyle": {
+        "fontSize": 14,
+        "typeface": "+mn-lt",
+        "color": "#2675FF",
+        "bold": true,
+        "alignment": "left",
+        "insets": {
+          "top": 4.8,
+          "right": 9.6,
+          "bottom": 4.8,
+          "left": 9.6
+        }
+      },
+      "textLayout": {
+        "lineCount": 1,
+        "lines": [
+          {
+            "index": 1,
+            "text": "ARCHITECTURE PRIORITIES"
+          }
+        ]
+      },
+      "paragraphs": [
+        {
+          "index": 1,
+          "text": "ARCHITECTURE PRIORITIES",
+          "resolvedTextStyle": {
+            "fontSize": 14,
+            "color": "#2675FF",
+            "bold": true,
+            "alignment": "left"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "ARCHITECTURE PRIORITIES",
+              "fontSize": 14,
+              "color": "#2675FF",
+              "bold": true,
+              "alignment": "left"
+            }
+          ],
+          "marginLeft": 0
+        }
+      ],
+      "lineWidth": 0
+    },
+    {
+      "order": 2,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/7ylc3mdo",
+      "id": "2",
+      "name": "title",
+      "bbox": [
+        72,
+        76,
+        1136,
+        58
+      ],
+      "geometry": "rect",
+      "text": "Protect the boundaries now; add distributed complexity only when load demands it",
+      "textPreview": "Protect the boundaries now; add distributed complexity only when load demands it",
+      "resolvedFontSize": 38,
+      "resolvedTextStyle": {
+        "fontSize": 38,
+        "typeface": "+mn-lt",
+        "color": "#111318",
+        "bold": true,
+        "alignment": "left",
+        "insets": {
+          "top": 4.8,
+          "right": 9.6,
+          "bottom": 4.8,
+          "left": 9.6
+        }
+      },
+      "textLayout": {
+        "lineCount": 2,
+        "lines": [
+          {
+            "index": 1,
+            "text": "Protect the boundaries now; add distributed complexity only when"
+          },
+          {
+            "index": 2,
+            "text": "load demands it"
+          }
+        ]
+      },
+      "paragraphs": [
+        {
+          "index": 1,
+          "text": "Protect the boundaries now; add distributed complexity only when load demands it",
+          "resolvedTextStyle": {
+            "fontSize": 38,
+            "color": "#111318",
+            "bold": true,
+            "alignment": "left"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "Protect the boundaries now; add distributed complexity only when load demands it",
+              "fontSize": 38,
+              "color": "#111318",
+              "bold": true,
+              "alignment": "left"
+            }
+          ],
+          "marginLeft": 0
+        }
+      ],
+      "lineWidth": 0
+    },
+    {
+      "order": 3,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/mxcbuhc3",
+      "id": "3",
+      "bbox": [
+        72,
+        146,
+        1136,
+        0
+      ],
+      "geometry": "line",
+      "lineColor": "#BCC3CC",
+      "lineWidth": 1
+    },
+    {
+      "order": 4,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/lw3u1wvi",
+      "id": "4",
+      "name": "shape",
+      "bbox": [
+        72,
+        176,
+        1136,
+        86
+      ],
+      "geometry": "rect",
+      "fillColor": "#FFF2F2",
+      "lineColor": "#D64545",
+      "lineWidth": 1
+    },
+    {
+      "order": 5,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/0vutsrux",
+      "id": "5",
+      "name": "shape",
+      "bbox": [
+        92,
+        196,
+        44,
+        44
+      ],
+      "geometry": "roundRect",
+      "fillColor": "#D64545",
+      "lineColor": "#D64545",
+      "lineWidth": 1
+    },
+    {
+      "order": 6,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/zu1czmds",
+      "id": "6",
+      "name": "text",
+      "bbox": [
+        99,
+        204,
+        30,
+        24
+      ],
+      "geometry": "rect",
+      "text": "1",
+      "textPreview": "1",
+      "resolvedFontSize": 20,
+      "resolvedTextStyle": {
+        "fontSize": 20,
+        "typeface": "+mn-lt",
+        "color": "#FFFFFF",
+        "bold": true,
+        "alignment": "center",
+        "insets": {
+          "top": 4.8,
+          "right": 9.6,
+          "bottom": 4.8,
+          "left": 9.6
+        }
+      },
+      "textLayout": {
+        "lineCount": 1,
+        "lines": [
+          {
+            "index": 1,
+            "text": "1"
+          }
+        ]
+      },
+      "paragraphs": [
+        {
+          "index": 1,
+          "text": "1",
+          "resolvedTextStyle": {
+            "fontSize": 20,
+            "color": "#FFFFFF",
+            "bold": true,
+            "alignment": "center"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "1",
+              "fontSize": 20,
+              "color": "#FFFFFF",
+              "bold": true,
+              "alignment": "center"
+            }
+          ],
+          "marginLeft": 0
+        }
+      ],
+      "lineWidth": 0
+    },
+    {
+      "order": 7,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/ytsbqhc7",
+      "id": "7",
+      "name": "text",
+      "bbox": [
+        164,
+        190,
+        480,
+        30
+      ],
+      "geometry": "rect",
+      "text": "Remove direct cross-product infrastructure references",
+      "textPreview": "Remove direct cross-product infrastructure references",
+      "resolvedFontSize": 22,
+      "resolvedTextStyle": {
+        "fontSize": 22,
+        "typeface": "+mn-lt",
+        "color": "#111318",
+        "bold": true,
+        "alignment": "left",
+        "insets": {
+          "top": 4.8,
+          "right": 9.6,
+          "bottom": 4.8,
+          "left": 9.6
+        }
+      },
+      "textLayout": {
+        "lineCount": 2,
+        "lines": [
+          {
+            "index": 1,
+            "text": "Remove direct cross-product infrastructure"
+          },
+          {
+            "index": 2,
+            "text": "references"
+          }
+        ]
+      },
+      "paragraphs": [
+        {
+          "index": 1,
+          "text": "Remove direct cross-product infrastructure references",
+          "resolvedTextStyle": {
+            "fontSize": 22,
+            "color": "#111318",
+            "bold": true,
+            "alignment": "left"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "Remove direct cross-product infrastructure references",
+              "fontSize": 22,
+              "color": "#111318",
+              "bold": true,
+              "alignment": "left"
+            }
+          ],
+          "marginLeft": 0
+        }
+      ],
+      "lineWidth": 0
+    },
+    {
+      "order": 8,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/5snudgv2",
+      "id": "8",
+      "name": "text",
+      "bbox": [
+        164,
+        224,
+        970,
+        26
+      ],
+      "geometry": "rect",
+      "text": "Replace with application contracts/APIs/events to preserve true product isolation.",
+      "textPreview": "Replace with application contracts/APIs/events to preserve true product isolation.",
+      "resolvedFontSize": 17,
+      "resolvedTextStyle": {
+        "fontSize": 17,
+        "typeface": "+mn-lt",
+        "color": "#58606B",
+        "alignment": "left",
+        "insets": {
+          "top": 4.8,
+          "right": 9.6,
+          "bottom": 4.8,
+          "left": 9.6
+        }
+      },
+      "textLayout": {
+        "lineCount": 1,
+        "lines": [
+          {
+            "index": 1,
+            "text": "Replace with application contracts/APIs/events to preserve true product isolation."
+          }
+        ]
+      },
+      "paragraphs": [
+        {
+          "index": 1,
+          "text": "Replace with application contracts/APIs/events to preserve true product isolation.",
+          "resolvedTextStyle": {
+            "fontSize": 17,
+            "color": "#58606B",
+            "alignment": "left"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "Replace with application contracts/APIs/events to preserve true product isolation.",
+              "fontSize": 17,
+              "color": "#58606B",
+              "alignment": "left"
+            }
+          ],
+          "marginLeft": 0
+        }
+      ],
+      "lineWidth": 0
+    },
+    {
+      "order": 9,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/4red4buh",
+      "id": "9",
+      "name": "shape",
+      "bbox": [
+        72,
+        284,
+        1136,
+        86
+      ],
+      "geometry": "rect",
+      "fillColor": "#FFFFFF",
+      "lineColor": "#BCC3CC",
+      "lineWidth": 1
+    },
+    {
+      "order": 10,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/6p0j6dwj",
+      "id": "10",
+      "name": "shape",
+      "bbox": [
+        92,
+        304,
+        44,
+        44
+      ],
+      "geometry": "roundRect",
+      "fillColor": "#171B23",
+      "lineColor": "#171B23",
+      "lineWidth": 1
+    },
+    {
+      "order": 11,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/7qtkzid4",
+      "id": "11",
+      "name": "text",
+      "bbox": [
+        99,
+        312,
+        30,
+        24
+      ],
+      "geometry": "rect",
+      "text": "2",
+      "textPreview": "2",
+      "resolvedFontSize": 20,
+      "resolvedTextStyle": {
+        "fontSize": 20,
+        "typeface": "+mn-lt",
+        "color": "#FFFFFF",
+        "bold": true,
+        "alignment": "center",
+        "insets": {
+          "top": 4.8,
+          "right": 9.6,
+          "bottom": 4.8,
+          "left": 9.6
+        }
+      },
+      "textLayout": {
+        "lineCount": 1,
+        "lines": [
+          {
+            "index": 1,
+            "text": "2"
+          }
+        ]
+      },
+      "paragraphs": [
+        {
+          "index": 1,
+          "text": "2",
+          "resolvedTextStyle": {
+            "fontSize": 20,
+            "color": "#FFFFFF",
+            "bold": true,
+            "alignment": "center"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "2",
+              "fontSize": 20,
+              "color": "#FFFFFF",
+              "bold": true,
+              "alignment": "center"
+            }
+          ],
+          "marginLeft": 0
+        }
+      ],
+      "lineWidth": 0
+    },
+    {
+      "order": 12,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/sr218nep",
+      "id": "12",
+      "name": "text",
+      "bbox": [
+        164,
+        298,
+        480,
+        30
+      ],
+      "geometry": "rect",
+      "text": "Harden shared identity and token lifecycle",
+      "textPreview": "Harden shared identity and token lifecycle",
+      "resolvedFontSize": 22,
+      "resolvedTextStyle": {
+        "fontSize": 22,
+        "typeface": "+mn-lt",
+        "color": "#111318",
+        "bold": true,
+        "alignment": "left",
+        "insets": {
+          "top": 4.8,
+          "right": 9.6,
+          "bottom": 4.8,
+          "left": 9.6
+        }
+      },
+      "textLayout": {
+        "lineCount": 1,
+        "lines": [
+          {
+            "index": 1,
+            "text": "Harden shared identity and token lifecycle"
+          }
+        ]
+      },
+      "paragraphs": [
+        {
+          "index": 1,
+          "text": "Harden shared identity and token lifecycle",
+          "resolvedTextStyle": {
+            "fontSize": 22,
+            "color": "#111318",
+            "bold": true,
+            "alignment": "left"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "Harden shared identity and token lifecycle",
+              "fontSize": 22,
+              "color": "#111318",
+              "bold": true,
+              "alignment": "left"
+            }
+          ],
+          "marginLeft": 0
+        }
+      ],
+      "lineWidth": 0
+    },
+    {
+      "order": 13,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/tsb21sva",
+      "id": "13",
+      "name": "text",
+      "bbox": [
+        164,
+        332,
+        970,
+        26
+      ],
+      "geometry": "rect",
+      "text": "Centralize provisioning, entitlement checks, key rotation, expiry, and audit.",
+      "textPreview": "Centralize provisioning, entitlement checks, key rotation, expiry, and audit.",
+      "resolvedFontSize": 17,
+      "resolvedTextStyle": {
+        "fontSize": 17,
+        "typeface": "+mn-lt",
+        "color": "#58606B",
+        "alignment": "left",
+        "insets": {
+          "top": 4.8,
+          "right": 9.6,
+          "bottom": 4.8,
+          "left": 9.6
+        }
+      },
+      "textLayout": {
+        "lineCount": 1,
+        "lines": [
+          {
+            "index": 1,
+            "text": "Centralize provisioning, entitlement checks, key rotation, expiry, and audit."
+          }
+        ]
+      },
+      "paragraphs": [
+        {
+          "index": 1,
+          "text": "Centralize provisioning, entitlement checks, key rotation, expiry, and audit.",
+          "resolvedTextStyle": {
+            "fontSize": 17,
+            "color": "#58606B",
+            "alignment": "left"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "Centralize provisioning, entitlement checks, key rotation, expiry, and audit.",
+              "fontSize": 17,
+              "color": "#58606B",
+              "alignment": "left"
+            }
+          ],
+          "marginLeft": 0
+        }
+      ],
+      "lineWidth": 0
+    },
+    {
+      "order": 14,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/il0j2dwn",
+      "id": "14",
+      "name": "shape",
+      "bbox": [
+        72,
+        392,
+        1136,
+        86
+      ],
+      "geometry": "rect",
+      "fillColor": "#FFFFFF",
+      "lineColor": "#BCC3CC",
+      "lineWidth": 1
+    },
+    {
+      "order": 15,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/jm9kvid8",
+      "id": "15",
+      "name": "shape",
+      "bbox": [
+        92,
+        412,
+        44,
+        44
+      ],
+      "geometry": "roundRect",
+      "fillColor": "#171B23",
+      "lineColor": "#171B23",
+      "lineWidth": 1
+    },
+    {
+      "order": 16,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/kni143et",
+      "id": "16",
+      "name": "text",
+      "bbox": [
+        99,
+        420,
+        30,
+        24
+      ],
+      "geometry": "rect",
+      "text": "3",
+      "textPreview": "3",
+      "resolvedFontSize": 20,
+      "resolvedTextStyle": {
+        "fontSize": 20,
+        "typeface": "+mn-lt",
+        "color": "#FFFFFF",
+        "bold": true,
+        "alignment": "center",
+        "insets": {
+          "top": 4.8,
+          "right": 9.6,
+          "bottom": 4.8,
+          "left": 9.6
+        }
+      },
+      "textLayout": {
+        "lineCount": 1,
+        "lines": [
+          {
+            "index": 1,
+            "text": "3"
+          }
+        ]
+      },
+      "paragraphs": [
+        {
+          "index": 1,
+          "text": "3",
+          "resolvedTextStyle": {
+            "fontSize": 20,
+            "color": "#FFFFFF",
+            "bold": true,
+            "alignment": "center"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "3",
+              "fontSize": 20,
+              "color": "#FFFFFF",
+              "bold": true,
+              "alignment": "center"
+            }
+          ],
+          "marginLeft": 0
+        }
+      ],
+      "lineWidth": 0
+    },
+    {
+      "order": 17,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/5or2x8vy",
+      "id": "17",
+      "name": "text",
+      "bbox": [
+        164,
+        406,
+        480,
+        30
+      ],
+      "geometry": "rect",
+      "text": "Operationalize async workloads",
+      "textPreview": "Operationalize async workloads",
+      "resolvedFontSize": 22,
+      "resolvedTextStyle": {
+        "fontSize": 22,
+        "typeface": "+mn-lt",
+        "color": "#111318",
+        "bold": true,
+        "alignment": "left",
+        "insets": {
+          "top": 4.8,
+          "right": 9.6,
+          "bottom": 4.8,
+          "left": 9.6
+        }
+      },
+      "textLayout": {
+        "lineCount": 1,
+        "lines": [
+          {
+            "index": 1,
+            "text": "Operationalize async workloads"
+          }
+        ]
+      },
+      "paragraphs": [
+        {
+          "index": 1,
+          "text": "Operationalize async workloads",
+          "resolvedTextStyle": {
+            "fontSize": 22,
+            "color": "#111318",
+            "bold": true,
+            "alignment": "left"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "Operationalize async workloads",
+              "fontSize": 22,
+              "color": "#111318",
+              "bold": true,
+              "alignment": "left"
+            }
+          ],
+          "marginLeft": 0
+        }
+      ],
+      "lineWidth": 0
+    },
+    {
+      "order": 18,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/2h43excr",
+      "id": "18",
+      "name": "text",
+      "bbox": [
+        164,
+        440,
+        970,
+        26
+      ],
+      "geometry": "rect",
+      "text": "Introduce workers for execution polling, passport sync, analytics, and notifications.",
+      "textPreview": "Introduce workers for execution polling, passport sync, analytics, and notifications.",
+      "resolvedFontSize": 17,
+      "resolvedTextStyle": {
+        "fontSize": 17,
+        "typeface": "+mn-lt",
+        "color": "#58606B",
+        "alignment": "left",
+        "insets": {
+          "top": 4.8,
+          "right": 9.6,
+          "bottom": 4.8,
+          "left": 9.6
+        }
+      },
+      "textLayout": {
+        "lineCount": 1,
+        "lines": [
+          {
+            "index": 1,
+            "text": "Introduce workers for execution polling, passport sync, analytics, and notifications."
+          }
+        ]
+      },
+      "paragraphs": [
+        {
+          "index": 1,
+          "text": "Introduce workers for execution polling, passport sync, analytics, and notifications.",
+          "resolvedTextStyle": {
+            "fontSize": 17,
+            "color": "#58606B",
+            "alignment": "left"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "Introduce workers for execution polling, passport sync, analytics, and notifications.",
+              "fontSize": 17,
+              "color": "#58606B",
+              "alignment": "left"
+            }
+          ],
+          "marginLeft": 0
+        }
+      ],
+      "lineWidth": 0
+    },
+    {
+      "order": 19,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/3idk72dc",
+      "id": "19",
+      "name": "shape",
+      "bbox": [
+        72,
+        500,
+        1136,
+        86
+      ],
+      "geometry": "rect",
+      "fillColor": "#FFFFFF",
+      "lineColor": "#BCC3CC",
+      "lineWidth": 1
+    },
+    {
+      "order": 20,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/z25gzuto",
+      "id": "20",
+      "name": "shape",
+      "bbox": [
+        92,
+        520,
+        44,
+        44
+      ],
+      "geometry": "roundRect",
+      "fillColor": "#171B23",
+      "lineColor": "#171B23",
+      "lineWidth": 1
+    },
+    {
+      "order": 21,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/e1wz6pc3",
+      "id": "21",
+      "name": "text",
+      "bbox": [
+        99,
+        528,
+        30,
+        24
+      ],
+      "geometry": "rect",
+      "text": "4",
+      "textPreview": "4",
+      "resolvedFontSize": 20,
+      "resolvedTextStyle": {
+        "fontSize": 20,
+        "typeface": "+mn-lt",
+        "color": "#FFFFFF",
+        "bold": true,
+        "alignment": "center",
+        "insets": {
+          "top": 4.8,
+          "right": 9.6,
+          "bottom": 4.8,
+          "left": 9.6
+        }
+      },
+      "textLayout": {
+        "lineCount": 1,
+        "lines": [
+          {
+            "index": 1,
+            "text": "4"
+          }
+        ]
+      },
+      "paragraphs": [
+        {
+          "index": 1,
+          "text": "4",
+          "resolvedTextStyle": {
+            "fontSize": 20,
+            "color": "#FFFFFF",
+            "bold": true,
+            "alignment": "center"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "4",
+              "fontSize": 20,
+              "color": "#FFFFFF",
+              "bold": true,
+              "alignment": "center"
+            }
+          ],
+          "marginLeft": 0
+        }
+      ],
+      "lineWidth": 0
+    },
+    {
+      "order": 22,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/lony14bu",
+      "id": "22",
+      "name": "text",
+      "bbox": [
+        164,
+        514,
+        480,
+        30
+      ],
+      "geometry": "rect",
+      "text": "Add observability and delivery gates",
+      "textPreview": "Add observability and delivery gates",
+      "resolvedFontSize": 22,
+      "resolvedTextStyle": {
+        "fontSize": 22,
+        "typeface": "+mn-lt",
+        "color": "#111318",
+        "bold": true,
+        "alignment": "left",
+        "insets": {
+          "top": 4.8,
+          "right": 9.6,
+          "bottom": 4.8,
+          "left": 9.6
+        }
+      },
+      "textLayout": {
+        "lineCount": 1,
+        "lines": [
+          {
+            "index": 1,
+            "text": "Add observability and delivery gates"
+          }
+        ]
+      },
+      "paragraphs": [
+        {
+          "index": 1,
+          "text": "Add observability and delivery gates",
+          "resolvedTextStyle": {
+            "fontSize": 22,
+            "color": "#111318",
+            "bold": true,
+            "alignment": "left"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "Add observability and delivery gates",
+              "fontSize": 22,
+              "color": "#111318",
+              "bold": true,
+              "alignment": "left"
+            }
+          ],
+          "marginLeft": 0
+        }
+      ],
+      "lineWidth": 0
+    },
+    {
+      "order": 23,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/03eh8zu9",
+      "id": "23",
+      "name": "text",
+      "bbox": [
+        164,
+        548,
+        970,
+        26
+      ],
+      "geometry": "rect",
+      "text": "Structured logs, metrics, traces, health checks, tests, and deployment validation.",
+      "textPreview": "Structured logs, metrics, traces, health checks, tests, and deployment validation.",
+      "resolvedFontSize": 17,
+      "resolvedTextStyle": {
+        "fontSize": 17,
+        "typeface": "+mn-lt",
+        "color": "#58606B",
+        "alignment": "left",
+        "insets": {
+          "top": 4.8,
+          "right": 9.6,
+          "bottom": 4.8,
+          "left": 9.6
+        }
+      },
+      "textLayout": {
+        "lineCount": 1,
+        "lines": [
+          {
+            "index": 1,
+            "text": "Structured logs, metrics, traces, health checks, tests, and deployment validation."
+          }
+        ]
+      },
+      "paragraphs": [
+        {
+          "index": 1,
+          "text": "Structured logs, metrics, traces, health checks, tests, and deployment validation.",
+          "resolvedTextStyle": {
+            "fontSize": 17,
+            "color": "#58606B",
+            "alignment": "left"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "Structured logs, metrics, traces, health checks, tests, and deployment validation.",
+              "fontSize": 17,
+              "color": "#58606B",
+              "alignment": "left"
+            }
+          ],
+          "marginLeft": 0
+        }
+      ],
+      "lineWidth": 0
+    },
+    {
+      "order": 24,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/nq5g3et0",
+      "id": "24",
+      "name": "text",
+      "bbox": [
+        92,
+        632,
+        1096,
+        28
+      ],
+      "geometry": "rect",
+      "text": "Target state: independently evolvable products, shared trust primitives, explicit integration contracts, and measurable operations.",
+      "textPreview": "Target state: independently evolvable products, shared trust primitives, explicit integration contracts, and measurable operations.",
+      "resolvedFontSize": 21,
+      "resolvedTextStyle": {
+        "fontSize": 21,
+        "typeface": "+mn-lt",
+        "color": "#2675FF",
+        "bold": true,
+        "alignment": "center",
+        "insets": {
+          "top": 4.8,
+          "right": 9.6,
+          "bottom": 4.8,
+          "left": 9.6
+        }
+      },
+      "textLayout": {
+        "lineCount": 2,
+        "lines": [
+          {
+            "index": 1,
+            "text": "Target state: independently evolvable products, shared trust primitives, explicit integration contracts, and measurable"
+          },
+          {
+            "index": 2,
+            "text": "operations."
+          }
+        ]
+      },
+      "paragraphs": [
+        {
+          "index": 1,
+          "text": "Target state: independently evolvable products, shared trust primitives, explicit integration contracts, and measurable operations.",
+          "resolvedTextStyle": {
+            "fontSize": 21,
+            "color": "#2675FF",
+            "bold": true,
+            "alignment": "center"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "Target state: independently evolvable products, shared trust primitives, explicit integration contracts, and measurable operations.",
+              "fontSize": 21,
+              "color": "#2675FF",
+              "bold": true,
+              "alignment": "center"
+            }
+          ],
+          "marginLeft": 0
+        }
+      ],
+      "lineWidth": 0
+    },
+    {
+      "order": 25,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/mpwza9cf",
+      "id": "25",
+      "name": "text",
+      "bbox": [
+        72,
+        680,
+        360,
+        18
+      ],
+      "geometry": "rect",
+      "text": "AXICORE ARCHITECTURE  •  12",
+      "textPreview": "AXICORE ARCHITECTURE  •  12",
+      "resolvedFontSize": 11,
+      "resolvedTextStyle": {
+        "fontSize": 11,
+        "typeface": "+mn-lt",
+        "color": "#58606B",
+        "bold": true,
+        "alignment": "left",
+        "insets": {
+          "top": 4.8,
+          "right": 9.6,
+          "bottom": 4.8,
+          "left": 9.6
+        }
+      },
+      "textLayout": {
+        "lineCount": 1,
+        "lines": [
+          {
+            "index": 1,
+            "text": "AXICORE ARCHITECTURE  •  12"
+          }
+        ]
+      },
+      "paragraphs": [
+        {
+          "index": 1,
+          "text": "AXICORE ARCHITECTURE  •  12",
+          "resolvedTextStyle": {
+            "fontSize": 11,
+            "color": "#58606B",
+            "bold": true,
+            "alignment": "left"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "AXICORE ARCHITECTURE  •  12",
+              "fontSize": 11,
+              "color": "#58606B",
+              "bold": true,
+              "alignment": "left"
+            }
+          ],
+          "marginLeft": 0
+        }
+      ],
+      "lineWidth": 0
+    }
+  ],
+  "composeRuns": []
+}

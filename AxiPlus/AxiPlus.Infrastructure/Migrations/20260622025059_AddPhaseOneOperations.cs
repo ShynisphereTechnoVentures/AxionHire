@@ -7,10 +7,10 @@ namespace AxiPlus.Infrastructure.Migrations
 {
     /// <inheritdoc />
     public partial class AddPhaseOneOperations : Migration
-   {
+    {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
-       {
+        {
             migrationBuilder.AddColumn<Guid>(
                 name: "AssignedMentorUserId",
                 table: "Assignments",
@@ -34,7 +34,7 @@ namespace AxiPlus.Infrastructure.Migrations
             migrationBuilder.CreateTable(
                 name: "AttendanceDiscrepancies",
                 columns: table => new
-               {
+                {
                     Id = table.Column<Guid>(type: "uuid", nullable: false),
                     StudentId = table.Column<Guid>(type: "uuid", nullable: false),
                     SessionId = table.Column<Guid>(type: "uuid", nullable: false),
@@ -49,31 +49,31 @@ namespace AxiPlus.Infrastructure.Migrations
                 },
                 constraints: table =>
                {
-                    table.PrimaryKey("PK_AttendanceDiscrepancies", x => x.Id);
-                    table.ForeignKey(
-                        name: "FK_AttendanceDiscrepancies_Sessions_SessionId",
-                        column: x => x.SessionId,
-                        principalTable: "Sessions",
-                        principalColumn: "Id",
-                        onDelete: ReferentialAction.Cascade);
-                    table.ForeignKey(
-                        name: "FK_AttendanceDiscrepancies_Students_StudentId",
-                        column: x => x.StudentId,
-                        principalTable: "Students",
-                        principalColumn: "Id",
-                        onDelete: ReferentialAction.Cascade);
-                    table.ForeignKey(
-                        name: "FK_AttendanceDiscrepancies_Users_ReviewedByUserId",
-                        column: x => x.ReviewedByUserId,
-                        principalTable: "Users",
-                        principalColumn: "Id",
-                        onDelete: ReferentialAction.Restrict);
-                });
+                   table.PrimaryKey("PK_AttendanceDiscrepancies", x => x.Id);
+                   table.ForeignKey(
+                       name: "FK_AttendanceDiscrepancies_Sessions_SessionId",
+                       column: x => x.SessionId,
+                       principalTable: "Sessions",
+                       principalColumn: "Id",
+                       onDelete: ReferentialAction.Cascade);
+                   table.ForeignKey(
+                       name: "FK_AttendanceDiscrepancies_Students_StudentId",
+                       column: x => x.StudentId,
+                       principalTable: "Students",
+                       principalColumn: "Id",
+                       onDelete: ReferentialAction.Cascade);
+                   table.ForeignKey(
+                       name: "FK_AttendanceDiscrepancies_Users_ReviewedByUserId",
+                       column: x => x.ReviewedByUserId,
+                       principalTable: "Users",
+                       principalColumn: "Id",
+                       onDelete: ReferentialAction.Restrict);
+               });
 
             migrationBuilder.CreateTable(
                 name: "MeetingRequests",
                 columns: table => new
-               {
+                {
                     Id = table.Column<Guid>(type: "uuid", nullable: false),
                     MentorUserId = table.Column<Guid>(type: "uuid", nullable: false),
                     StudentId = table.Column<Guid>(type: "uuid", nullable: false),
@@ -89,31 +89,31 @@ namespace AxiPlus.Infrastructure.Migrations
                 },
                 constraints: table =>
                {
-                    table.PrimaryKey("PK_MeetingRequests", x => x.Id);
-                    table.ForeignKey(
-                        name: "FK_MeetingRequests_Batches_BatchId",
-                        column: x => x.BatchId,
-                        principalTable: "Batches",
-                        principalColumn: "Id",
-                        onDelete: ReferentialAction.Cascade);
-                    table.ForeignKey(
-                        name: "FK_MeetingRequests_Students_StudentId",
-                        column: x => x.StudentId,
-                        principalTable: "Students",
-                        principalColumn: "Id",
-                        onDelete: ReferentialAction.Cascade);
-                    table.ForeignKey(
-                        name: "FK_MeetingRequests_Users_MentorUserId",
-                        column: x => x.MentorUserId,
-                        principalTable: "Users",
-                        principalColumn: "Id",
-                        onDelete: ReferentialAction.Restrict);
-                });
+                   table.PrimaryKey("PK_MeetingRequests", x => x.Id);
+                   table.ForeignKey(
+                       name: "FK_MeetingRequests_Batches_BatchId",
+                       column: x => x.BatchId,
+                       principalTable: "Batches",
+                       principalColumn: "Id",
+                       onDelete: ReferentialAction.Cascade);
+                   table.ForeignKey(
+                       name: "FK_MeetingRequests_Students_StudentId",
+                       column: x => x.StudentId,
+                       principalTable: "Students",
+                       principalColumn: "Id",
+                       onDelete: ReferentialAction.Cascade);
+                   table.ForeignKey(
+                       name: "FK_MeetingRequests_Users_MentorUserId",
+                       column: x => x.MentorUserId,
+                       principalTable: "Users",
+                       principalColumn: "Id",
+                       onDelete: ReferentialAction.Restrict);
+               });
 
             migrationBuilder.CreateTable(
                 name: "MentorProfiles",
                 columns: table => new
-               {
+                {
                     Id = table.Column<Guid>(type: "uuid", nullable: false),
                     UserId = table.Column<Guid>(type: "uuid", nullable: false),
                     PhoneNumber = table.Column<string>(type: "character varying(40)", maxLength: 40, nullable: false),
@@ -126,19 +126,19 @@ namespace AxiPlus.Infrastructure.Migrations
                 },
                 constraints: table =>
                {
-                    table.PrimaryKey("PK_MentorProfiles", x => x.Id);
-                    table.ForeignKey(
-                        name: "FK_MentorProfiles_Users_UserId",
-                        column: x => x.UserId,
-                        principalTable: "Users",
-                        principalColumn: "Id",
-                        onDelete: ReferentialAction.Cascade);
-                });
+                   table.PrimaryKey("PK_MentorProfiles", x => x.Id);
+                   table.ForeignKey(
+                       name: "FK_MentorProfiles_Users_UserId",
+                       column: x => x.UserId,
+                       principalTable: "Users",
+                       principalColumn: "Id",
+                       onDelete: ReferentialAction.Cascade);
+               });
 
             migrationBuilder.CreateTable(
                 name: "SalarySlips",
                 columns: table => new
-               {
+                {
                     Id = table.Column<Guid>(type: "uuid", nullable: false),
                     UserId = table.Column<Guid>(type: "uuid", nullable: false),
                     Month = table.Column<int>(type: "integer", nullable: false),
@@ -152,20 +152,20 @@ namespace AxiPlus.Infrastructure.Migrations
                 },
                 constraints: table =>
                {
-                    table.PrimaryKey("PK_SalarySlips", x => x.Id);
-                    table.ForeignKey(
-                        name: "FK_SalarySlips_Users_UploadedByUserId",
-                        column: x => x.UploadedByUserId,
-                        principalTable: "Users",
-                        principalColumn: "Id",
-                        onDelete: ReferentialAction.Restrict);
-                    table.ForeignKey(
-                        name: "FK_SalarySlips_Users_UserId",
-                        column: x => x.UserId,
-                        principalTable: "Users",
-                        principalColumn: "Id",
-                        onDelete: ReferentialAction.Cascade);
-                });
+                   table.PrimaryKey("PK_SalarySlips", x => x.Id);
+                   table.ForeignKey(
+                       name: "FK_SalarySlips_Users_UploadedByUserId",
+                       column: x => x.UploadedByUserId,
+                       principalTable: "Users",
+                       principalColumn: "Id",
+                       onDelete: ReferentialAction.Restrict);
+                   table.ForeignKey(
+                       name: "FK_SalarySlips_Users_UserId",
+                       column: x => x.UserId,
+                       principalTable: "Users",
+                       principalColumn: "Id",
+                       onDelete: ReferentialAction.Cascade);
+               });
 
             migrationBuilder.CreateIndex(
                 name: "IX_Assignments_AssignedMentorUserId",
@@ -242,7 +242,7 @@ namespace AxiPlus.Infrastructure.Migrations
 
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
-       {
+        {
             migrationBuilder.DropForeignKey(
                 name: "FK_Assignments_Users_AssignedMentorUserId",
                 table: "Assignments");

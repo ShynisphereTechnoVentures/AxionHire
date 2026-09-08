@@ -194,6 +194,12 @@
                                 <MudPaper Class="list-card pa-3 mb-3">
                                     <MudTextField T="string" Label="Step title" Variant="Variant.Outlined" @bind-Value="step.Title" Class="mb-2" />
                                     <MudTextField T="string" Label="Description" Variant="Variant.Outlined" @bind-Value="step.Description" Class="mb-2" />
+                                    <MudSelect T="Guid?" Label="Completion evidence problem" Variant="Variant.Outlined" Clearable="true" @bind-Value="step.ProblemId" Class="mb-2">
+                                        @foreach (var problem in problems)
+                                        {
+                                            <MudSelectItem T="Guid?" Value="@((Guid?)problem.Id)">@problem.Topic - @problem.Title</MudSelectItem>
+                                        }
+                                    </MudSelect>
                                     <MudNumericField T="int" Label="Order" Variant="Variant.Outlined" @bind-Value="step.Order" />
                                 </MudPaper>
                             }

@@ -8,6 +8,9 @@ namespace AxiCore.Persistence;
 /// </summary>
 public sealed class DbTransactionRunner
 {
+    /// <summary>
+    /// Performs the run operation for DbTransactionRunner.
+    /// </summary>
     public async Task<T> RunAsync<T>(DbContext dbContext, Func<CancellationToken, Task<T>> operation, CancellationToken cancellationToken = default)
     {
         Console.WriteLine("Entering -> DbTransactionRunner.cs -> RunAsync");

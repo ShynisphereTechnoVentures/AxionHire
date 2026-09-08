@@ -13,4 +13,6 @@ public sealed class StudentRoadmap
     public int ProgressPercentage { get; set; }
 
     public DateTime EnrolledAt { get; set; } = DateTime.UtcNow;
+
+    public ICollection<StudentRoadmapStepProgress> StepProgress { get; set; } = new List<StudentRoadmapStepProgress>();
 }

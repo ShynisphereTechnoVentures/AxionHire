@@ -7,23 +7,29 @@ namespace AxiPlus.Infrastructure.Services;
 
 public class LessonLiveClassService
     : ILessonLiveClassService
-{   
+{
     private readonly AppDbContext _context;
 
+    /// <summary>
+    /// Initializes a new instance of LessonLiveClassService.
+    /// </summary>
     public LessonLiveClassService(
         AppDbContext context)
-   {
+    {
         _context = context;
     }
 
+    /// <summary>
+    /// Retrieves by lesson for LessonLiveClassService.
+    /// </summary>
     public async Task<List<LessonLiveClassDto>>
         GetByLessonAsync(Guid lessonId)
-   {
+    {
         return await _context.LessonLiveClasses
             .Where(x => x.LessonId == lessonId)
             .OrderBy(x => x.ScheduledAt)
             .Select(x => new LessonLiveClassDto
-           {       
+            {
                 Id = x.Id,
                 LessonId = x.LessonId,
                 MeetingLink = x.MeetingLink,

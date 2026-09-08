@@ -16,6 +16,9 @@ public static class AxiHireSeedData
     private const string RecruiterEmail = "recruiter@axionora.local";
     private const string RecruiterInitialPassword = "Recruiter@123";
 
+    /// <summary>
+    /// Performs the seed operation for AxiHireSeedData.
+    /// </summary>
     public static async Task SeedAsync(
         AxiHireDbContext context,
         CancellationToken cancellationToken = default)
@@ -54,6 +57,9 @@ public static class AxiHireSeedData
         }
     }
 
+    /// <summary>
+    /// Applies candidate profile for AxiHireSeedData.
+    /// </summary>
     private static void ApplyCandidateProfile(CandidatePassportSnapshot candidate)
     {
         candidate.DisplayName = "Student1";
@@ -104,6 +110,9 @@ public static class AxiHireSeedData
         candidate.UpdatedAt = DateTime.UtcNow;
     }
 
+    /// <summary>
+    /// Ensures evidence for AxiHireSeedData.
+    /// </summary>
     private static async Task EnsureEvidenceAsync(
         AxiHireDbContext context,
         CandidatePassportSnapshot candidate,
@@ -131,6 +140,9 @@ public static class AxiHireSeedData
         }
     }
 
+    /// <summary>
+    /// Ensures recruiter workflow for AxiHireSeedData.
+    /// </summary>
     private static async Task EnsureRecruiterWorkflowAsync(
         AxiHireDbContext context,
         CandidatePassportSnapshot candidate,
@@ -168,7 +180,7 @@ public static class AxiHireSeedData
                 Status = "Invited",
                 VerificationCode = "AXH-DEMO",
                 AccessToken = "demo-access-token",
-                VerificationUrl = "http://localhost:5267/verify/AXH-DEMO",
+                VerificationUrl = "http://localhost:5268/verify/AXH-DEMO",
                 InvitedAt = DateTime.UtcNow,
                 ExpiresAt = DateTime.UtcNow.AddDays(14)
             });
@@ -181,6 +193,7 @@ public static class AxiHireSeedData
             context.CandidateShortlistEntries.Add(new CandidateShortlistEntry
             {
                 CandidatePassportSnapshot = candidate,
+                RecruiterOrganization = organization,
                 RecruiterName = "Demo Recruiter",
                 RecruiterEmail = organization.ContactEmail,
                 OrganizationName = organization.Name,
@@ -196,6 +209,7 @@ public static class AxiHireSeedData
             context.CandidateRecruiterNotes.Add(new CandidateRecruiterNote
             {
                 CandidatePassportSnapshot = candidate,
+                RecruiterOrganization = organization,
                 RecruiterName = "Demo Recruiter",
                 RecruiterEmail = organization.ContactEmail,
                 OrganizationName = organization.Name,
@@ -212,6 +226,7 @@ public static class AxiHireSeedData
             context.CandidateAccessAuditEntries.Add(new CandidateAccessAuditEntry
             {
                 CandidatePassportSnapshot = candidate,
+                RecruiterOrganization = organization,
                 RecruiterName = "System",
                 RecruiterEmail = "system@axionora.local",
                 OrganizationName = "AxiHire",
@@ -225,6 +240,9 @@ public static class AxiHireSeedData
         await EnsureCredentialsAsync(context, candidate, organization, cancellationToken);
     }
 
+    /// <summary>
+    /// Ensures credentials for AxiHireSeedData.
+    /// </summary>
     private static async Task EnsureCredentialsAsync(
         AxiHireDbContext context,
         CandidatePassportSnapshot candidate,
@@ -254,6 +272,9 @@ public static class AxiHireSeedData
             cancellationToken);
     }
 
+    /// <summary>
+    /// Ensures credential for AxiHireSeedData.
+    /// </summary>
     private static async Task EnsureCredentialAsync(
         AxiHireDbContext context,
         string userName,
@@ -295,6 +316,9 @@ public static class AxiHireSeedData
         credential.IsActive = true;
     }
 
+    /// <summary>
+    /// Ensures hiring market for AxiHireSeedData.
+    /// </summary>
     private static async Task EnsureHiringMarketAsync(
         AxiHireDbContext context,
         RecruiterOrganization organization,
@@ -386,6 +410,9 @@ public static class AxiHireSeedData
         }
     }
 
+    /// <summary>
+    /// Performs the job operation for AxiHireSeedData.
+    /// </summary>
     private static JobPosting Job(
         RecruiterOrganization organization,
         string title,
@@ -422,6 +449,9 @@ public static class AxiHireSeedData
         };
     }
 
+    /// <summary>
+    /// Performs the document operation for AxiHireSeedData.
+    /// </summary>
     private static AxiPassportDocument Document(
         Guid candidateId,
         string type,
@@ -440,6 +470,9 @@ public static class AxiHireSeedData
         };
     }
 
+    /// <summary>
+    /// Performs the verification operation for AxiHireSeedData.
+    /// </summary>
     private static AxiPassportVerificationItem Verification(
         Guid candidateId,
         string informationName,
@@ -461,6 +494,9 @@ public static class AxiHireSeedData
         };
     }
 
+    /// <summary>
+    /// Normalizes data for AxiHireSeedData.
+    /// </summary>
     private static string Normalize(string value) =>
         value.Trim().ToUpperInvariant();
 }

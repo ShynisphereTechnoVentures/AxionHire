@@ -12,15 +12,24 @@ public sealed class AxiPassportService : IAxiPassportService
 {
     private readonly AxiHireDbContext _context;
     private readonly ILogger<AxiPassportService> _logger;
+    private readonly IIntegrationEventService _integrationEvents;
 
+    /// <summary>
+    /// Initializes a new instance of AxiPassportService.
+    /// </summary>
     public AxiPassportService(
         AxiHireDbContext context,
+        IIntegrationEventService integrationEvents,
         ILogger<AxiPassportService> logger)
     {
         _context = context;
+        _integrationEvents = integrationEvents;
         _logger = logger;
     }
 
+    /// <summary>
+    /// Retrieves or create for AxiPassportService.
+    /// </summary>
     public async Task<AxiPassportProfileDto> GetOrCreateAsync(
         Guid axiCoreUserId,
         string displayName,
@@ -53,6 +62,7 @@ public sealed class AxiPassportService : IAxiPassportService
 
                 _context.CandidatePassportSnapshots.Add(passport);
                 await _context.SaveChangesAsync(cancellationToken);
+                await _integrationEvents.EnqueuePassportRefreshAsync(axiCoreUserId, "PassportCreated", cancellationToken);
             }
 
             return await MapAsync(passport, cancellationToken);
@@ -64,6 +74,9 @@ public sealed class AxiPassportService : IAxiPassportService
         }
     }
 
+    /// <summary>
+    /// Retrieves by axi core user id for AxiPassportService.
+    /// </summary>
     public async Task<AxiPassportProfileDto?> GetByAxiCoreUserIdAsync(
         Guid axiCoreUserId,
         CancellationToken cancellationToken = default)
@@ -77,6 +90,9 @@ public sealed class AxiPassportService : IAxiPassportService
             : await MapAsync(passport, cancellationToken);
     }
 
+    /// <summary>
+    /// Saves data for AxiPassportService.
+    /// </summary>
     public async Task<AxiPassportProfileDto> SaveAsync(
         Guid axiCoreUserId,
         SaveAxiPassportProfileRequestDto request,
@@ -106,6 +122,7 @@ public sealed class AxiPassportService : IAxiPassportService
             await ReplaceDocumentsAsync(passport.Id, request.Documents, cancellationToken);
             await ReplaceVerificationItemsAsync(passport.Id, request.VerificationItems, cancellationToken);
             await _context.SaveChangesAsync(cancellationToken);
+            await _integrationEvents.EnqueuePassportRefreshAsync(axiCoreUserId, "PassportProfileUpdated", cancellationToken);
 
             return await MapAsync(passport, cancellationToken);
         }
@@ -116,6 +133,9 @@ public sealed class AxiPassportService : IAxiPassportService
         }
     }
 
+    /// <summary>
+    /// Performs the replace documents operation for AxiPassportService.
+    /// </summary>
     private async Task ReplaceDocumentsAsync(
         Guid passportId,
         List<AxiPassportDocumentDto> documents,
@@ -141,6 +161,9 @@ public sealed class AxiPassportService : IAxiPassportService
         }
     }
 
+    /// <summary>
+    /// Performs the replace verification items operation for AxiPassportService.
+    /// </summary>
     private async Task ReplaceVerificationItemsAsync(
         Guid passportId,
         List<AxiPassportVerificationItemDto> items,
@@ -168,6 +191,9 @@ public sealed class AxiPassportService : IAxiPassportService
         }
     }
 
+    /// <summary>
+    /// Maps data for AxiPassportService.
+    /// </summary>
     private async Task<AxiPassportProfileDto> MapAsync(
         CandidatePassportSnapshot passport,
         CancellationToken cancellationToken)
@@ -211,6 +237,9 @@ public sealed class AxiPassportService : IAxiPassportService
         return dto;
     }
 
+    /// <summary>
+    /// Applies data for AxiPassportService.
+    /// </summary>
     public static void Apply(CandidatePassportSnapshot passport, AxiPassportProfileDto request)
     {
         passport.DisplayName = Clean(request.DisplayName);
@@ -299,6 +328,9 @@ public sealed class AxiPassportService : IAxiPassportService
         passport.DynamicProfessionalStatus = Clean(request.DynamicProfessionalStatus, "Platform Generated");
     }
 
+    /// <summary>
+    /// Performs the copy operation for AxiPassportService.
+    /// </summary>
     public static void Copy(CandidatePassportSnapshot passport, AxiPassportProfileDto dto)
     {
         dto.Id = passport.Id;
@@ -336,6 +368,8 @@ public sealed class AxiPassportService : IAxiPassportService
         dto.CgpaOrPercentage = passport.CgpaOrPercentage;
         dto.Backlogs = passport.Backlogs;
         dto.CurrentStatus = passport.CurrentStatus;
+        dto.EmploymentStatus = passport.EmploymentStatus;
+        dto.HiredAt = passport.HiredAt;
         dto.CurrentCompany = passport.CurrentCompany;
         dto.PreviousCompanies = passport.PreviousCompanies;
         dto.JobTitle = passport.JobTitle;
@@ -391,6 +425,9 @@ public sealed class AxiPassportService : IAxiPassportService
         dto.LastSyncedAt = passport.LastSyncedAt;
     }
 
+    /// <summary>
+    /// Calculates readiness score for AxiPassportService.
+    /// </summary>
     public static int CalculateReadinessScore(CandidatePassportSnapshot passport)
     {
         var score = 0;
@@ -409,11 +446,20 @@ public sealed class AxiPassportService : IAxiPassportService
         return Math.Clamp(score, 0, 100);
     }
 
+    /// <summary>
+    /// Determines whether has for AxiPassportService.
+    /// </summary>
     private static bool Has(string value) => !string.IsNullOrWhiteSpace(value);
 
+    /// <summary>
+    /// Performs the clean operation for AxiPassportService.
+    /// </summary>
     private static string Clean(string value, string fallback = "") =>
         string.IsNullOrWhiteSpace(value) ? fallback : value.Trim();
 
+    /// <summary>
+    /// Normalizes utc date for AxiPassportService.
+    /// </summary>
     private static DateTime? NormalizeUtcDate(DateTime? value)
     {
         if (!value.HasValue)

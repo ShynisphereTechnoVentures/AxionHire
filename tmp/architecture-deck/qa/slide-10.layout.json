@@ -1,0 +1,927 @@
+{
+  "schema": "openai.presentation.layout/v4",
+  "unit": "px",
+  "slide": {
+    "aid": "sl/r9xzc6",
+    "id": "r9xzc6",
+    "slide": 10,
+    "layoutId": "d10c2b45-b0b5-4081-9ca6-dddfc6b17833",
+    "layoutName": "Title Slide",
+    "layoutType": "title",
+    "masterLayoutId": "0ed9b3e2-6745-4e20-99fe-68fd7caee737",
+    "masterLayoutName": "Master",
+    "backgroundColor": "#FFFFFF",
+    "frame": {
+      "left": 0,
+      "top": 0,
+      "width": 1280,
+      "height": 720
+    }
+  },
+  "theme": {
+    "colorSchemeName": "ChatGPT",
+    "colors": {
+      "accent1": "#156082",
+      "accent2": "#E97132",
+      "accent3": "#196B24",
+      "accent4": "#0F9ED5",
+      "accent5": "#A02B93",
+      "accent6": "#4EA72E",
+      "bg1": "#FFFFFF",
+      "bg2": "#000000",
+      "tx1": "#1F1F1F",
+      "tx2": "#FFFFFF",
+      "dk1": "#000000",
+      "lt1": "#FFFFFF",
+      "dk2": "#0E2841",
+      "lt2": "#E8E8E8",
+      "hlink": "#467886",
+      "folHlink": "#96607D"
+    },
+    "typefaces": [
+      "+mn-lt"
+    ]
+  },
+  "inheritedLayers": [
+    {
+      "scope": "layout",
+      "id": "d10c2b45-b0b5-4081-9ca6-dddfc6b17833",
+      "name": "Title Slide",
+      "type": "title",
+      "parentLayoutId": "0ed9b3e2-6745-4e20-99fe-68fd7caee737",
+      "elements": []
+    },
+    {
+      "scope": "master",
+      "id": "0ed9b3e2-6745-4e20-99fe-68fd7caee737",
+      "name": "Master",
+      "type": "master",
+      "elements": []
+    }
+  ],
+  "elements": [
+    {
+      "order": 1,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/0zelsreh",
+      "id": "1",
+      "name": "kicker",
+      "bbox": [
+        72,
+        42,
+        500,
+        26
+      ],
+      "geometry": "rect",
+      "text": "SECURITY ARCHITECTURE",
+      "textPreview": "SECURITY ARCHITECTURE",
+      "resolvedFontSize": 14,
+      "resolvedTextStyle": {
+        "fontSize": 14,
+        "typeface": "+mn-lt",
+        "color": "#2675FF",
+        "bold": true,
+        "alignment": "left",
+        "insets": {
+          "top": 4.8,
+          "right": 9.6,
+          "bottom": 4.8,
+          "left": 9.6
+        }
+      },
+      "textLayout": {
+        "lineCount": 1,
+        "lines": [
+          {
+            "index": 1,
+            "text": "SECURITY ARCHITECTURE"
+          }
+        ]
+      },
+      "paragraphs": [
+        {
+          "index": 1,
+          "text": "SECURITY ARCHITECTURE",
+          "resolvedTextStyle": {
+            "fontSize": 14,
+            "color": "#2675FF",
+            "bold": true,
+            "alignment": "left"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "SECURITY ARCHITECTURE",
+              "fontSize": 14,
+              "color": "#2675FF",
+              "bold": true,
+              "alignment": "left"
+            }
+          ],
+          "marginLeft": 0
+        }
+      ],
+      "lineWidth": 0
+    },
+    {
+      "order": 2,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/ze54z6dw",
+      "id": "2",
+      "name": "title",
+      "bbox": [
+        72,
+        76,
+        1136,
+        58
+      ],
+      "geometry": "rect",
+      "text": "Security is layered across identity, authorization, transport, and audit",
+      "textPreview": "Security is layered across identity, authorization, transport, and audit",
+      "resolvedFontSize": 38,
+      "resolvedTextStyle": {
+        "fontSize": 38,
+        "typeface": "+mn-lt",
+        "color": "#111318",
+        "bold": true,
+        "alignment": "left",
+        "insets": {
+          "top": 4.8,
+          "right": 9.6,
+          "bottom": 4.8,
+          "left": 9.6
+        }
+      },
+      "textLayout": {
+        "lineCount": 1,
+        "lines": [
+          {
+            "index": 1,
+            "text": "Security is layered across identity, authorization, transport, and audit"
+          }
+        ]
+      },
+      "paragraphs": [
+        {
+          "index": 1,
+          "text": "Security is layered across identity, authorization, transport, and audit",
+          "resolvedTextStyle": {
+            "fontSize": 38,
+            "color": "#111318",
+            "bold": true,
+            "alignment": "left"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "Security is layered across identity, authorization, transport, and audit",
+              "fontSize": 38,
+              "color": "#111318",
+              "bold": true,
+              "alignment": "left"
+            }
+          ],
+          "marginLeft": 0
+        }
+      ],
+      "lineWidth": 0
+    },
+    {
+      "order": 3,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/ydc3q1wb",
+      "id": "3",
+      "bbox": [
+        72,
+        146,
+        1136,
+        0
+      ],
+      "geometry": "line",
+      "lineColor": "#BCC3CC",
+      "lineWidth": 1
+    },
+    {
+      "order": 4,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/94nm5gvy",
+      "id": "4",
+      "name": "shape",
+      "bbox": [
+        72,
+        182,
+        1136,
+        76
+      ],
+      "geometry": "rect",
+      "fillColor": "#EAF5FF",
+      "lineColor": "#2675FF",
+      "lineWidth": 1
+    },
+    {
+      "order": 5,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/83e5wbed",
+      "id": "5",
+      "name": "text",
+      "bbox": [
+        96,
+        202,
+        190,
+        30
+      ],
+      "geometry": "rect",
+      "text": "Authenticate",
+      "textPreview": "Authenticate",
+      "resolvedFontSize": 24,
+      "resolvedTextStyle": {
+        "fontSize": 24,
+        "typeface": "+mn-lt",
+        "color": "#111318",
+        "bold": true,
+        "alignment": "left",
+        "insets": {
+          "top": 4.8,
+          "right": 9.6,
+          "bottom": 4.8,
+          "left": 9.6
+        }
+      },
+      "textLayout": {
+        "lineCount": 1,
+        "lines": [
+          {
+            "index": 1,
+            "text": "Authenticate"
+          }
+        ]
+      },
+      "paragraphs": [
+        {
+          "index": 1,
+          "text": "Authenticate",
+          "resolvedTextStyle": {
+            "fontSize": 24,
+            "color": "#111318",
+            "bold": true,
+            "alignment": "left"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "Authenticate",
+              "fontSize": 24,
+              "color": "#111318",
+              "bold": true,
+              "alignment": "left"
+            }
+          ],
+          "marginLeft": 0
+        }
+      ],
+      "lineWidth": 0
+    },
+    {
+      "order": 6,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/n25436d8",
+      "id": "6",
+      "name": "text",
+      "bbox": [
+        310,
+        202,
+        850,
+        34
+      ],
+      "geometry": "rect",
+      "text": "ASP.NET Core Identity • JWT for APIs • cookies for portal sessions",
+      "textPreview": "ASP.NET Core Identity • JWT for APIs • cookies for portal sessions",
+      "resolvedFontSize": 19,
+      "resolvedTextStyle": {
+        "fontSize": 19,
+        "typeface": "+mn-lt",
+        "color": "#58606B",
+        "alignment": "left",
+        "insets": {
+          "top": 4.8,
+          "right": 9.6,
+          "bottom": 4.8,
+          "left": 9.6
+        }
+      },
+      "textLayout": {
+        "lineCount": 1,
+        "lines": [
+          {
+            "index": 1,
+            "text": "ASP.NET Core Identity • JWT for APIs • cookies for portal sessions"
+          }
+        ]
+      },
+      "paragraphs": [
+        {
+          "index": 1,
+          "text": "ASP.NET Core Identity • JWT for APIs • cookies for portal sessions",
+          "resolvedTextStyle": {
+            "fontSize": 19,
+            "color": "#58606B",
+            "alignment": "left"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "ASP.NET Core Identity • JWT for APIs • cookies for portal sessions",
+              "fontSize": 19,
+              "color": "#58606B",
+              "alignment": "left"
+            }
+          ],
+          "marginLeft": 0
+        }
+      ],
+      "lineWidth": 0
+    },
+    {
+      "order": 7,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/m1w3u1wn",
+      "id": "7",
+      "name": "shape",
+      "bbox": [
+        72,
+        282,
+        1136,
+        76
+      ],
+      "geometry": "rect",
+      "fillColor": "#FFFFFF",
+      "lineColor": "#BCC3CC",
+      "lineWidth": 1
+    },
+    {
+      "order": 8,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/h87m9gva",
+      "id": "8",
+      "name": "text",
+      "bbox": [
+        96,
+        302,
+        190,
+        30
+      ],
+      "geometry": "rect",
+      "text": "Authorize",
+      "textPreview": "Authorize",
+      "resolvedFontSize": 24,
+      "resolvedTextStyle": {
+        "fontSize": 24,
+        "typeface": "+mn-lt",
+        "color": "#111318",
+        "bold": true,
+        "alignment": "left",
+        "insets": {
+          "top": 4.8,
+          "right": 9.6,
+          "bottom": 4.8,
+          "left": 9.6
+        }
+      },
+      "textLayout": {
+        "lineCount": 1,
+        "lines": [
+          {
+            "index": 1,
+            "text": "Authorize"
+          }
+        ]
+      },
+      "paragraphs": [
+        {
+          "index": 1,
+          "text": "Authorize",
+          "resolvedTextStyle": {
+            "fontSize": 24,
+            "color": "#111318",
+            "bold": true,
+            "alignment": "left"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "Authorize",
+              "fontSize": 24,
+              "color": "#111318",
+              "bold": true,
+              "alignment": "left"
+            }
+          ],
+          "marginLeft": 0
+        }
+      ],
+      "lineWidth": 0
+    },
+    {
+      "order": 9,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/w7y50bep",
+      "id": "9",
+      "name": "text",
+      "bbox": [
+        310,
+        302,
+        850,
+        34
+      ],
+      "geometry": "rect",
+      "text": "Role • tenant • entitlement • ownership • recruiter verification policies",
+      "textPreview": "Role • tenant • entitlement • ownership • recruiter verification policies",
+      "resolvedFontSize": 19,
+      "resolvedTextStyle": {
+        "fontSize": 19,
+        "typeface": "+mn-lt",
+        "color": "#58606B",
+        "alignment": "left",
+        "insets": {
+          "top": 4.8,
+          "right": 9.6,
+          "bottom": 4.8,
+          "left": 9.6
+        }
+      },
+      "textLayout": {
+        "lineCount": 1,
+        "lines": [
+          {
+            "index": 1,
+            "text": "Role • tenant • entitlement • ownership • recruiter verification policies"
+          }
+        ]
+      },
+      "paragraphs": [
+        {
+          "index": 1,
+          "text": "Role • tenant • entitlement • ownership • recruiter verification policies",
+          "resolvedTextStyle": {
+            "fontSize": 19,
+            "color": "#58606B",
+            "alignment": "left"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "Role • tenant • entitlement • ownership • recruiter verification policies",
+              "fontSize": 19,
+              "color": "#58606B",
+              "alignment": "left"
+            }
+          ],
+          "marginLeft": 0
+        }
+      ],
+      "lineWidth": 0
+    },
+    {
+      "order": 10,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/alg7mhob",
+      "id": "10",
+      "name": "shape",
+      "bbox": [
+        72,
+        382,
+        1136,
+        76
+      ],
+      "geometry": "rect",
+      "fillColor": "#FFFFFF",
+      "lineColor": "#BCC3CC",
+      "lineWidth": 1
+    },
+    {
+      "order": 11,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/bmp8vm5w",
+      "id": "11",
+      "name": "text",
+      "bbox": [
+        96,
+        402,
+        190,
+        30
+      ],
+      "geometry": "rect",
+      "text": "Protect",
+      "textPreview": "Protect",
+      "resolvedFontSize": 24,
+      "resolvedTextStyle": {
+        "fontSize": 24,
+        "typeface": "+mn-lt",
+        "color": "#111318",
+        "bold": true,
+        "alignment": "left",
+        "insets": {
+          "top": 4.8,
+          "right": 9.6,
+          "bottom": 4.8,
+          "left": 9.6
+        }
+      },
+      "textLayout": {
+        "lineCount": 1,
+        "lines": [
+          {
+            "index": 1,
+            "text": "Protect"
+          }
+        ]
+      },
+      "paragraphs": [
+        {
+          "index": 1,
+          "text": "Protect",
+          "resolvedTextStyle": {
+            "fontSize": 24,
+            "color": "#111318",
+            "bold": true,
+            "alignment": "left"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "Protect",
+              "fontSize": 24,
+              "color": "#111318",
+              "bold": true,
+              "alignment": "left"
+            }
+          ],
+          "marginLeft": 0
+        }
+      ],
+      "lineWidth": 0
+    },
+    {
+      "order": 12,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/cnypor61",
+      "id": "12",
+      "name": "text",
+      "bbox": [
+        310,
+        402,
+        850,
+        34
+      ],
+      "geometry": "rect",
+      "text": "HTTPS • externalized secrets • hashed passwords • signed links • rate limits",
+      "textPreview": "HTTPS • externalized secrets • hashed passwords • signed links • rate limits",
+      "resolvedFontSize": 19,
+      "resolvedTextStyle": {
+        "fontSize": 19,
+        "typeface": "+mn-lt",
+        "color": "#58606B",
+        "alignment": "left",
+        "insets": {
+          "top": 4.8,
+          "right": 9.6,
+          "bottom": 4.8,
+          "left": 9.6
+        }
+      },
+      "textLayout": {
+        "lineCount": 1,
+        "lines": [
+          {
+            "index": 1,
+            "text": "HTTPS • externalized secrets • hashed passwords • signed links • rate limits"
+          }
+        ]
+      },
+      "paragraphs": [
+        {
+          "index": 1,
+          "text": "HTTPS • externalized secrets • hashed passwords • signed links • rate limits",
+          "resolvedTextStyle": {
+            "fontSize": 19,
+            "color": "#58606B",
+            "alignment": "left"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "HTTPS • externalized secrets • hashed passwords • signed links • rate limits",
+              "fontSize": 19,
+              "color": "#58606B",
+              "alignment": "left"
+            }
+          ],
+          "marginLeft": 0
+        }
+      ],
+      "lineWidth": 0
+    },
+    {
+      "order": 13,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/xo7qxwnm",
+      "id": "13",
+      "name": "shape",
+      "bbox": [
+        72,
+        482,
+        1136,
+        76
+      ],
+      "geometry": "rect",
+      "fillColor": "#FFFFFF",
+      "lineColor": "#BCC3CC",
+      "lineWidth": 1
+    },
+    {
+      "order": 14,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/yp07qho7",
+      "id": "14",
+      "name": "text",
+      "bbox": [
+        96,
+        502,
+        190,
+        30
+      ],
+      "geometry": "rect",
+      "text": "Trace",
+      "textPreview": "Trace",
+      "resolvedFontSize": 24,
+      "resolvedTextStyle": {
+        "fontSize": 24,
+        "typeface": "+mn-lt",
+        "color": "#111318",
+        "bold": true,
+        "alignment": "left",
+        "insets": {
+          "top": 4.8,
+          "right": 9.6,
+          "bottom": 4.8,
+          "left": 9.6
+        }
+      },
+      "textLayout": {
+        "lineCount": 1,
+        "lines": [
+          {
+            "index": 1,
+            "text": "Trace"
+          }
+        ]
+      },
+      "paragraphs": [
+        {
+          "index": 1,
+          "text": "Trace",
+          "resolvedTextStyle": {
+            "fontSize": 24,
+            "color": "#111318",
+            "bold": true,
+            "alignment": "left"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "Trace",
+              "fontSize": 24,
+              "color": "#111318",
+              "bold": true,
+              "alignment": "left"
+            }
+          ],
+          "marginLeft": 0
+        }
+      ],
+      "lineWidth": 0
+    },
+    {
+      "order": 15,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/jq98zm5s",
+      "id": "15",
+      "name": "text",
+      "bbox": [
+        310,
+        502,
+        850,
+        34
+      ],
+      "geometry": "rect",
+      "text": "Trace IDs • user/tenant context • admin/scoring/identity/recruiter audit",
+      "textPreview": "Trace IDs • user/tenant context • admin/scoring/identity/recruiter audit",
+      "resolvedFontSize": 19,
+      "resolvedTextStyle": {
+        "fontSize": 19,
+        "typeface": "+mn-lt",
+        "color": "#58606B",
+        "alignment": "left",
+        "insets": {
+          "top": 4.8,
+          "right": 9.6,
+          "bottom": 4.8,
+          "left": 9.6
+        }
+      },
+      "textLayout": {
+        "lineCount": 1,
+        "lines": [
+          {
+            "index": 1,
+            "text": "Trace IDs • user/tenant context • admin/scoring/identity/recruiter audit"
+          }
+        ]
+      },
+      "paragraphs": [
+        {
+          "index": 1,
+          "text": "Trace IDs • user/tenant context • admin/scoring/identity/recruiter audit",
+          "resolvedTextStyle": {
+            "fontSize": 19,
+            "color": "#58606B",
+            "alignment": "left"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "Trace IDs • user/tenant context • admin/scoring/identity/recruiter audit",
+              "fontSize": 19,
+              "color": "#58606B",
+              "alignment": "left"
+            }
+          ],
+          "marginLeft": 0
+        }
+      ],
+      "lineWidth": 0
+    },
+    {
+      "order": 16,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/kripsr6d",
+      "id": "16",
+      "name": "shape",
+      "bbox": [
+        72,
+        594,
+        1136,
+        44
+      ],
+      "geometry": "rect",
+      "fillColor": "#171B23",
+      "lineColor": "#171B23",
+      "lineWidth": 1
+    },
+    {
+      "order": 17,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/lsrq1wny",
+      "id": "17",
+      "name": "text",
+      "bbox": [
+        92,
+        604,
+        1096,
+        24
+      ],
+      "geometry": "rect",
+      "text": "Trust is explicit at every product boundary; database proximity is not authorization.",
+      "textPreview": "Trust is explicit at every product boundary; database proximity is not authorization.",
+      "resolvedFontSize": 19,
+      "resolvedTextStyle": {
+        "fontSize": 19,
+        "typeface": "+mn-lt",
+        "color": "#FFFFFF",
+        "bold": true,
+        "alignment": "center",
+        "insets": {
+          "top": 4.8,
+          "right": 9.6,
+          "bottom": 4.8,
+          "left": 9.6
+        }
+      },
+      "textLayout": {
+        "lineCount": 1,
+        "lines": [
+          {
+            "index": 1,
+            "text": "Trust is explicit at every product boundary; database proximity is not authorization."
+          }
+        ]
+      },
+      "paragraphs": [
+        {
+          "index": 1,
+          "text": "Trust is explicit at every product boundary; database proximity is not authorization.",
+          "resolvedTextStyle": {
+            "fontSize": 19,
+            "color": "#FFFFFF",
+            "bold": true,
+            "alignment": "center"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "Trust is explicit at every product boundary; database proximity is not authorization.",
+              "fontSize": 19,
+              "color": "#FFFFFF",
+              "bold": true,
+              "alignment": "center"
+            }
+          ],
+          "marginLeft": 0
+        }
+      ],
+      "lineWidth": 0
+    },
+    {
+      "order": 18,
+      "kind": "shape",
+      "scope": "slide",
+      "aid": "sh/etw7exo3",
+      "id": "18",
+      "name": "text",
+      "bbox": [
+        72,
+        680,
+        360,
+        18
+      ],
+      "geometry": "rect",
+      "text": "AXICORE ARCHITECTURE  •  10",
+      "textPreview": "AXICORE ARCHITECTURE  •  10",
+      "resolvedFontSize": 11,
+      "resolvedTextStyle": {
+        "fontSize": 11,
+        "typeface": "+mn-lt",
+        "color": "#58606B",
+        "bold": true,
+        "alignment": "left",
+        "insets": {
+          "top": 4.8,
+          "right": 9.6,
+          "bottom": 4.8,
+          "left": 9.6
+        }
+      },
+      "textLayout": {
+        "lineCount": 1,
+        "lines": [
+          {
+            "index": 1,
+            "text": "AXICORE ARCHITECTURE  •  10"
+          }
+        ]
+      },
+      "paragraphs": [
+        {
+          "index": 1,
+          "text": "AXICORE ARCHITECTURE  •  10",
+          "resolvedTextStyle": {
+            "fontSize": 11,
+            "color": "#58606B",
+            "bold": true,
+            "alignment": "left"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "AXICORE ARCHITECTURE  •  10",
+              "fontSize": 11,
+              "color": "#58606B",
+              "bold": true,
+              "alignment": "left"
+            }
+          ],
+          "marginLeft": 0
+        }
+      ],
+      "lineWidth": 0
+    }
+  ],
+  "composeRuns": []
+}

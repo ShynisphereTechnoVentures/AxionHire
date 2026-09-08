@@ -19,6 +19,9 @@ public static class AxiPlusDemoDataSeeder
         "CollegeCoordinator"
     };
 
+    /// <summary>
+    /// Performs the seed operation for AxiPlusDemoDataSeeder.
+    /// </summary>
     public static async Task SeedAsync(
         AppDbContext context,
         AxiCoreDbContext axiCoreContext,
@@ -37,8 +40,8 @@ public static class AxiPlusDemoDataSeeder
                 return;
             }
 
-            await EnsureRolesAsync(context, cancellationToken);
-            await context.SaveChangesAsync(cancellationToken);
+            await EnsureRolesAsync(axiCoreContext, cancellationToken);
+            await axiCoreContext.SaveChangesAsync(cancellationToken);
 
             if (!normalizedMode.Equals("Demo", StringComparison.OrdinalIgnoreCase))
             {
@@ -60,73 +63,83 @@ public static class AxiPlusDemoDataSeeder
         }
     }
 
+    /// <summary>
+    /// Ensures roles for AxiPlusDemoDataSeeder.
+    /// </summary>
     private static async Task EnsureRolesAsync(
-        AppDbContext context,
+        AxiCoreDbContext context,
         CancellationToken cancellationToken)
     {
         foreach (var roleName in RoleNames)
         {
-            var exists = await context.Roles
-                .AnyAsync(x => x.Name == roleName, cancellationToken);
+            var role = await context.Roles
+                .FirstOrDefaultAsync(x => x.Name == roleName, cancellationToken);
 
-            if (!exists)
+            if (role == null)
             {
-                context.Roles.Add(new Role { Name = roleName });
+                context.Roles.Add(new AxiCoreRole
+                {
+                    Name = roleName,
+                    AxiPlusLegacyId = LegacyRoleIdFromName(roleName)
+                });
+                continue;
             }
+
+            role.AxiPlusLegacyId = LegacyRoleIdFromName(roleName);
         }
     }
 
+    /// <summary>
+    /// Ensures demo data for AxiPlusDemoDataSeeder.
+    /// </summary>
     private static async Task EnsureDemoDataAsync(
         AppDbContext context,
         AxiCoreDbContext axiCoreContext,
         CancellationToken cancellationToken)
     {
-        var roles = await context.Roles
-            .ToDictionaryAsync(x => x.Name, cancellationToken);
-
         var superAdmin = await EnsureUserAsync(
-            context,
-            roles["SuperAdmin"],
+            axiCoreContext,
+            "SuperAdmin",
             "AxiPlus SA",
             "sa@axiplus.com",
             "sa@123",
             cancellationToken);
 
         var admin = await EnsureUserAsync(
-            context,
-            roles["Admin"],
+            axiCoreContext,
+            "Admin",
             "AxiPlus Admin",
             "admin@axiplus.com",
             "Admin@123",
             cancellationToken);
 
         var mainMentor = await EnsureUserAsync(
-            context,
-            roles["MainMentor"],
+            axiCoreContext,
+            "MainMentor",
             "Main Mentor",
             "mm@axiplus.com",
             "MM@123",
             cancellationToken);
 
         var assistantMentor = await EnsureUserAsync(
-            context,
-            roles["AssistantMentor"],
+            axiCoreContext,
+            "AssistantMentor",
             "Assistant Mentor",
             "am@axiplus.com",
             "AM@123",
             cancellationToken);
 
         var studentUser = await EnsureUserAsync(
-            context,
-            roles["Student"],
+            axiCoreContext,
+            "Student",
             "Child Student",
             "child@axiplus.com",
             "child@123",
             cancellationToken);
 
         await EnsureUserAsync(
-            context,
-            roles["CollegeCoordinator"],
+            axiCoreContext,
+            "CollegeCoordinator",
             "College Coordinator",
             "col@axiplus.com",
             "col@123",
@@ -155,50 +168,62 @@ public static class AxiPlusDemoDataSeeder
         await EnsureLessonProgressAsync(context, student, lesson, cancellationToken);
         await EnsureBillingAsync(context, student, cancellationToken);
         await EnsurePortalDataAsync(context, student, batch, lesson, cancellationToken);
-        await EnsureAxiCoreStudentAsync(axiCoreContext, studentUser, cancellationToken);
 
         _ = superAdmin;
         _ = admin;
     }
 
-    private static async Task<User> EnsureUserAsync(
-        AppDbContext context,
-        Role role,
+    /// <summary>
+    /// Ensures user for AxiPlusDemoDataSeeder.
+    /// </summary>
+    private static async Task<AxiCoreUser> EnsureUserAsync(
+        AxiCoreDbContext context,
+        string roleName,
         string fullName,
         string email,
         string password,
         CancellationToken cancellationToken)
     {
+        var normalizedEmail = email.Trim().ToLowerInvariant();
         var user = await context.Users
-            .FirstOrDefaultAsync(x => x.Email == email, cancellationToken);
+            .FirstOrDefaultAsync(x => x.Email == normalizedEmail, cancellationToken);
 
         var passwordHash = BCrypt.Net.BCrypt.HashPassword(password);
 
         if (user == null)
         {
-            user = new User
+            user = new AxiCoreUser
             {
                 FullName = fullName,
-                Email = email,
+                Email = normalizedEmail,
                 PasswordHash = passwordHash,
-                RoleId = role.Id,
                 IsActive = true,
                 CreatedAt = DateTime.UtcNow
             };
 
             context.Users.Add(user);
-            return user;
+        }
+        else
+        {
+            user.FullName = fullName;
+            user.PasswordHash = passwordHash;
+            user.IsActive = true;
         }
 
-        user.FullName = fullName;
-        user.PasswordHash = passwordHash;
-        user.RoleId = role.Id;
-        user.IsActive = true;
-        user.UpdatedAt = DateTime.UtcNow;
+        await EnsureAxiCoreRoleAsync(context, user, roleName, cancellationToken);
+
+        if (roleName == "Student")
+        {
+            await EnsureProductAccessAsync(context, user, AxiCoreProductCodes.AxiPlus, cancellationToken);
+            await EnsureProductAccessAsync(context, user, AxiCoreProductCodes.AxiForge, cancellationToken);
+        }
 
         return user;
     }
 
+    /// <summary>
+    /// Ensures track for AxiPlusDemoDataSeeder.
+    /// </summary>
     private static async Task<Track> EnsureTrackAsync(
         AppDbContext context,
         CancellationToken cancellationToken)
@@ -208,6 +233,12 @@ public static class AxiPlusDemoDataSeeder
 
         if (track != null)
         {
+            track.Level = string.IsNullOrWhiteSpace(track.Level)
+                ? "Foundation"
+                : track.Level;
+            track.BatchPrefix = string.IsNullOrWhiteSpace(track.BatchPrefix)
+                ? "FDN-"
+                : track.BatchPrefix;
             track.IsActive = true;
             return track;
         }
@@ -215,8 +246,8 @@ public static class AxiPlusDemoDataSeeder
         track = new Track
         {
             Name = "Foundation",
-            Level = "Beginner",
-            BatchPrefix = "AXF",
+            Level = "Foundation",
+            BatchPrefix = "FDN-",
             IsActive = true,
             CreatedAt = DateTime.UtcNow
         };
@@ -225,6 +256,9 @@ public static class AxiPlusDemoDataSeeder
         return track;
     }
 
+    /// <summary>
+    /// Ensures module for AxiPlusDemoDataSeeder.
+    /// </summary>
     private static async Task<Module> EnsureModuleAsync(
         AppDbContext context,
         CancellationToken cancellationToken)
@@ -262,6 +296,9 @@ public static class AxiPlusDemoDataSeeder
         return module;
     }
 
+    /// <summary>
+    /// Ensures track module for AxiPlusDemoDataSeeder.
+    /// </summary>
     private static async Task EnsureTrackModuleAsync(
         AppDbContext context,
         Track track,
@@ -284,6 +321,9 @@ public static class AxiPlusDemoDataSeeder
         }
     }
 
+    /// <summary>
+    /// Ensures lesson for AxiPlusDemoDataSeeder.
+    /// </summary>
     private static async Task<Lesson> EnsureLessonAsync(
         AppDbContext context,
         Module module,
@@ -329,11 +369,14 @@ public static class AxiPlusDemoDataSeeder
         return lesson;
     }
 
+    /// <summary>
+    /// Ensures batch for AxiPlusDemoDataSeeder.
+    /// </summary>
     private static async Task<Batch> EnsureBatchAsync(
         AppDbContext context,
         Track track,
-        User mainMentor,
-        User assistantMentor,
+        AxiCoreUser mainMentor,
+        AxiCoreUser assistantMentor,
         CancellationToken cancellationToken)
     {
         var batch = await context.Batches
@@ -369,9 +412,12 @@ public static class AxiPlusDemoDataSeeder
         return batch;
     }
 
+    /// <summary>
+    /// Ensures student for AxiPlusDemoDataSeeder.
+    /// </summary>
     private static async Task<Student> EnsureStudentAsync(
         AppDbContext context,
-        User studentUser,
+        AxiCoreUser studentUser,
         Batch batch,
         Track track,
         CancellationToken cancellationToken)
@@ -417,6 +463,9 @@ public static class AxiPlusDemoDataSeeder
         return student;
     }
 
+    /// <summary>
+    /// Ensures student module for AxiPlusDemoDataSeeder.
+    /// </summary>
     private static async Task EnsureStudentModuleAsync(
         AppDbContext context,
         Student student,
@@ -445,6 +494,9 @@ public static class AxiPlusDemoDataSeeder
         }
     }
 
+    /// <summary>
+    /// Ensures lesson progress for AxiPlusDemoDataSeeder.
+    /// </summary>
     private static async Task EnsureLessonProgressAsync(
         AppDbContext context,
         Student student,
@@ -469,6 +521,9 @@ public static class AxiPlusDemoDataSeeder
         }
     }
 
+    /// <summary>
+    /// Ensures billing for AxiPlusDemoDataSeeder.
+    /// </summary>
     private static async Task EnsureBillingAsync(
         AppDbContext context,
         Student student,
@@ -507,6 +562,9 @@ public static class AxiPlusDemoDataSeeder
         billing.UpdatedAt = DateTime.UtcNow;
     }
 
+    /// <summary>
+    /// Ensures portal data for AxiPlusDemoDataSeeder.
+    /// </summary>
     private static async Task EnsurePortalDataAsync(
         AppDbContext context,
         Student student,
@@ -566,43 +624,9 @@ public static class AxiPlusDemoDataSeeder
         }
     }
 
-    private static async Task EnsureAxiCoreStudentAsync(
-        AxiCoreDbContext context,
-        User studentUser,
-        CancellationToken cancellationToken)
-    {
-        var normalizedEmail = studentUser.Email.Trim().ToLowerInvariant();
-        var user = await context.Users
-            .FirstOrDefaultAsync(x => x.Email == normalizedEmail, cancellationToken);
-
-        if (user == null)
-        {
-            user = new AxiCoreUser
-            {
-                FullName = studentUser.FullName,
-                Email = normalizedEmail,
-                PasswordHash = studentUser.PasswordHash,
-                IsActive = true,
-                EmailConfirmed = false,
-                CreatedAt = DateTime.UtcNow
-            };
-
-            context.Users.Add(user);
-        }
-        else
-        {
-            user.FullName = studentUser.FullName;
-            user.PasswordHash = string.IsNullOrWhiteSpace(user.PasswordHash)
-                ? studentUser.PasswordHash
-                : user.PasswordHash;
-            user.IsActive = true;
-        }
-
-        await EnsureAxiCoreRoleAsync(context, user, AxiCoreRoleNames.Student, cancellationToken);
-        await EnsureProductAccessAsync(context, user, AxiCoreProductCodes.AxiPlus, cancellationToken);
-        await EnsureProductAccessAsync(context, user, AxiCoreProductCodes.AxiForge, cancellationToken);
-    }
-
+    /// <summary>
+    /// Ensures axi core role for AxiPlusDemoDataSeeder.
+    /// </summary>
     private static async Task EnsureAxiCoreRoleAsync(
         AxiCoreDbContext context,
         AxiCoreUser user,
@@ -614,9 +638,17 @@ public static class AxiPlusDemoDataSeeder
 
         if (role == null)
         {
-            role = new AxiCoreRole { Name = roleName };
+            role = new AxiCoreRole
+            {
+                Name = roleName,
+                AxiPlusLegacyId = LegacyRoleIdFromName(roleName)
+            };
             context.Roles.Add(role);
             await context.SaveChangesAsync(cancellationToken);
+        }
+        else
+        {
+            role.AxiPlusLegacyId = LegacyRoleIdFromName(roleName);
         }
 
         var exists = await context.UserRoles
@@ -632,6 +664,24 @@ public static class AxiPlusDemoDataSeeder
         }
     }
 
+    /// <summary>
+    /// Performs the legacy role id from name operation for AxiPlusDemoDataSeeder.
+    /// </summary>
+    private static int? LegacyRoleIdFromName(string roleName) =>
+        roleName switch
+        {
+            "SuperAdmin" => 1,
+            "Admin" => 2,
+            "MainMentor" => 3,
+            "AssistantMentor" => 4,
+            "Student" => 5,
+            "CollegeCoordinator" => 6,
+            _ => null
+        };
+
+    /// <summary>
+    /// Ensures product access for AxiPlusDemoDataSeeder.
+    /// </summary>
     private static async Task EnsureProductAccessAsync(
         AxiCoreDbContext context,
         AxiCoreUser user,

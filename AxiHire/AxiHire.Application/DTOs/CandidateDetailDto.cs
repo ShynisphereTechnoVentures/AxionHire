@@ -16,6 +16,10 @@ public sealed class CandidateDetailDto
 
     public string VerificationStatus { get; set; } = string.Empty;
 
+    public string EmploymentStatus { get; set; } = string.Empty;
+
+    public DateTime? HiredAt { get; set; }
+
     public DateTime LastSyncedAt { get; set; }
 
     public bool IsShortlisted { get; set; }

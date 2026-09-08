@@ -1,5 +1,5 @@
 param(
-    [string]$ApiBaseUrl = "http://localhost:5228"
+    [string]$ApiBaseUrl = "http://localhost:5235"
 )
 
 $ErrorActionPreference = "Stop"
@@ -20,7 +20,7 @@ function Invoke-Login {
     Write-Step "Login: $Email"
 
     $body = @{
-        email = $Email
+        email    = $Email
         password = $Password
     } | ConvertTo-Json
 

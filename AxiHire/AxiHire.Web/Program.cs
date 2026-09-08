@@ -59,12 +59,15 @@ app.MapRazorComponents<App>()
 
 app.Lifetime.ApplicationStarted.Register(() =>
 {
-    Console.WriteLine("READY -> AxiHire.Web -> Open http://localhost:5267/");
+    Console.WriteLine("READY -> AxiHire.Web -> Open http://localhost:5268/");
     Console.WriteLine($"READY -> AxiHire.Web -> Listening URLs: {string.Join(", ", app.Urls)}");
 });
 
 app.Run();
 
+/// <summary>
+/// Resolves data protection keys path for the current component.
+/// </summary>
 static string ResolveDataProtectionKeysPath(
     WebApplicationBuilder builder,
     string applicationName)

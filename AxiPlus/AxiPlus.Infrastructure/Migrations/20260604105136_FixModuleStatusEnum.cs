@@ -6,10 +6,10 @@ namespace AxiPlus.Infrastructure.Migrations
 {
     /// <inheritdoc />
     public partial class FixModuleStatusEnum : Migration
-   {
+    {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
-       {
+        {
             migrationBuilder.Sql("""
 ALTER TABLE "StudentModules"
 ALTER COLUMN "Status"
@@ -26,7 +26,7 @@ END;
 
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
-       {
+        {
             migrationBuilder.AlterColumn<string>(
                 name: "Status",
                 table: "StudentModules",

@@ -1,0 +1,25 @@
+@page "/role-weights"
+@rendermode InteractiveServer
+@using AxiHire.Application.DTOs
+@inject AxiHire.Web.Services.AxiHireApiClient ApiClient
+<PageTitle>Role weights - AxiHire</PageTitle>
+<section class="portal-shell">
+ <header class="portal-header"><div><p class="eyebrow">Employer configuration</p><h1>Role-weighted candidate matching</h1><p>Choose the evidence that matters for this job. Weights are normalized automatically.</p></div><a class="secondary-action compact" href="/">Back</a></header>
+ <main class="portal-panel">
+  <div class="filter-stack"><label>Job<select @bind="jobId"><option value="">Select job</option>@foreach(var j in jobs){<option value="@j.Id">@j.Title — @j.OrganizationName</option>}</select></label></div>
+  <div class="source-grid">@foreach(var item in weights){<label>@labels[item.Key]<input type="range" min="0" max="100" value="@item.Value" @onchange="e=>SetWeight(item.Key,e.Value)"/><strong>@weights[item.Key]</strong></label>}</div>
+  <p>Total raw weight: @weights.Values.Sum(). The calculation normalizes this total to 100%.</p>
+  <button class="secondary-action" disabled="@(jobId==Guid.Empty||selected.Count==0)" @onclick="CompareAsync">Compare selected candidates</button>
+  <div class="student-directory-grid">@foreach(var c in candidates){<article class="student-dashboard-card"><label class="check-row"><input type="checkbox" checked="@selected.Contains(c.Id)" @onchange="e=>Toggle(c.Id,e.Value)"/> @c.DisplayName</label><span>@c.PrimarySkill · readiness @c.ReadinessScore</span></article>}</div>
+  @if(results.Count>0){<div class="table-wrap"><table class="analytics-table"><thead><tr><th>Candidate</th><th>Role match</th><th>Label</th><th>Strongest evidence</th><th>Training focus</th></tr></thead><tbody>@foreach(var r in results){<tr><td>@r.CandidateName</td><td>@r.OverallMatchPercent%</td><td>@r.MatchLabel</td><td>@string.Join(", ",r.Strengths.Take(2))</td><td>@string.Join(", ",r.TrainingAreas.Take(2))</td></tr>}</tbody></table></div>}
+ </main>
+</section>
+@code {
+ private List<JobPostingDto> jobs=new(); private List<CandidateSummaryDto> candidates=new(); private List<RoleFitDto> results=new(); private HashSet<Guid> selected=new(); private Guid jobId;
+ private Dictionary<string,int> weights=new(){{"programming_fundamentals",12},{"language_proficiency",12},{"framework_knowledge",12},{"database_skills",10},{"api_development",10},{"debugging",10},{"technical_explanation",8},{"reliability",8},{"learning_speed",10},{"documentation",8}};
+ private readonly Dictionary<string,string> labels=new(){{"programming_fundamentals","Programming fundamentals"},{"language_proficiency","Language proficiency"},{"framework_knowledge","Framework knowledge"},{"database_skills","Database skills"},{"api_development","API development"},{"debugging","Debugging"},{"technical_explanation","Technical communication"},{"reliability","Reliability"},{"learning_speed","Learning agility"},{"documentation","Documentation"}};
+ protected override async Task OnInitializedAsync(){jobs=await ApiClient.GetJobsAsync();candidates=await ApiClient.GetCandidatesAsync();}
+ private void SetWeight(string key,object? value)=>weights[key]=int.TryParse(value?.ToString(),out var n)?Math.Clamp(n,0,100):0;
+ private void Toggle(Guid id,object? value){if(value is true)selected.Add(id);else selected.Remove(id);}
+ private async Task CompareAsync()=>results=await ApiClient.CompareCandidatesAsync(jobId,new CandidateComparisonRequestDto{CandidateIds=selected.ToList(),Weights=weights});
+}

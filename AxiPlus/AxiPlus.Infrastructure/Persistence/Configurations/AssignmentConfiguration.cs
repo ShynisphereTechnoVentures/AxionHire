@@ -5,9 +5,12 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 namespace AxiPlus.Infrastructure.Persistence.Configurations;
 
 public class AssignmentConfiguration : IEntityTypeConfiguration<Assignment>
-{      
+{
+    /// <summary>
+    /// Performs the configure operation for AssignmentConfiguration.
+    /// </summary>
     public void Configure(EntityTypeBuilder<Assignment> builder)
-   {
+    {
         builder.HasKey(x => x.Id);
 
         builder.Property(x => x.Title)
@@ -30,14 +33,7 @@ public class AssignmentConfiguration : IEntityTypeConfiguration<Assignment>
             .HasForeignKey(x => x.LessonId)
             .OnDelete(DeleteBehavior.SetNull);
 
-        builder.HasOne(x => x.CreatedByUser)
-            .WithMany()
-            .HasForeignKey(x => x.CreatedByUserId)
-            .OnDelete(DeleteBehavior.Restrict);
-
-        builder.HasOne(x => x.AssignedMentorUser)
-            .WithMany()
-            .HasForeignKey(x => x.AssignedMentorUserId)
-            .OnDelete(DeleteBehavior.Restrict);
+        builder.HasIndex(x => x.CreatedByUserId);
+        builder.HasIndex(x => x.AssignedMentorUserId);
     }
 }

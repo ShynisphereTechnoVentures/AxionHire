@@ -1,15 +1,24 @@
 @inherits LayoutComponentBase
 
-<div class="auth-shell">
-    <div class="auth-panel">
-        <div class="auth-copy">
-            <div class="auth-logo">A</div>
-            <h1>AxiPlus LMS</h1>
-            <p>Student and mentor portal</p>
+<div class="auth-shell axiplus-auth-shell">
+    <section class="auth-visual axiplus-auth-visual" aria-labelledby="axiplus-auth-heading">
+        <a class="auth-home-link" href="/login">AxiPlus</a>
+        <div class="auth-logo-row">
+            <span class="auth-logo">A</span>
+            <strong>AxiCore Learning Passport</strong>
         </div>
+        <h1 id="axiplus-auth-heading">Learn with direction. Build proof as you progress.</h1>
+        <p>
+            Continue your guided learning, mentor sessions, assessments and projects while every verified outcome strengthens your talent passport.
+        </p>
+        <div class="auth-metrics" aria-label="AxiPlus learning outcomes">
+            <span><strong>Learn</strong> guided modules</span>
+            <span><strong>Build</strong> real projects</span>
+            <span><strong>Prove</strong> verified skills</span>
+        </div>
+    </section>
 
-        <div class="auth-form-wrap">
-            @Body
-        </div>
-    </div>
+    <main class="auth-form-wrap">
+        @Body
+    </main>
 </div>

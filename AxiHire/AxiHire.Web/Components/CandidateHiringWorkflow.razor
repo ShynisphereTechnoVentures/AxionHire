@@ -1,0 +1,143 @@
+@using AxiHire.Application.DTOs
+@using AxiHire.Domain.Policies
+@using AxiHire.Web.Services
+@inject AxiHireApiClient ApiClient
+
+<section class="hiring-workflow candidate-workflow">
+    <div class="workflow-titlebar">
+        <div>
+            <p class="eyebrow">My hiring journey</p>
+            <h2>Applications, interviews and offers</h2>
+            <p>Track employer decisions, respond to interview schedules, provide feedback and review released offers.</p>
+        </div>
+        <button class="secondary-action compact" @onclick="ReloadAsync">Refresh</button>
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(message))
+    {
+        <div class="status-message">@message</div>
+    }
+
+    <div class="candidate-application-grid">
+        @if (applications.Count == 0)
+        {
+            <div class="empty-state">No applications yet. Use the job search above to find and apply for a vacancy.</div>
+        }
+        @foreach (var application in applications)
+        {
+            <article class="workflow-card candidate-application-card">
+                <div class="workflow-card-heading">
+                    <div><p class="eyebrow">@application.OrganizationName</p><h3>@application.JobTitle</h3></div>
+                    <span class="status-pill">@Label(application.Status)</span>
+                </div>
+                <div class="application-facts">
+                    <span><strong>@application.MatchScore%</strong> match</span>
+                    <span><strong>@application.CandidateEmploymentStatus</strong> profile status</span>
+                    <span><strong>@application.AppliedAt.ToLocalTime().ToString("dd MMM yyyy")</strong> applied</span>
+                </div>
+
+                @if (application.Interview != null)
+                {
+                    <div class="workflow-action-box">
+                        <h4>Interview</h4>
+                        <p>@application.Interview.ScheduledAt.ToLocalTime().ToString("dd MMM yyyy, hh:mm tt") · @application.Interview.Mode</p>
+                        <p class="muted">@application.Interview.LocationOrMeetingLink</p>
+                        <div class="workflow-form-grid">
+                            <label>My status
+                                <select @bind="candidateInterviewStatus[application.Id]">
+                                    <option>Accepted</option><option>RescheduleRequested</option><option>Attended</option><option>Declined</option>
+                                </select>
+                            </label>
+                            <label>My feedback<textarea rows="2" @bind="candidateInterviewFeedback[application.Id]"></textarea></label>
+                        </div>
+                        <button class="primary-action" @onclick="() => UpdateInterviewAsync(application)">Save interview update</button>
+                        @if (!string.IsNullOrWhiteSpace(application.Interview.EmployerFeedback))
+                        {
+                            <p class="feedback-note"><strong>Employer feedback:</strong> @application.Interview.EmployerFeedback</p>
+                        }
+                    </div>
+                }
+
+                @if (application.OfferLetter != null)
+                {
+                    <div class="workflow-action-box offer-preview">
+                        <h4>Offer @application.OfferLetter.OfferNumber — @application.OfferLetter.Status</h4>
+                        <pre>@application.OfferLetter.LetterBody</pre>
+                        @if (application.OfferLetter.Status == "Released")
+                        {
+                            <div class="pipeline-actions">
+                                <button class="primary-action" @onclick='() => RespondToOfferAsync(application, "Accepted")'>Accept offer</button>
+                                <button class="danger-action" @onclick='() => RespondToOfferAsync(application, "Declined")'>Decline offer</button>
+                            </div>
+                        }
+                    </div>
+                }
+
+                @if (application.StatusHistory.Count > 0)
+                {
+                    <details class="workflow-history">
+                        <summary>Application history</summary>
+                        @foreach (var history in application.StatusHistory)
+                        {
+                            <div><strong>@Label(history.ToStatus)</strong><span>@history.CreatedAt.ToLocalTime().ToString("dd MMM, hh:mm tt")</span><small>@history.Feedback @history.ReasonText</small></div>
+                        }
+                    </details>
+                }
+            </article>
+        }
+    </div>
+</section>
+
+@code {
+    [Parameter, EditorRequired] public AxiHireLoginDto Login { get; set; } = null!;
+
+    private readonly List<JobApplicationDto> applications = new();
+    private readonly Dictionary<Guid, string> candidateInterviewStatus = new();
+    private readonly Dictionary<Guid, string> candidateInterviewFeedback = new();
+    private string message = string.Empty;
+    private bool loaded;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (!loaded)
+        {
+            loaded = true;
+            await ReloadAsync();
+        }
+    }
+
+    private async Task ReloadAsync()
+    {
+        applications.Clear();
+        applications.AddRange(await ApiClient.GetApplicationsAsync(candidateId: Login.CandidateId));
+        foreach (var application in applications.Where(x => x.Interview != null))
+        {
+            candidateInterviewStatus.TryAdd(application.Id, application.Interview!.CandidateStatus == "Pending" ? "Accepted" : application.Interview.CandidateStatus);
+            candidateInterviewFeedback.TryAdd(application.Id, application.Interview!.CandidateFeedback);
+        }
+    }
+
+    private async Task UpdateInterviewAsync(JobApplicationDto application)
+    {
+        var updated = await ApiClient.UpdateInterviewAsync(application.Id, new UpdateInterviewStatusRequestDto
+        {
+            Status = candidateInterviewStatus.GetValueOrDefault(application.Id, "Accepted"),
+            Feedback = candidateInterviewFeedback.GetValueOrDefault(application.Id, string.Empty)
+        });
+        message = updated == null ? ApiClient.LastError : "Your interview status and feedback were saved.";
+        await ReloadAsync();
+    }
+
+    private async Task RespondToOfferAsync(JobApplicationDto application, string status)
+    {
+        var updated = await ApiClient.RespondToOfferAsync(application.Id, new UpdateOfferStatusRequestDto { Status = status });
+        message = updated == null ? ApiClient.LastError : $"Offer {status.ToLowerInvariant()}.";
+        await ReloadAsync();
+    }
+
+    private static string Label(string value)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return "Not set";
+        return System.Text.RegularExpressions.Regex.Replace(value, "([a-z])([A-Z])", "$1 $2");
+    }
+}

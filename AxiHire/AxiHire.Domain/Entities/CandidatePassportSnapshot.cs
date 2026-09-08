@@ -72,6 +72,12 @@ public sealed class CandidatePassportSnapshot
 
     public string CurrentStatus { get; set; } = string.Empty;
 
+    public string EmploymentStatus { get; set; } = "OpenToWork";
+
+    public DateTime? HiredAt { get; set; }
+
+    public Guid? HiredThroughJobApplicationId { get; set; }
+
     public string CurrentCompany { get; set; } = string.Empty;
 
     public string PreviousCompanies { get; set; } = string.Empty;

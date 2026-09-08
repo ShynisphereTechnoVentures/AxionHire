@@ -1,0 +1,3671 @@
+@page "/admin/lessons"
+@page "/mentor/lessons"
+
+@using AxiPlus.Application.LessonEditor
+@using AxiPlus.Web.Models.LessonEditor
+@using AxiPlus.Web.Services
+@using Microsoft.AspNetCore.Components.Forms
+@using Microsoft.JSInterop
+@using MudBlazor
+
+@inject LessonEditorApiService LessonEditorService
+@inject ISnackbar Snackbar
+@inject IJSRuntime JSRuntime
+
+<PageTitle>Lesson Editor</PageTitle>
+
+<div class="page-shell lesson-editor-page">
+    <div class="page-header">
+        <div>
+            <MudText Typo="Typo.h4">Admin Lesson Editor</MudText>
+            <MudText Typo="Typo.body2">
+                Build lessons with trainer-owned content blocks, preview, versioning, and controlled publishing.
+            </MudText>
+        </div>
+
+        <div class="action-row">
+            <MudButton Variant="Variant.Outlined"
+                       Color="Color.Primary"
+                       StartIcon="@Icons.Material.Filled.Refresh"
+                       OnClick="LoadAsync">
+                Refresh
+            </MudButton>
+            <MudButton Variant="Variant.Filled"
+                       Color="Color.Primary"
+                       StartIcon="@Icons.Material.Filled.Add"
+                       OnClick="StartNewLesson">
+                New Lesson
+            </MudButton>
+        </div>
+    </div>
+
+    @if (isLoading)
+   {
+        <div class="loading-state">
+            <MudProgressCircular Indeterminate="true" />
+        </div>
+    }
+    else if (selectedLesson == null)
+   {
+        <MudPaper Class="surface-card pa-5">
+            <MudStack Row="true"
+                      Justify="Justify.SpaceBetween"
+                      AlignItems="AlignItems.Center"
+                      Class="mb-4">
+                <div>
+                    <MudText Typo="Typo.h6">Lesson Management</MudText>
+                    <MudText Typo="Typo.body2" Class="muted-text">
+                        Program, track, module, status, and lesson actions.
+                    </MudText>
+                </div>
+
+                <MudStack Row="true" Spacing="2">
+                    <MudSelect T="int?"
+                               Label="Track"
+                               Variant="Variant.Outlined"
+                               Dense="true"
+                               @bind-Value="selectedTrackFilter">
+                        <MudSelectItem T="int?" Value="@((int?)null)">All tracks</MudSelectItem>
+                        @foreach (var track in lookups.Tracks)
+                       {
+                            <MudSelectItem T="int?" Value="@track.Id">@track.Name</MudSelectItem>
+                        }
+                    </MudSelect>
+
+                    <MudSelect T="string"
+                               Label="Status"
+                               Variant="Variant.Outlined"
+                               Dense="true"
+                               @bind-Value="selectedStatusFilter">
+                        @foreach (var status in StatusFilters)
+                       {
+                            <MudSelectItem T="string" Value="@status">@status</MudSelectItem>
+                        }
+                    </MudSelect>
+                </MudStack>
+            </MudStack>
+
+            @if (!FilteredLessons.Any())
+           {
+                <MudAlert Severity="Severity.Info">
+                    No lessons found. Create a track/module first, then add the first lesson.
+                </MudAlert>
+            }
+            else
+           {
+                <MudTable Items="@FilteredLessons" Dense="true" Hover="true">
+                    <HeaderContent>
+                        <MudTh>Program</MudTh>
+                        <MudTh>Track</MudTh>
+                        <MudTh>Module</MudTh>
+                        <MudTh>Lesson</MudTh>
+                        <MudTh>Type</MudTh>
+                        <MudTh>Status</MudTh>
+                        <MudTh>Last Updated</MudTh>
+                        <MudTh>Actions</MudTh>
+                    </HeaderContent>
+                    <RowTemplate>
+                        <MudTd DataLabel="Program">@context.Program</MudTd>
+                        <MudTd DataLabel="Track">@context.TrackName</MudTd>
+                        <MudTd DataLabel="Module">@context.ModuleTitle</MudTd>
+                        <MudTd DataLabel="Lesson">
+                            <MudText Typo="Typo.body2">@context.LessonTitle</MudText>
+                            <MudText Typo="Typo.caption" Class="muted-text">
+                                @context.LessonCode / v@context.VersionNumber
+                            </MudText>
+                        </MudTd>
+                        <MudTd DataLabel="Type">@context.LessonType</MudTd>
+                        <MudTd DataLabel="Status">
+                            <MudChip T="string"
+                                     Color="@GetStatusColor(context.Status)"
+                                     Size="Size.Small">
+                                @context.Status
+                            </MudChip>
+                        </MudTd>
+                        <MudTd DataLabel="Last Updated">
+                            @FormatDate(context.LastUpdatedAt)
+                        </MudTd>
+                        <MudTd DataLabel="Actions">
+                            <div class="action-row">
+                                <MudTooltip Text="Edit lesson">
+                                    <MudIconButton Icon="@Icons.Material.Filled.Edit"
+                                                   Color="Color.Primary"
+                                                   Size="Size.Small"
+                                                   OnClick="@(() => EditLessonAsync(context.Id))" />
+                                </MudTooltip>
+                                <MudTooltip Text="Preview lesson">
+                                    <MudIconButton Icon="@Icons.Material.Filled.Visibility"
+                                                   Color="Color.Info"
+                                                   Size="Size.Small"
+                                                   OnClick="@(() => PreviewLessonAsync(context.Id))" />
+                                </MudTooltip>
+                                <MudTooltip Text="Duplicate lesson">
+                                    <MudIconButton Icon="@Icons.Material.Filled.ContentCopy"
+                                                   Color="Color.Default"
+                                                   Size="Size.Small"
+                                                   OnClick="@(() => DuplicateLessonAsync(context.Id))" />
+                                </MudTooltip>
+                                <MudTooltip Text="Publish lesson">
+                                    <MudIconButton Icon="@Icons.Material.Filled.Publish"
+                                                   Color="Color.Success"
+                                                   Size="Size.Small"
+                                                   Disabled="@(context.Status == "Published")"
+                                                   OnClick="@(() => PublishLessonAsync(context.Id))" />
+                                </MudTooltip>
+                                <MudTooltip Text="Archive lesson">
+                                    <MudIconButton Icon="@Icons.Material.Filled.Archive"
+                                                   Color="Color.Warning"
+                                                   Size="Size.Small"
+                                                   Disabled="@(context.Status == "Archived")"
+                                                   OnClick="@(() => ArchiveLessonAsync(context.Id))" />
+                                </MudTooltip>
+                            </div>
+                        </MudTd>
+                    </RowTemplate>
+                </MudTable>
+            }
+        </MudPaper>
+    }
+    else
+   {
+        <MudPaper Class="surface-card pa-4 mb-3">
+            <MudStack Row="true"
+                      Justify="Justify.SpaceBetween"
+                      AlignItems="AlignItems.Center">
+                <div>
+                    <MudText Typo="Typo.subtitle1">@selectedLesson.Title</MudText>
+                    <MudStack Row="true" Spacing="1" AlignItems="AlignItems.Center">
+                        <MudChip T="string" Color="Color.Primary" Size="Size.Small">
+                            v@selectedLesson.VersionNumber
+                        </MudChip>
+                        <MudChip T="string" Color="@GetStatusColor(selectedLesson.Status)" Size="Size.Small">
+                            @selectedLesson.Status
+                        </MudChip>
+                        <MudText Typo="Typo.caption" Class="muted-text">@saveStatusText</MudText>
+                    </MudStack>
+                </div>
+
+                <MudStack Row="true" Spacing="1" AlignItems="AlignItems.Center">
+                    <MudButton Variant="Variant.Outlined"
+                               Color="Color.Info"
+                               StartIcon="@Icons.Material.Filled.Visibility"
+                               OnClick="@(() => showPreview = !showPreview)">
+                        Preview
+                    </MudButton>
+                    <MudButton Variant="Variant.Filled"
+                               Color="Color.Primary"
+                               Disabled="@(!CanEditSelectedLesson || isSaving)"
+                               StartIcon="@Icons.Material.Filled.Save"
+                               OnClick="SaveLessonAsync">
+                        Save Draft
+                    </MudButton>
+                    <MudButton Variant="Variant.Outlined"
+                               Color="Color.Secondary"
+                               Disabled="@(!CanEditSelectedLesson || isSaving)"
+                               StartIcon="@Icons.Material.Filled.RateReview"
+                               OnClick="SubmitForReviewAsync">
+                        Submit for Review
+                    </MudButton>
+                    <MudButton Variant="Variant.Filled"
+                               Color="Color.Success"
+                               Disabled="@(selectedLesson.Id == Guid.Empty || selectedLesson.Status == "Published" || isSaving)"
+                               StartIcon="@Icons.Material.Filled.Publish"
+                               OnClick="@(() => PublishLessonAsync(selectedLesson.Id))">
+                        Publish
+                    </MudButton>
+                    <MudMenu Icon="@Icons.Material.Filled.MoreVert" Color="Color.Default">
+                        <MudMenuItem Disabled="@(selectedLesson.Id == Guid.Empty || isSaving)"
+                                     OnClick="CreateNewVersionAsync">
+                            Create New Version
+                        </MudMenuItem>
+                        <MudMenuItem Disabled="@(selectedLesson.Id == Guid.Empty || isSaving)"
+                                     OnClick="@(() => ArchiveLessonAsync(selectedLesson.Id))">
+                            Archive
+                        </MudMenuItem>
+                        <MudMenuItem OnClick="CloseEditor">Back</MudMenuItem>
+                    </MudMenu>
+                </MudStack>
+            </MudStack>
+        </MudPaper>
+
+        @if (!CanEditSelectedLesson)
+       {
+            <MudAlert Severity="Severity.Info" Class="mb-3">
+                Published and archived versions are read-only. Create a new draft version before editing content.
+            </MudAlert>
+        }
+
+        <MudGrid>
+            <MudItem xs="12" lg="8">
+                <MudStack Spacing="3">
+                    <MudPaper Class="surface-card pa-5">
+                        <MudStack Row="true"
+                                  Justify="Justify.SpaceBetween"
+                                  AlignItems="AlignItems.Center"
+                                  Class="mb-4">
+                            <div>
+                                <MudText Typo="Typo.h6">Basic Lesson Information</MudText>
+                                <MudText Typo="Typo.body2" Class="muted-text">
+                                    Version @selectedLesson.VersionNumber / @selectedLesson.Status
+                                </MudText>
+                            </div>
+
+                            <MudButton Variant="Variant.Text"
+                                       Color="Color.Default"
+                                       StartIcon="@Icons.Material.Filled.ArrowBack"
+                                       OnClick="CloseEditor">
+                                Back
+                            </MudButton>
+                        </MudStack>
+
+                        <MudGrid>
+                            <MudItem xs="12" md="6">
+                                <MudTextField T="string"
+                                              Label="Lesson title"
+                                              Variant="Variant.Outlined"
+                                              Disabled="@(!CanEditSelectedLesson)"
+                                              @bind-Value="selectedLesson.Title" />
+                            </MudItem>
+
+                            <MudItem xs="12" md="3">
+                                <MudTextField T="string"
+                                              Label="Lesson code"
+                                              Variant="Variant.Outlined"
+                                              ReadOnly="true"
+                                              Value="@GetDisplayedLessonCode()"
+                                              Adornment="Adornment.Start"
+                                              AdornmentIcon="@Icons.Material.Filled.Tag" />
+                            </MudItem>
+
+                            <MudItem xs="12" md="3">
+                                <MudNumericField T="int"
+                                                 Label="Lesson order"
+                                                 Variant="Variant.Outlined"
+                                                 Min="1"
+                                                 Disabled="@(!CanEditSelectedLesson)"
+                                                 @bind-Value="selectedLesson.Order" />
+                            </MudItem>
+
+                            <MudItem xs="12" md="6">
+                                <MudSelect T="int?"
+                                           Label="Program / Track"
+                                           Variant="Variant.Outlined"
+                                           Disabled="@(!CanEditSelectedLesson)"
+                                           Value="selectedEditTrackId"
+                                           ValueChanged="OnEditorTrackChanged">
+                                    <MudSelectItem T="int?" Value="@((int?)null)">Unlinked module</MudSelectItem>
+                                    @foreach (var track in lookups.Tracks)
+                                   {
+                                        <MudSelectItem T="int?" Value="@track.Id">
+                                            @track.Program - @track.Name
+                                        </MudSelectItem>
+                                    }
+                                </MudSelect>
+                            </MudItem>
+
+                            <MudItem xs="12" md="6">
+                                <MudSelect T="int"
+                                           Label="Module"
+                                           Variant="Variant.Outlined"
+                                           Disabled="@(!CanEditSelectedLesson)"
+                                           @bind-Value="selectedLesson.ModuleId">
+                                    @foreach (var module in EditorModules)
+                                   {
+                                        <MudSelectItem T="int" Value="@module.Id">
+                                            @module.Title
+                                        </MudSelectItem>
+                                    }
+                                </MudSelect>
+                            </MudItem>
+
+                            <MudItem xs="12" md="4">
+                                <MudSelect T="string"
+                                           Label="Lesson type"
+                                           Variant="Variant.Outlined"
+                                           Disabled="@(!CanEditSelectedLesson)"
+                                           @bind-Value="selectedLesson.LessonType">
+                                    @foreach (var type in LessonTypes)
+                                   {
+                                        <MudSelectItem T="string" Value="@type">@type</MudSelectItem>
+                                    }
+                                </MudSelect>
+                            </MudItem>
+
+                            <MudItem xs="12" md="4">
+                                <MudSelect T="string"
+                                           Label="Difficulty"
+                                           Variant="Variant.Outlined"
+                                           Disabled="@(!CanEditSelectedLesson)"
+                                           @bind-Value="selectedLesson.Difficulty">
+                                    @foreach (var difficulty in Difficulties)
+                                   {
+                                        <MudSelectItem T="string" Value="@difficulty">@difficulty</MudSelectItem>
+                                    }
+                                </MudSelect>
+                            </MudItem>
+
+                            <MudItem xs="12" md="4">
+                                <MudNumericField T="int"
+                                                 Label="Estimated duration (minutes)"
+                                                 Variant="Variant.Outlined"
+                                                 Min="1"
+                                                 Disabled="@(!CanEditSelectedLesson)"
+                                                 @bind-Value="selectedLesson.EstimatedDurationMinutes" />
+                            </MudItem>
+
+                            <MudItem xs="12" md="6">
+                                <MudTextField T="string"
+                                              Label="Thumbnail URL"
+                                              Variant="Variant.Outlined"
+                                              Disabled="@(!CanEditSelectedLesson)"
+                                              @bind-Value="selectedLesson.ThumbnailUrl" />
+                            </MudItem>
+
+                            <MudItem xs="12" md="6">
+                                <MudSelect T="string"
+                                           Label="Status"
+                                           Variant="Variant.Outlined"
+                                           Disabled="@(!CanEditSelectedLesson)"
+                                           @bind-Value="selectedLesson.Status">
+                                    @foreach (var status in LessonStatuses)
+                                   {
+                                        <MudSelectItem T="string" Value="@status">@status</MudSelectItem>
+                                    }
+                                </MudSelect>
+                            </MudItem>
+
+                            <MudItem xs="12">
+                                <MudTextField T="string"
+                                              Label="Short description"
+                                              Variant="Variant.Outlined"
+                                              Lines="2"
+                                              Disabled="@(!CanEditSelectedLesson)"
+                                              @bind-Value="selectedLesson.Description" />
+                            </MudItem>
+
+                            <MudItem xs="12">
+                                <MudTextField T="string"
+                                              Label="AxiForge practice link"
+                                              Variant="Variant.Outlined"
+                                              Disabled="@(!CanEditSelectedLesson)"
+                                              @bind-Value="selectedLesson.PracticeLink" />
+                            </MudItem>
+                        </MudGrid>
+                    </MudPaper>
+
+                    <MudPaper Class="surface-card pa-5">
+                        <MudStack Row="true"
+                                  Justify="Justify.SpaceBetween"
+                                  AlignItems="AlignItems.Center"
+                                  Class="mb-3">
+                            <div>
+                                <MudText Typo="Typo.h6">Learning Outcomes</MudText>
+                                <MudText Typo="Typo.body2" Class="muted-text">
+                                    What students can do after this lesson.
+                                </MudText>
+                            </div>
+
+                            <MudButton Variant="Variant.Outlined"
+                                       Color="Color.Primary"
+                                       StartIcon="@Icons.Material.Filled.Add"
+                                       Disabled="@(!CanEditSelectedLesson)"
+                                       OnClick="AddOutcome">
+                                Outcome
+                            </MudButton>
+                        </MudStack>
+
+                        <MudStack Spacing="2">
+                            @for (var i = 0; i < selectedLesson.LearningOutcomes.Count; i++)
+                           {
+                                var index = i;
+                                <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2">
+                                    <MudTextField T="string"
+                                                  Label="@($"Outcome {index + 1}")"
+                                                  Variant="Variant.Outlined"
+                                                  Disabled="@(!CanEditSelectedLesson)"
+                                                  @bind-Value="selectedLesson.LearningOutcomes[index]" />
+                                    <MudTooltip Text="Remove outcome">
+                                        <MudIconButton Icon="@Icons.Material.Filled.Delete"
+                                                       Color="Color.Error"
+                                                       Disabled="@(!CanEditSelectedLesson)"
+                                                       OnClick="@(() => RemoveOutcome(index))" />
+                                    </MudTooltip>
+                                </MudStack>
+                            }
+                        </MudStack>
+                    </MudPaper>
+
+                    <MudPaper Class="surface-card pa-5">
+                        <MudStack Row="true"
+                                  Justify="Justify.SpaceBetween"
+                                  AlignItems="AlignItems.Center"
+                                  Class="mb-3">
+                            <div>
+                                <MudText Typo="Typo.h6">Block-Based Lesson Builder</MudText>
+                                <MudText Typo="Typo.body2" Class="muted-text">
+                                    Add, move, duplicate, hide, and delete structured lesson blocks.
+                                </MudText>
+                            </div>
+
+                            <MudButton Variant="Variant.Filled"
+                                       Color="Color.Primary"
+                                       Disabled="@(!CanEditSelectedLesson)"
+                                       StartIcon="@Icons.Material.Filled.Add"
+                                       OnClick="@(() => showBlockLibrary = !showBlockLibrary)">
+                                Add Block
+                            </MudButton>
+                        </MudStack>
+
+                        @if (showBlockLibrary)
+                       {
+                            <MudPaper Class="list-card pa-4 mb-4">
+                                <MudTextField T="string"
+                                              Label="Search blocks"
+                                              Variant="Variant.Outlined"
+                                              Adornment="Adornment.Start"
+                                              AdornmentIcon="@Icons.Material.Filled.Search"
+                                              @bind-Value="blockSearch"
+                                              Class="mb-3" />
+
+                                @foreach (var category in LessonBlockRegistry.Categories)
+                               {
+                                    var categoryBlocks = FilteredBlockDefinitions(category).ToList();
+                                    if (categoryBlocks.Count == 0)
+                                    {
+                                        continue;
+                                    }
+
+                                    <MudText Typo="Typo.subtitle2" Class="mb-2">@category</MudText>
+                                    <MudStack Row="true" Spacing="1" Class="mb-3 flex-wrap">
+                                        @foreach (var definition in categoryBlocks)
+                                       {
+                                            <MudButton Variant="Variant.Outlined"
+                                                       Color="Color.Primary"
+                                                       Size="Size.Small"
+                                                       StartIcon="@GetBlockIcon(definition.Type)"
+                                                       OnClick="@(() => AddBlock(definition.Type))">
+                                                @definition.Type
+                                            </MudButton>
+                                        }
+                                    </MudStack>
+                                }
+                            </MudPaper>
+                        }
+
+                        @if (selectedLesson.Blocks.Count == 0)
+                       {
+                            <MudAlert Severity="Severity.Info">
+                                Add a content block to start building this lesson.
+                            </MudAlert>
+                        }
+                        else
+                       {
+                            <MudStack Spacing="3">
+                                @foreach (var block in OrderedBlocks)
+                               {
+                                    var definition = GetBlockDefinition(block.Type);
+                                    var blockErrors = GetBlockErrors(block);
+                                    var canEditBlock = CanEditSelectedLesson;
+                                    <MudPaper id="@($"block-{block.Id}")"
+                                              Class="@GetBlockCardClass(block)"
+                                              draggable="@canEditBlock"
+                                              @ondragstart="@(() => BeginBlockDrag(block))"
+                                              @ondragover:preventDefault
+                                              @ondrop="@(() => DropBlock(block))">
+                                        <MudStack Row="true"
+                                                  Justify="Justify.SpaceBetween"
+                                                  AlignItems="AlignItems.Center"
+                                                  Class="mb-3">
+                                            <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2">
+                                                <MudIcon Icon="@Icons.Material.Filled.DragIndicator" Color="Color.Default" />
+                                                <MudChip T="string" Color="Color.Info" Size="Size.Small">
+                                                    @block.Order
+                                                </MudChip>
+                                                <MudIcon Icon="@GetBlockIcon(block.Type)" Color="Color.Primary" />
+                                                <MudSelect T="string"
+                                                           Dense="true"
+                                                           Variant="Variant.Outlined"
+                                                           Disabled="@(!canEditBlock)"
+                                                           Value="@block.Type"
+                                                           ValueChanged="@((value) => ChangeBlockType(block, value))">
+                                                    @foreach (var type in ApprovedBlockTypes)
+                                                   {
+                                                        <MudSelectItem T="string" Value="@type">@type</MudSelectItem>
+                                                    }
+                                                </MudSelect>
+                                                <MudChip T="string"
+                                                         Color="@(block.IsHidden ? Color.Warning : Color.Success)"
+                                                         Size="Size.Small">
+                                                    @(block.IsHidden ? "Hidden" : "Visible")
+                                                </MudChip>
+                                                <MudChip T="string"
+                                                         Color="@(block.IsRequired ? Color.Primary : Color.Default)"
+                                                         Size="Size.Small">
+                                                    @(block.IsRequired ? "Required" : "Optional")
+                                                </MudChip>
+                                                @if (blockErrors.Count > 0)
+                                               {
+                                                    <MudChip T="string" Color="Color.Error" Size="Size.Small">
+                                                        @blockErrors.Count issue(s)
+                                                    </MudChip>
+                                                }
+                                                <MudChip T="string"
+                                                         Color="@GetStatusColor(block.Status)"
+                                                         Size="Size.Small">
+                                                    @block.Status
+                                                </MudChip>
+                                                <MudText Typo="Typo.caption" Class="muted-text">
+                                                    @block.DurationMinutes min
+                                                </MudText>
+                                            </MudStack>
+
+                                            <MudStack Row="true" Spacing="1">
+                                                <MudTooltip Text="Expand or collapse block">
+                                                    <MudIconButton Icon="@(IsBlockExpanded(block) ? Icons.Material.Filled.ExpandLess : Icons.Material.Filled.ExpandMore)"
+                                                                   Size="Size.Small"
+                                                                   OnClick="@(() => ToggleBlockExpanded(block))" />
+                                                </MudTooltip>
+                                                <MudTooltip Text="Move block up">
+                                                    <MudIconButton Icon="@Icons.Material.Filled.ArrowUpward"
+                                                                   Size="Size.Small"
+                                                                   Disabled="@(!canEditBlock || block.Order == 1)"
+                                                                   OnClick="@(() => MoveBlock(block, -1))" />
+                                                </MudTooltip>
+                                                <MudTooltip Text="Move block down">
+                                                    <MudIconButton Icon="@Icons.Material.Filled.ArrowDownward"
+                                                                   Size="Size.Small"
+                                                                   Disabled="@(!canEditBlock || block.Order == selectedLesson.Blocks.Count)"
+                                                                   OnClick="@(() => MoveBlock(block, 1))" />
+                                                </MudTooltip>
+                                                <MudTooltip Text="Duplicate block">
+                                                    <MudIconButton Icon="@Icons.Material.Filled.ContentCopy"
+                                                                   Size="Size.Small"
+                                                                   Disabled="@(!canEditBlock)"
+                                                                   OnClick="@(() => DuplicateBlock(block))" />
+                                                </MudTooltip>
+                                                <MudTooltip Text="Show or hide block">
+                                                    <MudIconButton Icon="@(block.IsHidden ? Icons.Material.Filled.Visibility : Icons.Material.Filled.VisibilityOff)"
+                                                                   Size="Size.Small"
+                                                                   Disabled="@(!canEditBlock)"
+                                                                   OnClick="@(() => block.IsHidden = !block.IsHidden)" />
+                                                </MudTooltip>
+                                                <MudTooltip Text="Preview block">
+                                                    <MudIconButton Icon="@Icons.Material.Filled.Preview"
+                                                                   Size="Size.Small"
+                                                                   OnClick="@(() => PreviewBlock(block))" />
+                                                </MudTooltip>
+                                                <MudTooltip Text="Delete block">
+                                                    <MudIconButton Icon="@Icons.Material.Filled.Delete"
+                                                                   Color="Color.Error"
+                                                                   Size="Size.Small"
+                                                                   Disabled="@(!canEditBlock)"
+                                                                   OnClick="@(() => RemoveBlockAsync(block))" />
+                                                </MudTooltip>
+                                            </MudStack>
+                                        </MudStack>
+
+                                        @if (blockErrors.Count > 0)
+                                       {
+                                            <MudAlert Severity="Severity.Error" Dense="true" Class="mb-3">
+                                                @string.Join(" ", blockErrors)
+                                            </MudAlert>
+                                        }
+
+                                        @if (IsBlockExpanded(block))
+                                       {
+                                        @if (definition.HasFieldGroup("Heading"))
+                                       {
+                                        <MudGrid>
+                                            <MudItem xs="12" md="6">
+                                                <MudTextField T="string"
+                                                              Label="Heading text"
+                                                              Variant="Variant.Outlined"
+                                                              Disabled="@(!canEditBlock)"
+                                                              @bind-Value="block.Title" />
+                                            </MudItem>
+
+                                            <MudItem xs="12" md="3">
+                                                <MudSelect T="string"
+                                                           Label="Heading level"
+                                                           Variant="Variant.Outlined"
+                                                           Disabled="@(!canEditBlock)"
+                                                           @bind-Value="block.HeadingLevel">
+                                                    @foreach (var level in HeadingLevels)
+                                                   {
+                                                        <MudSelectItem T="string" Value="@level">@level</MudSelectItem>
+                                                    }
+                                                </MudSelect>
+                                            </MudItem>
+
+                                            <MudItem xs="12" md="3">
+                                                <MudSelect T="string"
+                                                           Label="Alignment"
+                                                           Variant="Variant.Outlined"
+                                                           Disabled="@(!canEditBlock)"
+                                                           @bind-Value="block.Alignment">
+                                                    @foreach (var alignment in HeadingAlignments)
+                                                   {
+                                                        <MudSelectItem T="string" Value="@alignment">@alignment</MudSelectItem>
+                                                    }
+                                                </MudSelect>
+                                            </MudItem>
+
+                                            <MudItem xs="12" md="6">
+                                                <MudTextField T="string"
+                                                              Label="Subtitle"
+                                                              Variant="Variant.Outlined"
+                                                              Disabled="@(!canEditBlock)"
+                                                              @bind-Value="block.Subtitle" />
+                                            </MudItem>
+
+                                            <MudItem xs="12" md="3">
+                                                <MudSelect T="string"
+                                                           Label="Section numbering"
+                                                           Variant="Variant.Outlined"
+                                                           Disabled="@(!canEditBlock)"
+                                                           @bind-Value="block.SectionNumbering">
+                                                    @foreach (var option in SectionNumberingOptions)
+                                                   {
+                                                        <MudSelectItem T="string" Value="@option">@option</MudSelectItem>
+                                                    }
+                                                </MudSelect>
+                                            </MudItem>
+
+                                            <MudItem xs="12" md="3">
+                                                <MudCheckBox T="bool"
+                                                             Label="Show divider"
+                                                             Disabled="@(!canEditBlock)"
+                                                             @bind-Value="block.ShowDivider" />
+                                            </MudItem>
+
+                                            <MudItem xs="12">
+                                                <MudTextField T="string"
+                                                              Label="Anchor ID"
+                                                              Variant="Variant.Outlined"
+                                                              Disabled="@(!canEditBlock)"
+                                                              @bind-Value="block.AnchorId" />
+                                            </MudItem>
+                                        </MudGrid>
+                                       }
+                                        else
+                                       {
+                                        <MudGrid>
+                                            <MudItem xs="12" md="6">
+                                                <MudTextField T="string"
+                                                              Label="@definition.TitleLabel"
+                                                              Variant="Variant.Outlined"
+                                                              Disabled="@(!canEditBlock)"
+                                                              @bind-Value="block.Title" />
+                                            </MudItem>
+
+                                            <MudItem xs="12" md="3">
+                                                <MudTextField T="string"
+                                                              Label="Internal label"
+                                                              Variant="Variant.Outlined"
+                                                              Disabled="@(!canEditBlock)"
+                                                              @bind-Value="block.InternalLabel" />
+                                            </MudItem>
+
+                                            <MudItem xs="12" md="3">
+                                                <MudNumericField T="int"
+                                                                 Label="Estimated duration (minutes)"
+                                                                 Variant="Variant.Outlined"
+                                                                 Min="0"
+                                                                 Disabled="@(!canEditBlock)"
+                                                                 @bind-Value="block.DurationMinutes" />
+                                            </MudItem>
+
+                                            <MudItem xs="12" md="3">
+                                                <MudSelect T="string"
+                                                           Label="Availability"
+                                                           Variant="Variant.Outlined"
+                                                           Disabled="@(!canEditBlock)"
+                                                           @bind-Value="block.AvailabilityRule">
+                                                    @foreach (var rule in LessonBlockRegistry.AvailabilityRules)
+                                                   {
+                                                        <MudSelectItem T="string" Value="@rule">@rule</MudSelectItem>
+                                                    }
+                                                </MudSelect>
+                                            </MudItem>
+
+                                            <MudItem xs="12" md="3">
+                                                <MudSelect T="string"
+                                                           Label="Completion rule"
+                                                           Variant="Variant.Outlined"
+                                                           Disabled="@(!canEditBlock || !block.IsRequired || definition.CompletionRules.Length == 0)"
+                                                           @bind-Value="block.CompletionRule">
+                                                    <MudSelectItem T="string" Value="@string.Empty">None</MudSelectItem>
+                                                    @foreach (var rule in definition.CompletionRules)
+                                                   {
+                                                        <MudSelectItem T="string" Value="@rule">@rule</MudSelectItem>
+                                                    }
+                                                </MudSelect>
+                                            </MudItem>
+
+                                            <MudItem xs="12" md="3">
+                                                <MudSelect T="string"
+                                                           Label="Block status"
+                                                           Variant="Variant.Outlined"
+                                                           Disabled="@(!canEditBlock)"
+                                                           @bind-Value="block.Status">
+                                                    @foreach (var status in BlockStatuses)
+                                                   {
+                                                        <MudSelectItem T="string" Value="@status">@status</MudSelectItem>
+                                                    }
+                                                </MudSelect>
+                                            </MudItem>
+
+                                            @if (definition.HasFieldGroup("RichText"))
+                                           {
+                                                <MudItem xs="12">
+                                                    <MudStack Row="true"
+                                                              Spacing="1"
+                                                              AlignItems="AlignItems.Center"
+                                                              Class="lesson-format-toolbar">
+                                                        <MudTooltip Text="Bold">
+                                                            <MudIconButton Icon="@Icons.Material.Filled.FormatBold"
+                                                                           Size="Size.Small"
+                                                                           Disabled="@(!canEditBlock)"
+                                                                           OnClick="@(() => InsertRichText(block, RichTextBoldSample))" />
+                                                        </MudTooltip>
+                                                        <MudTooltip Text="Underline">
+                                                            <MudIconButton Icon="@Icons.Material.Filled.FormatUnderlined"
+                                                                           Size="Size.Small"
+                                                                           Disabled="@(!canEditBlock)"
+                                                                           OnClick="@(() => InsertRichText(block, RichTextUnderlineSample))" />
+                                                        </MudTooltip>
+                                                        <MudTooltip Text="Bullet list">
+                                                            <MudIconButton Icon="@Icons.Material.Filled.FormatListBulleted"
+                                                                           Size="Size.Small"
+                                                                           Disabled="@(!canEditBlock)"
+                                                                           OnClick="@(() => InsertRichText(block, RichTextBulletSample))" />
+                                                        </MudTooltip>
+                                                        <MudTooltip Text="Highlighted term">
+                                                            <MudIconButton Icon="@Icons.Material.Filled.Highlight"
+                                                                           Size="Size.Small"
+                                                                           Disabled="@(!canEditBlock)"
+                                                                           OnClick="@(() => InsertRichText(block, RichTextHighlightSample))" />
+                                                        </MudTooltip>
+                                                    </MudStack>
+                                                </MudItem>
+                                            }
+
+                                            <MudItem xs="12">
+                                                <MudTextField T="string"
+                                                              Label="@definition.ContentLabel"
+                                                              Variant="Variant.Outlined"
+                                                              Lines="@GetBlockTextLines(block.Type)"
+                                                              Disabled="@(!canEditBlock)"
+                                                              @bind-Value="block.Content" />
+                                            </MudItem>
+
+                                            @if (ShowsMediaFields(block.Type))
+                                           {
+                                                <MudItem xs="12" md="3">
+                                                    <MudSelect T="string"
+                                                               Label="Source type"
+                                                               Variant="Variant.Outlined"
+                                                               Disabled="@(!canEditBlock)"
+                                                               @bind-Value="block.SourceType">
+                                                        @foreach (var sourceType in SourceTypes)
+                                                       {
+                                                            <MudSelectItem T="string" Value="@sourceType">@sourceType</MudSelectItem>
+                                                        }
+                                                    </MudSelect>
+                                                </MudItem>
+
+                                                <MudItem xs="12" md="6">
+                                                    <MudTextField T="string"
+                                                                  Label="File or URL"
+                                                                  Variant="Variant.Outlined"
+                                                                  Disabled="@(!canEditBlock)"
+                                                                  @bind-Value="block.MediaUrl" />
+                                                </MudItem>
+
+                                                <MudItem xs="12" md="6">
+                                                    <MudTextField T="string"
+                                                                  Label="Caption"
+                                                                  Variant="Variant.Outlined"
+                                                                  Disabled="@(!canEditBlock)"
+                                                                  @bind-Value="block.Caption" />
+                                                </MudItem>
+
+                                                <MudItem xs="12" md="6">
+                                                    <MudTextField T="string"
+                                                                  Label="Alternative text"
+                                                                  Variant="Variant.Outlined"
+                                                                  Disabled="@(!canEditBlock)"
+                                                                  @bind-Value="block.AltText" />
+                                                </MudItem>
+
+                                                <MudItem xs="12" md="3">
+                                                    <MudSelect T="string"
+                                                               Label="Alignment"
+                                                               Variant="Variant.Outlined"
+                                                               Disabled="@(!canEditBlock)"
+                                                               @bind-Value="block.Alignment">
+                                                        @foreach (var alignment in Alignments)
+                                                       {
+                                                            <MudSelectItem T="string" Value="@alignment">@alignment</MudSelectItem>
+                                                        }
+                                                    </MudSelect>
+                                                </MudItem>
+
+                                                <MudItem xs="12" md="3">
+                                                    <MudSelect T="string"
+                                                               Label="Display size"
+                                                               Variant="Variant.Outlined"
+                                                               Disabled="@(!canEditBlock)"
+                                                               @bind-Value="block.DisplaySize">
+                                                        @foreach (var size in DisplaySizes)
+                                                       {
+                                                            <MudSelectItem T="string" Value="@size">@size</MudSelectItem>
+                                                        }
+                                                    </MudSelect>
+                                                </MudItem>
+
+                                                @if (block.Type is "Image" or "Image Hotspot")
+                                               {
+                                                    <MudItem xs="12">
+                                                        <InputFile OnChange="@((args) => UploadImageAsync(block, args))" />
+                                                    </MudItem>
+                                                }
+                                            }
+
+                                            @if (definition.HasFieldGroup("Callout"))
+                                           {
+                                                <MudItem xs="12" md="4">
+                                                    <MudSelect T="string"
+                                                               Label="Callout type"
+                                                               Variant="Variant.Outlined"
+                                                               Disabled="@(!canEditBlock)"
+                                                               @bind-Value="block.CalloutType">
+                                                        @foreach (var type in CalloutTypes)
+                                                       {
+                                                            <MudSelectItem T="string" Value="@type">@type</MudSelectItem>
+                                                        }
+                                                    </MudSelect>
+                                                </MudItem>
+                                            }
+
+                                            @if (definition.HasFieldGroup("ProgrammingLanguage"))
+                                           {
+                                                <MudItem xs="12" md="4">
+                                                    <MudSelect T="string"
+                                                               Label="Programming language"
+                                                               Variant="Variant.Outlined"
+                                                               Disabled="@(!canEditBlock)"
+                                                               @bind-Value="block.ProgrammingLanguage">
+                                                        @foreach (var language in ProgrammingLanguages)
+                                                       {
+                                                            <MudSelectItem T="string" Value="@language">@language</MudSelectItem>
+                                                        }
+                                                    </MudSelect>
+                                                </MudItem>
+                                            }
+
+                                            @if (definition.HasFieldGroup("Assessment"))
+                                           {
+                                                <MudItem xs="12" md="4">
+                                                    <MudSelect T="string"
+                                                               Label="Assessment purpose"
+                                                               Variant="Variant.Outlined"
+                                                               Disabled="@(!canEditBlock)"
+                                                               @bind-Value="block.AssessmentPurpose">
+                                                        @foreach (var purpose in AssessmentPurposes)
+                                                       {
+                                                            <MudSelectItem T="string" Value="@purpose">@purpose</MudSelectItem>
+                                                        }
+                                                    </MudSelect>
+                                                </MudItem>
+
+                                                <MudItem xs="12" md="4">
+                                                    <MudSelect T="string"
+                                                               Label="Question type"
+                                                               Variant="Variant.Outlined"
+                                                               Disabled="@(!canEditBlock)"
+                                                               @bind-Value="block.QuestionType">
+                                                        @foreach (var type in QuestionTypes)
+                                                       {
+                                                            <MudSelectItem T="string" Value="@type">@type</MudSelectItem>
+                                                        }
+                                                    </MudSelect>
+                                                </MudItem>
+
+                                                <MudItem xs="12" md="4">
+                                                    <MudCheckBox T="bool"
+                                                                 Label="Randomise questions"
+                                                                 Disabled="@(!canEditBlock)"
+                                                                 @bind-Value="block.RandomizeQuestions" />
+                                                </MudItem>
+                                            }
+
+                                            @if (definition.HasFieldGroup("Submission"))
+                                           {
+                                                <MudItem xs="12" md="4">
+                                                    <MudSelect T="string"
+                                                               Label="Submission type"
+                                                               Variant="Variant.Outlined"
+                                                               Disabled="@(!canEditBlock)"
+                                                               @bind-Value="block.SubmissionType">
+                                                        @foreach (var type in SubmissionTypes)
+                                                       {
+                                                            <MudSelectItem T="string" Value="@type">@type</MudSelectItem>
+                                                        }
+                                                    </MudSelect>
+                                                </MudItem>
+                                            }
+
+                                            @if (definition.HasFieldGroup("Schedule"))
+                                           {
+                                                <MudItem xs="12" md="4">
+                                                    <MudDatePicker Label="Opening date"
+                                                                   Variant="Variant.Outlined"
+                                                                   DateFormat="dd MMM yyyy"
+                                                                   Disabled="@(!canEditBlock)"
+                                                                   Date="@block.OpeningDate"
+                                                                   DateChanged="@((value) => SetOpeningDate(block, value))" />
+                                                </MudItem>
+
+                                                <MudItem xs="12" md="4">
+                                                    <MudDatePicker Label="Due date"
+                                                                   Variant="Variant.Outlined"
+                                                                   DateFormat="dd MMM yyyy"
+                                                                   Disabled="@(!canEditBlock)"
+                                                                   Date="@block.DueDate"
+                                                                   DateChanged="@((value) => SetDueDate(block, value))" />
+                                                </MudItem>
+                                            }
+
+                                            @if (definition.HasFieldGroup("Scoring"))
+                                           {
+                                                <MudItem xs="12" md="3">
+                                                    <MudNumericField T="int"
+                                                                     Label="Maximum marks"
+                                                                     Variant="Variant.Outlined"
+                                                                     Min="0"
+                                                                     Disabled="@(!canEditBlock)"
+                                                                     @bind-Value="block.MaximumMarks" />
+                                                </MudItem>
+
+                                                <MudItem xs="12" md="3">
+                                                    <MudNumericField T="int"
+                                                                     Label="Passing marks"
+                                                                     Variant="Variant.Outlined"
+                                                                     Min="0"
+                                                                     Disabled="@(!canEditBlock)"
+                                                                     @bind-Value="block.PassingMarks" />
+                                                </MudItem>
+
+                                                <MudItem xs="12" md="3">
+                                                    <MudNumericField T="int"
+                                                                     Label="Passing %"
+                                                                     Variant="Variant.Outlined"
+                                                                     Min="0"
+                                                                     Max="100"
+                                                                     Disabled="@(!canEditBlock)"
+                                                                     @bind-Value="block.PassingPercentage" />
+                                                </MudItem>
+
+                                                <MudItem xs="12" md="3">
+                                                    <MudNumericField T="int"
+                                                                     Label="Attempts"
+                                                                     Variant="Variant.Outlined"
+                                                                     Min="1"
+                                                                     Disabled="@(!canEditBlock)"
+                                                                     @bind-Value="block.MaxAttempts" />
+                                                </MudItem>
+                                            }
+
+                                            @if (definition.HasFieldGroup("Percentage"))
+                                           {
+                                                <MudItem xs="12" md="4">
+                                                    <MudNumericField T="int"
+                                                                     Label="Minimum completion %"
+                                                                     Variant="Variant.Outlined"
+                                                                     Min="1"
+                                                                     Max="100"
+                                                                     Disabled="@(!canEditBlock)"
+                                                                     @bind-Value="block.MinimumCompletionPercentage" />
+                                                </MudItem>
+                                            }
+
+                                            @if (ShowsExpectedOutput(block.Type))
+                                           {
+                                                <MudItem xs="12" md="6">
+                                                    <MudTextField T="string"
+                                                                  Label="Expected output / feedback"
+                                                                  Variant="Variant.Outlined"
+                                                                  Lines="3"
+                                                                  Disabled="@(!canEditBlock)"
+                                                                  @bind-Value="block.ExpectedOutput" />
+                                                </MudItem>
+
+                                                <MudItem xs="12" md="6">
+                                                    <MudTextField T="string"
+                                                                  Label="AxiForge practice link"
+                                                                  Variant="Variant.Outlined"
+                                                                  Disabled="@(!canEditBlock)"
+                                                                  @bind-Value="block.AxiForgePracticeLink" />
+                                                </MudItem>
+                                            }
+
+                                            @if (definition.HasFieldGroup("Rubric"))
+                                           {
+                                                <MudItem xs="12">
+                                                    <MudTextField T="string"
+                                                                  Label="Rubric"
+                                                                  Variant="Variant.Outlined"
+                                                                  Lines="3"
+                                                                  Disabled="@(!canEditBlock)"
+                                                                  @bind-Value="block.Rubric" />
+                                                </MudItem>
+                                            }
+
+                                            @if (definition.HasFieldGroup("AiPolicy"))
+                                           {
+                                                <MudItem xs="12">
+                                                    <MudTextField T="string"
+                                                                  Label="AI usage policy"
+                                                                  Variant="Variant.Outlined"
+                                                                  Lines="2"
+                                                                  Disabled="@(!canEditBlock)"
+                                                                  @bind-Value="block.AiUsagePolicy" />
+                                                </MudItem>
+                                            }
+
+                                            @if (definition.HasFieldGroup("Group"))
+                                           {
+                                                <MudItem xs="12" md="4">
+                                                    <MudSelect T="string"
+                                                               Label="Group mode"
+                                                               Variant="Variant.Outlined"
+                                                               Disabled="@(!canEditBlock)"
+                                                               @bind-Value="block.GroupMode">
+                                                        @foreach (var mode in GroupModes)
+                                                       {
+                                                            <MudSelectItem T="string" Value="@mode">@mode</MudSelectItem>
+                                                        }
+                                                    </MudSelect>
+                                                </MudItem>
+                                            }
+
+                                            @if (definition.HasFieldGroup("StructuredDetails"))
+                                           {
+                                                <MudItem xs="12">
+                                                    <MudTextField T="string"
+                                                                  Label="@GetStructuredDetailsLabel(block.Type)"
+                                                                  Variant="Variant.Outlined"
+                                                                  Lines="4"
+                                                                  Disabled="@(!canEditBlock)"
+                                                                  @bind-Value="block.SettingsJson" />
+                                                </MudItem>
+                                            }
+
+                                            @if (definition.HasFieldGroup("Activity"))
+                                           {
+                                                <MudItem xs="12">
+                                                    <MudTextField T="string"
+                                                                  Label="Objective"
+                                                                  Variant="Variant.Outlined"
+                                                                  Lines="2"
+                                                                  Disabled="@(!canEditBlock)"
+                                                                  @bind-Value="block.Objective" />
+                                                </MudItem>
+
+                                                <MudItem xs="12" md="4">
+                                                    <MudCheckBox T="bool"
+                                                                 Label="Submission required"
+                                                                 Disabled="@(!canEditBlock)"
+                                                                 @bind-Value="block.SubmissionRequired" />
+                                                </MudItem>
+
+                                                <MudItem xs="12" md="4">
+                                                    <MudCheckBox T="bool"
+                                                                 Label="Trainer approval required"
+                                                                 Disabled="@(!canEditBlock)"
+                                                                 @bind-Value="block.TrainerApprovalRequired" />
+                                                </MudItem>
+                                            }
+
+                                            @if (definition.HasFieldGroup("Steps"))
+                                           {
+                                                <MudItem xs="12" md="6">
+                                                    <MudTextField T="string"
+                                                                  Label="Prerequisites"
+                                                                  Variant="Variant.Outlined"
+                                                                  Disabled="@(!canEditBlock)"
+                                                                  @bind-Value="block.Prerequisites" />
+                                                </MudItem>
+
+                                                <MudItem xs="12" md="6">
+                                                    <MudTextField T="string"
+                                                                  Label="Required tools"
+                                                                  Variant="Variant.Outlined"
+                                                                  Disabled="@(!canEditBlock)"
+                                                                  @bind-Value="block.RequiredTools" />
+                                                </MudItem>
+
+                                                <MudItem xs="12" md="4">
+                                                    <MudCheckBox T="bool"
+                                                                 Label="Sequential completion"
+                                                                 Disabled="@(!canEditBlock)"
+                                                                 @bind-Value="block.SequentialCompletion" />
+                                                </MudItem>
+
+                                                <MudItem xs="12">
+                                                    <MudPaper Class="lesson-structured-panel pa-3">
+                                                        <MudStack Row="true"
+                                                                  Justify="Justify.SpaceBetween"
+                                                                  AlignItems="AlignItems.Center"
+                                                                  Class="mb-3">
+                                                            <MudText Typo="Typo.subtitle2">Steps</MudText>
+                                                            <MudButton Variant="Variant.Outlined"
+                                                                       Color="Color.Primary"
+                                                                       StartIcon="@Icons.Material.Filled.Add"
+                                                                       Disabled="@(!canEditBlock)"
+                                                                       OnClick="@(() => AddStep(block))">
+                                                                Step
+                                                            </MudButton>
+                                                        </MudStack>
+
+                                                        <MudStack Spacing="3">
+                                                            @for (var stepIndex = 0; stepIndex < block.Steps.Count; stepIndex++)
+                                                           {
+                                                                var index = stepIndex;
+                                                                <MudPaper Class="lesson-structured-row pa-3">
+                                                                    <MudStack Row="true"
+                                                                              Justify="Justify.SpaceBetween"
+                                                                              AlignItems="AlignItems.Center"
+                                                                              Class="mb-2">
+                                                                        <MudText Typo="Typo.subtitle2">Step @(index + 1)</MudText>
+                                                                        <MudTooltip Text="Remove step">
+                                                                            <MudIconButton Icon="@Icons.Material.Filled.Delete"
+                                                                                           Color="Color.Error"
+                                                                                           Size="Size.Small"
+                                                                                           Disabled="@(!canEditBlock)"
+                                                                                           OnClick="@(() => RemoveStep(block, index))" />
+                                                                        </MudTooltip>
+                                                                    </MudStack>
+
+                                                                    <MudGrid>
+                                                                        <MudItem xs="12">
+                                                                            <MudTextField T="string"
+                                                                                          Label="Step title"
+                                                                                          Variant="Variant.Outlined"
+                                                                                          Disabled="@(!canEditBlock)"
+                                                                                          @bind-Value="block.Steps[index].Title" />
+                                                                        </MudItem>
+                                                                        <MudItem xs="12" md="6">
+                                                                            <MudTextField T="string"
+                                                                                          Label="Instructions"
+                                                                                          Variant="Variant.Outlined"
+                                                                                          Lines="3"
+                                                                                          Disabled="@(!canEditBlock)"
+                                                                                          @bind-Value="block.Steps[index].Instructions" />
+                                                                        </MudItem>
+                                                                        <MudItem xs="12" md="6">
+                                                                            <MudTextField T="string"
+                                                                                          Label="Expected result"
+                                                                                          Variant="Variant.Outlined"
+                                                                                          Lines="3"
+                                                                                          Disabled="@(!canEditBlock)"
+                                                                                          @bind-Value="block.Steps[index].ExpectedResult" />
+                                                                        </MudItem>
+                                                                    </MudGrid>
+                                                                </MudPaper>
+                                                            }
+                                                        </MudStack>
+                                                    </MudPaper>
+                                                </MudItem>
+                                            }
+
+                                            @if (definition.HasFieldGroup("EditableTable") ||
+                                                definition.HasFieldGroup("ActivityFindingTable"))
+                                           {
+                                                <MudItem xs="12">
+                                                    <MudPaper Class="lesson-structured-panel pa-3">
+                                                        <MudStack Row="true"
+                                                                  Justify="Justify.SpaceBetween"
+                                                                  AlignItems="AlignItems.Center"
+                                                                  Class="mb-3">
+                                                            <MudText Typo="Typo.subtitle2">
+                                                                @(definition.HasFieldGroup("ActivityFindingTable") ? "Student finding table" : "Editable table")
+                                                            </MudText>
+                                                            <MudStack Row="true" Spacing="1" AlignItems="AlignItems.Center">
+                                                                <MudNumericField T="int"
+                                                                                 Label="Rows"
+                                                                                 Variant="Variant.Outlined"
+                                                                                 Min="1"
+                                                                                 Disabled="@(!canEditBlock)"
+                                                                                 @bind-Value="block.TableRowCount" />
+                                                                <MudNumericField T="int"
+                                                                                 Label="Columns"
+                                                                                 Variant="Variant.Outlined"
+                                                                                 Min="1"
+                                                                                 Disabled="@(!canEditBlock)"
+                                                                                 @bind-Value="block.TableColumnCount" />
+                                                                <MudButton Variant="Variant.Outlined"
+                                                                           Color="Color.Primary"
+                                                                           Disabled="@(!canEditBlock)"
+                                                                           OnClick="@(() => ApplyTableSize(block))">
+                                                                    Apply
+                                                                </MudButton>
+                                                            </MudStack>
+                                                        </MudStack>
+
+                                                        <MudStack Row="true" Spacing="1" Class="mb-3">
+                                                            <MudButton Variant="Variant.Text"
+                                                                       Color="Color.Primary"
+                                                                       StartIcon="@Icons.Material.Filled.Add"
+                                                                       Disabled="@(!canEditBlock)"
+                                                                       OnClick="@(() => AddTableRow(block))">
+                                                                Row
+                                                            </MudButton>
+                                                            <MudButton Variant="Variant.Text"
+                                                                       Color="Color.Primary"
+                                                                       StartIcon="@Icons.Material.Filled.Add"
+                                                                       Disabled="@(!canEditBlock)"
+                                                                       OnClick="@(() => AddTableColumn(block))">
+                                                                Column
+                                                            </MudButton>
+                                                        </MudStack>
+
+                                                        <div class="lesson-editor-table-wrap">
+                                                            <table class="lesson-editor-table">
+                                                                <thead>
+                                                                    <tr>
+                                                                        @for (var columnIndex = 0; columnIndex < block.TableColumns.Count; columnIndex++)
+                                                                       {
+                                                                            var index = columnIndex;
+                                                                            <th>
+                                                                                <MudTextField T="string"
+                                                                                              Label="@($"Column {index + 1}")"
+                                                                                              Variant="Variant.Outlined"
+                                                                                              Disabled="@(!canEditBlock)"
+                                                                                              @bind-Value="block.TableColumns[index]" />
+                                                                                <MudTooltip Text="Remove column">
+                                                                                    <MudIconButton Icon="@Icons.Material.Filled.Delete"
+                                                                                                   Size="Size.Small"
+                                                                                                   Color="Color.Error"
+                                                                                                   Disabled="@(!canEditBlock || block.TableColumns.Count <= 1)"
+                                                                                                   OnClick="@(() => RemoveTableColumn(block, index))" />
+                                                                                </MudTooltip>
+                                                                            </th>
+                                                                        }
+                                                                    </tr>
+                                                                </thead>
+                                                                <tbody>
+                                                                    @for (var rowIndex = 0; rowIndex < block.TableRows.Count; rowIndex++)
+                                                                   {
+                                                                        var row = rowIndex;
+                                                                        <tr>
+                                                                            @for (var columnIndex = 0; columnIndex < block.TableColumns.Count; columnIndex++)
+                                                                           {
+                                                                                var column = columnIndex;
+                                                                                <td>
+                                                                                    <MudTextField T="string"
+                                                                                                  Label="@($"R{row + 1} C{column + 1}")"
+                                                                                                  Variant="Variant.Outlined"
+                                                                                                  Disabled="@(!canEditBlock)"
+                                                                                                  @bind-Value="block.TableRows[row].Cells[column]" />
+                                                                                </td>
+                                                                            }
+                                                                            <td class="lesson-editor-table-action">
+                                                                                <MudTooltip Text="Remove row">
+                                                                                    <MudIconButton Icon="@Icons.Material.Filled.Delete"
+                                                                                                   Size="Size.Small"
+                                                                                                   Color="Color.Error"
+                                                                                                   Disabled="@(!canEditBlock || block.TableRows.Count <= 1)"
+                                                                                                   OnClick="@(() => RemoveTableRow(block, row))" />
+                                                                                </MudTooltip>
+                                                                            </td>
+                                                                        </tr>
+                                                                    }
+                                                                </tbody>
+                                                            </table>
+                                                        </div>
+                                                    </MudPaper>
+                                                </MudItem>
+                                            }
+
+                                            @if (definition.HasFieldGroup("RubricTable"))
+                                           {
+                                                <MudItem xs="12">
+                                                    <MudPaper Class="lesson-structured-panel pa-3">
+                                                        <MudStack Row="true"
+                                                                  Justify="Justify.SpaceBetween"
+                                                                  AlignItems="AlignItems.Center"
+                                                                  Class="mb-3">
+                                                            <MudText Typo="Typo.subtitle2">Evaluation rubric</MudText>
+                                                            <MudButton Variant="Variant.Outlined"
+                                                                       Color="Color.Primary"
+                                                                       StartIcon="@Icons.Material.Filled.Add"
+                                                                       Disabled="@(!canEditBlock)"
+                                                                       OnClick="@(() => AddRubricRow(block))">
+                                                                Criterion
+                                                            </MudButton>
+                                                        </MudStack>
+
+                                                        <MudStack Spacing="2">
+                                                            @for (var rubricIndex = 0; rubricIndex < block.RubricRows.Count; rubricIndex++)
+                                                           {
+                                                                var index = rubricIndex;
+                                                                <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2">
+                                                                    <MudTextField T="string"
+                                                                                  Label="Criterion"
+                                                                                  Variant="Variant.Outlined"
+                                                                                  Disabled="@(!canEditBlock)"
+                                                                                  @bind-Value="block.RubricRows[index].Criterion" />
+                                                                    <MudNumericField T="int"
+                                                                                     Label="Marks"
+                                                                                     Variant="Variant.Outlined"
+                                                                                     Min="0"
+                                                                                     Disabled="@(!canEditBlock)"
+                                                                                     @bind-Value="block.RubricRows[index].Marks" />
+                                                                    <MudTooltip Text="Remove criterion">
+                                                                        <MudIconButton Icon="@Icons.Material.Filled.Delete"
+                                                                                       Color="Color.Error"
+                                                                                       Size="Size.Small"
+                                                                                       Disabled="@(!canEditBlock)"
+                                                                                       OnClick="@(() => RemoveRubricRow(block, index))" />
+                                                                    </MudTooltip>
+                                                                </MudStack>
+                                                            }
+                                                        </MudStack>
+                                                    </MudPaper>
+                                                </MudItem>
+                                            }
+
+                                            <MudItem xs="12" md="4">
+                                                <MudCheckBox T="bool"
+                                                             Label="Required"
+                                                             Disabled="@(!canEditBlock)"
+                                                             @bind-Value="block.IsRequired" />
+                                            </MudItem>
+
+                                            <MudItem xs="12" md="4">
+                                                <MudCheckBox T="bool"
+                                                             Label="Enable copy"
+                                                             Disabled="@(!canEditBlock)"
+                                                             @bind-Value="block.EnableCopy" />
+                                            </MudItem>
+
+                                            <MudItem xs="12" md="4">
+                                                <MudCheckBox T="bool"
+                                                             Label="Allow download"
+                                                             Disabled="@(!canEditBlock)"
+                                                             @bind-Value="block.AllowDownload" />
+                                            </MudItem>
+
+                                            <MudItem xs="12">
+                                                <MudTextField T="string"
+                                                              Label="Assistant mentor notes"
+                                                              Variant="Variant.Outlined"
+                                                              Lines="2"
+                                                              Disabled="@(!canEditBlock)"
+                                                              @bind-Value="block.AssistantMentorNotes" />
+                                            </MudItem>
+                                        </MudGrid>
+                                       }
+                                       }
+                                    </MudPaper>
+                                }
+                            </MudStack>
+                        }
+                    </MudPaper>
+
+                    <MudPaper Class="surface-card pa-5">
+                        <MudStack Row="true"
+                                  Justify="Justify.SpaceBetween"
+                                  AlignItems="AlignItems.Center"
+                                  Class="mb-3">
+                            <div>
+                                <MudText Typo="Typo.h6">Completion Rules</MudText>
+                                <MudText Typo="Typo.body2" Class="muted-text">
+                                    Avoid marking lessons complete only because a student opened the page.
+                                </MudText>
+                            </div>
+
+                            <MudButton Variant="Variant.Outlined"
+                                       Color="Color.Primary"
+                                       StartIcon="@Icons.Material.Filled.Add"
+                                       Disabled="@(!CanEditSelectedLesson)"
+                                       OnClick="AddCompletionRule">
+                                Rule
+                            </MudButton>
+                        </MudStack>
+
+                        <MudStack Spacing="2">
+                            @for (var i = 0; i < selectedLesson.CompletionRules.Count; i++)
+                           {
+                                var index = i;
+                                <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2">
+                                    <MudTextField T="string"
+                                                  Label="@($"Rule {index + 1}")"
+                                                  Variant="Variant.Outlined"
+                                                  Disabled="@(!CanEditSelectedLesson)"
+                                                  @bind-Value="selectedLesson.CompletionRules[index]" />
+                                    <MudTooltip Text="Remove completion rule">
+                                        <MudIconButton Icon="@Icons.Material.Filled.Delete"
+                                                       Color="Color.Error"
+                                                       Disabled="@(!CanEditSelectedLesson)"
+                                                       OnClick="@(() => RemoveCompletionRule(index))" />
+                                    </MudTooltip>
+                                </MudStack>
+                            }
+                        </MudStack>
+                    </MudPaper>
+                </MudStack>
+            </MudItem>
+
+            <MudItem xs="12" lg="4">
+                <MudStack Spacing="3">
+                    <MudPaper Class="surface-card pa-5">
+                        <MudText Typo="Typo.h6" Class="mb-3">Block Navigation</MudText>
+
+                        @if (!OrderedBlocks.Any())
+                       {
+                            <MudAlert Severity="Severity.Info" Dense="true">
+                                No blocks added yet.
+                            </MudAlert>
+                        }
+                        else
+                       {
+                            <MudStack Spacing="1">
+                                @foreach (var block in OrderedBlocks)
+                               {
+                                    var errors = GetBlockErrors(block);
+                                    <MudButton Variant="@(selectedBlockId == block.Id ? Variant.Filled : Variant.Outlined)"
+                                               Color="@(errors.Count > 0 ? Color.Error : Color.Default)"
+                                               FullWidth="true"
+                                               Href="@($"#block-{block.Id}")"
+                                               StartIcon="@GetBlockIcon(block.Type)"
+                                               OnClick="@(() => SelectBlock(block))">
+                                        @block.Order. @GetBlockNavigationTitle(block)
+                                    </MudButton>
+                                    <MudStack Row="true" Spacing="1" Class="mb-2">
+                                        <MudChip T="string"
+                                                 Color="@(block.IsHidden ? Color.Warning : Color.Success)"
+                                                 Size="Size.Small">
+                                            @(block.IsHidden ? "Hidden" : "Visible")
+                                        </MudChip>
+                                        <MudChip T="string"
+                                                 Color="@(block.IsRequired ? Color.Primary : Color.Default)"
+                                                 Size="Size.Small">
+                                            @(block.IsRequired ? "Required" : "Optional")
+                                        </MudChip>
+                                        @if (errors.Count > 0)
+                                       {
+                                            <MudChip T="string" Color="Color.Error" Size="Size.Small">
+                                                Errors
+                                            </MudChip>
+                                        }
+                                    </MudStack>
+                                }
+                            </MudStack>
+                        }
+                    </MudPaper>
+
+                    <MudPaper Class="surface-card pa-5">
+                        <MudText Typo="Typo.h6" Class="mb-3">Publishing Controls</MudText>
+
+                        <MudTextField T="string"
+                                      Label="Reason for update"
+                                      Variant="Variant.Outlined"
+                                      Lines="2"
+                                      @bind-Value="selectedLesson.UpdateReason"
+                                      Class="mb-3" />
+
+                        <MudTextField T="string"
+                                      Label="Changed sections for new version"
+                                      Variant="Variant.Outlined"
+                                      Lines="2"
+                                      @bind-Value="changedSections"
+                                      Class="mb-3" />
+
+                        <MudStack Spacing="2">
+                            <MudButton Variant="Variant.Filled"
+                                       Color="Color.Primary"
+                                       FullWidth="true"
+                                       Disabled="@(!CanEditSelectedLesson || isSaving)"
+                                       StartIcon="@Icons.Material.Filled.Save"
+                                       OnClick="SaveLessonAsync">
+                                Save Draft
+                            </MudButton>
+
+                            <MudButton Variant="Variant.Outlined"
+                                       Color="Color.Info"
+                                       FullWidth="true"
+                                       StartIcon="@Icons.Material.Filled.Visibility"
+                                       OnClick="@(() => showPreview = !showPreview)">
+                                @(showPreview ? "Hide Preview" : "Preview as Student")
+                            </MudButton>
+
+                            <MudButton Variant="Variant.Outlined"
+                                       Color="Color.Secondary"
+                                       FullWidth="true"
+                                       Disabled="@(selectedLesson.Id == Guid.Empty || isSaving)"
+                                       StartIcon="@Icons.Material.Filled.History"
+                                       OnClick="CreateNewVersionAsync">
+                                Create New Version
+                            </MudButton>
+
+                            <MudButton Variant="Variant.Filled"
+                                       Color="Color.Success"
+                                       FullWidth="true"
+                                       Disabled="@(selectedLesson.Id == Guid.Empty || selectedLesson.Status == "Published" || isSaving)"
+                                       StartIcon="@Icons.Material.Filled.Publish"
+                                       OnClick="@(() => PublishLessonAsync(selectedLesson.Id))">
+                                Publish
+                            </MudButton>
+
+                            <MudButton Variant="Variant.Outlined"
+                                       Color="Color.Warning"
+                                       FullWidth="true"
+                                       Disabled="@(selectedLesson.Id == Guid.Empty || isSaving)"
+                                       StartIcon="@Icons.Material.Filled.Archive"
+                                       OnClick="@(() => ArchiveLessonAsync(selectedLesson.Id))">
+                                Archive
+                            </MudButton>
+                        </MudStack>
+                    </MudPaper>
+
+                    @if (showPreview)
+                   {
+                        <MudPaper Class="surface-card pa-5 lesson-preview">
+                            <MudText Typo="Typo.h6">@selectedLesson.Title</MudText>
+                            <MudText Typo="Typo.body2" Class="muted-text">
+                                @selectedLesson.Description
+                            </MudText>
+
+                            @if (selectedLesson.LearningOutcomes.Any(x => !string.IsNullOrWhiteSpace(x)))
+                           {
+                                <MudDivider Class="my-3" />
+                                <MudText Typo="Typo.subtitle2">Learning outcomes</MudText>
+                                <ul>
+                                    @foreach (var outcome in selectedLesson.LearningOutcomes.Where(x => !string.IsNullOrWhiteSpace(x)))
+                                   {
+                                        <li>@outcome</li>
+                                    }
+                                </ul>
+                            }
+
+                            <MudDivider Class="my-3" />
+
+                            @foreach (var block in OrderedBlocks.Where(x => !x.IsHidden))
+                           {
+                                <div class="lesson-preview-block">
+                                    @RenderPreviewBlock(block)
+                                </div>
+                            }
+                        </MudPaper>
+                    }
+
+                    <MudPaper Class="surface-card pa-5">
+                        <MudText Typo="Typo.h6" Class="mb-3">Version History</MudText>
+
+                        @if (selectedLesson.Versions.Count == 0)
+                       {
+                            <MudAlert Severity="Severity.Info" Dense="true">
+                                Version history starts after the first save.
+                            </MudAlert>
+                        }
+                        else
+                       {
+                            <MudStack Spacing="2">
+                                @foreach (var version in selectedLesson.Versions)
+                               {
+                                    <MudPaper Class="list-card pa-3">
+                                        <MudStack Row="true"
+                                                  Justify="Justify.SpaceBetween"
+                                                  AlignItems="AlignItems.Center">
+                                            <MudText Typo="Typo.subtitle2">
+                                                Version @version.VersionNumber
+                                            </MudText>
+                                            <MudChip T="string"
+                                                     Color="@GetStatusColor(version.Status)"
+                                                     Size="Size.Small">
+                                                @version.Status
+                                            </MudChip>
+                                        </MudStack>
+                                        <MudText Typo="Typo.caption" Class="muted-text">
+                                            @FormatDate(version.UpdatedAt)
+                                            @if (!string.IsNullOrWhiteSpace(version.UpdatedByName))
+                                           {
+                                                <span> / @version.UpdatedByName</span>
+                                            }
+                                        </MudText>
+                                        @if (!string.IsNullOrWhiteSpace(version.ReasonForUpdate))
+                                       {
+                                            <MudText Typo="Typo.body2" Class="mt-2">
+                                                @version.ReasonForUpdate
+                                            </MudText>
+                                        }
+                                    </MudPaper>
+                                }
+                            </MudStack>
+                        }
+                    </MudPaper>
+                </MudStack>
+            </MudItem>
+        </MudGrid>
+    }
+</div>
+
+@code {
+    private static readonly string[] LessonTypes =
+    [
+        "Theory",
+        "Practical",
+        "Project",
+        "Assessment"
+    ];
+
+    private static readonly string[] Difficulties =
+    [
+        "Beginner",
+        "Intermediate",
+        "Advanced"
+    ];
+
+    private static readonly string[] LessonStatuses =
+    [
+        "Draft",
+        "Under Review",
+        "Changes Required",
+        "Approved",
+        "Scheduled",
+        "Published",
+        "Archived"
+    ];
+
+    private static readonly string[] StatusFilters =
+    [
+        "All",
+        "Draft",
+        "Under Review",
+        "Changes Required",
+        "Approved",
+        "Scheduled",
+        "Published",
+        "Archived"
+    ];
+
+    private static readonly string[] ApprovedBlockTypes =
+        LessonBlockRegistry.Blocks.Select(x => x.Type).ToArray();
+
+    private static readonly string[] BlockStatuses =
+    [
+        "Draft",
+        "Review",
+        "Published",
+        "Archived"
+    ];
+
+    private static readonly string[] HeadingLevels =
+    [
+        "H2",
+        "H3",
+        "H4"
+    ];
+
+    private static readonly string[] HeadingAlignments =
+    [
+        "Left",
+        "Center",
+        "Right"
+    ];
+
+    private static readonly string[] SectionNumberingOptions =
+    [
+        "None",
+        "Automatic",
+        "Manual"
+    ];
+
+    private static readonly string[] SourceTypes =
+    [
+        "URL",
+        "Upload",
+        "YouTube",
+        "Vimeo"
+    ];
+
+    private static readonly string[] CalloutTypes =
+    [
+        "Information",
+        "Tip",
+        "Warning",
+        "Common mistake",
+        "Remember",
+        "Interview point",
+        "Security warning",
+        "Best practice"
+    ];
+
+    private static readonly string[] ProgrammingLanguages =
+    [
+        "Plain text",
+        "C#",
+        "JavaScript",
+        "Python",
+        "Java",
+        "SQL",
+        "HTML",
+        "CSS"
+    ];
+
+    private static readonly string[] AssessmentPurposes =
+    [
+        "Knowledge Check",
+        "Practice Quiz",
+        "Graded Assessment"
+    ];
+
+    private static readonly string[] QuestionTypes =
+    [
+        "Multiple Choice",
+        "True/False",
+        "Fill in the Blank",
+        "Matching",
+        "Short Answer"
+    ];
+
+    private static readonly string[] SubmissionTypes =
+    [
+        "Text",
+        "Text or document",
+        "File",
+        "Image",
+        "Video",
+        "URL",
+        "Repository URL"
+    ];
+
+    private static readonly string[] GroupModes =
+    [
+        "Individual",
+        "Group"
+    ];
+
+    private static readonly string[] Alignments =
+    [
+        "Full",
+        "Left",
+        "Center",
+        "Right"
+    ];
+
+    private static readonly string[] DisplaySizes =
+    [
+        "Small",
+        "Medium",
+        "Large",
+        "Full"
+    ];
+
+    private const string RichTextBoldSample = "**bold text**";
+    private const string RichTextUnderlineSample = "__underlined text__";
+    private const string RichTextBulletSample = "\n- First point\n- Second point";
+    private const string RichTextHighlightSample = "==important term==";
+
+    private bool isLoading = true;
+    private bool isSaving;
+    private bool showPreview;
+    private bool showBlockLibrary;
+    private int? selectedTrackFilter;
+    private int? selectedEditTrackId;
+    private string selectedStatusFilter = "All";
+    private string blockSearch = string.Empty;
+    private string changedSections = string.Empty;
+    private string selectedBlockId = string.Empty;
+    private string? draggedBlockId;
+    private string saveStatusText = "Not saved";
+    private readonly HashSet<string> expandedBlockIds = new();
+    private List<LessonEditorListModel> lessons = new();
+    private LessonEditorLookupModel lookups = new();
+    private LessonEditorDetailModel? selectedLesson;
+
+    private IEnumerable<LessonEditorListModel> FilteredLessons =>
+        lessons.Where(x =>
+            (!selectedTrackFilter.HasValue || x.TrackId == selectedTrackFilter) &&
+            (selectedStatusFilter == "All" || x.Status == selectedStatusFilter));
+
+    private IEnumerable<LessonEditorModuleOptionModel> EditorModules =>
+        lookups.Modules.Where(x =>
+            !selectedEditTrackId.HasValue ||
+            x.TrackId == selectedEditTrackId);
+
+    private IEnumerable<LessonContentBlockModel> OrderedBlocks =>
+        selectedLesson?.Blocks
+            .OrderBy(x => x.Order)
+            .ThenBy(x => x.Title) ??
+        Enumerable.Empty<LessonContentBlockModel>();
+
+    private bool CanEditSelectedLesson =>
+        selectedLesson?.Status is not "Published" and not "Archived";
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        await LoadAsync();
+        isLoading = false;
+        StateHasChanged();
+    }
+
+    private async Task LoadAsync()
+    {
+        lookups = await LessonEditorService.GetLookupsAsync();
+        lessons = await LessonEditorService.GetLessonsAsync();
+    }
+
+    private void StartNewLesson()
+    {
+        var module = EditorModules.FirstOrDefault() ??
+            lookups.Modules.FirstOrDefault();
+
+        if (module == null)
+        {
+            Snackbar.Add("Create a module before adding lessons.", Severity.Warning);
+            return;
+        }
+
+        selectedEditTrackId = module.TrackId;
+        selectedLesson = new LessonEditorDetailModel
+        {
+            ModuleId = module.Id,
+            TrackId = module.TrackId,
+            Status = "Draft",
+            LessonType = "Theory",
+            Difficulty = "Beginner",
+            EstimatedDurationMinutes = 60,
+            Order = lessons.Count(x => x.ModuleId == module.Id) + 1,
+            LearningOutcomes =
+            [
+                "Explain the main concept.",
+                "Apply the concept in a guided activity."
+            ],
+            CompletionRules =
+            [
+                "Student viewed every required section.",
+                "Student completed the knowledge check."
+            ]
+        };
+
+        selectedLesson.Blocks.Add(NewBlock("Heading"));
+        selectedLesson.Blocks.Add(NewBlock("Explanation"));
+        selectedLesson.Blocks.Add(NewBlock("Summary"));
+        NormalizeBlockOrders();
+        showPreview = false;
+    }
+
+    private async Task EditLessonAsync(Guid lessonId)
+    {
+        selectedLesson = await LessonEditorService.GetLessonAsync(lessonId);
+        selectedEditTrackId = selectedLesson?.TrackId;
+        PrepareBlocksForEditing();
+        changedSections = string.Empty;
+        showPreview = false;
+    }
+
+    private async Task PreviewLessonAsync(Guid lessonId)
+    {
+        await EditLessonAsync(lessonId);
+        showPreview = true;
+    }
+
+    private async Task SaveLessonAsync()
+    {
+        if (selectedLesson == null)
+        {
+            return;
+        }
+
+        if (!CanEditSelectedLesson)
+        {
+            Snackbar.Add("Create a new draft version before editing this lesson.", Severity.Warning);
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(selectedLesson.Title) ||
+            selectedLesson.ModuleId <= 0)
+        {
+            Snackbar.Add("Lesson title and module are required.", Severity.Error);
+            return;
+        }
+
+        isSaving = true;
+        saveStatusText = "Saving";
+        NormalizeBlockOrders();
+
+        var saved = selectedLesson.Id == Guid.Empty
+            ? await LessonEditorService.CreateLessonAsync(ToSaveModel(selectedLesson))
+            : await LessonEditorService.UpdateLessonAsync(
+                selectedLesson.Id,
+                ToSaveModel(selectedLesson));
+
+        isSaving = false;
+
+        if (saved == null)
+        {
+            saveStatusText = "Save failed";
+            Snackbar.Add("Lesson could not be saved.", Severity.Error);
+            return;
+        }
+
+        selectedLesson = saved;
+        selectedEditTrackId = saved.TrackId;
+        await LoadAsync();
+        saveStatusText = $"Saved at {DateTime.Now:hh:mm tt}";
+        Snackbar.Add("Lesson saved.", Severity.Success);
+    }
+
+    private async Task SubmitForReviewAsync()
+    {
+        if (selectedLesson == null)
+        {
+            return;
+        }
+
+        var errors = GetPublishingErrors();
+        if (errors.Count > 0)
+        {
+            Snackbar.Add(errors[0], Severity.Error);
+            return;
+        }
+
+        selectedLesson.Status = "Under Review";
+        await SaveLessonAsync();
+    }
+
+    private async Task DuplicateLessonAsync(Guid lessonId)
+    {
+        var duplicated = await LessonEditorService.DuplicateLessonAsync(lessonId);
+        if (duplicated == null)
+        {
+            Snackbar.Add("Lesson could not be duplicated.", Severity.Error);
+            return;
+        }
+
+        await LoadAsync();
+        selectedLesson = duplicated;
+        selectedEditTrackId = duplicated.TrackId;
+        Snackbar.Add("Lesson duplicated.", Severity.Success);
+    }
+
+    private async Task PublishLessonAsync(Guid lessonId)
+    {
+        var errors = GetPublishingErrors();
+        if (selectedLesson?.Id == lessonId && errors.Count > 0)
+        {
+            Snackbar.Add(errors[0], Severity.Error);
+            return;
+        }
+
+        var published = await LessonEditorService.PublishLessonAsync(lessonId);
+        if (published == null)
+        {
+            Snackbar.Add("Lesson could not be published.", Severity.Error);
+            return;
+        }
+
+        selectedLesson = selectedLesson?.Id == lessonId ? published : selectedLesson;
+        await LoadAsync();
+        saveStatusText = $"Published at {DateTime.Now:hh:mm tt}";
+        Snackbar.Add("Lesson published.", Severity.Success);
+    }
+
+    private async Task ArchiveLessonAsync(Guid lessonId)
+    {
+        var archived = await LessonEditorService.ArchiveLessonAsync(lessonId);
+        if (archived == null)
+        {
+            Snackbar.Add("Lesson could not be archived.", Severity.Error);
+            return;
+        }
+
+        selectedLesson = selectedLesson?.Id == lessonId ? archived : selectedLesson;
+        await LoadAsync();
+        Snackbar.Add("Lesson archived.", Severity.Success);
+    }
+
+    private async Task CreateNewVersionAsync()
+    {
+        if (selectedLesson == null || selectedLesson.Id == Guid.Empty)
+        {
+            return;
+        }
+
+        var updated = await LessonEditorService.CreateNewVersionAsync(
+            selectedLesson.Id,
+            new CreateLessonVersionModel
+            {
+                ReasonForUpdate = selectedLesson.UpdateReason,
+                ChangedSections = changedSections
+            });
+
+        if (updated == null)
+        {
+            Snackbar.Add("New version could not be created.", Severity.Error);
+            return;
+        }
+
+        selectedLesson = updated;
+        changedSections = string.Empty;
+        await LoadAsync();
+        Snackbar.Add("New draft version created.", Severity.Success);
+    }
+
+    private void CloseEditor()
+    {
+        selectedLesson = null;
+        showPreview = false;
+        changedSections = string.Empty;
+    }
+
+    private void OnEditorTrackChanged(int? trackId)
+    {
+        selectedEditTrackId = trackId;
+
+        if (selectedLesson == null)
+        {
+            return;
+        }
+
+        var module = EditorModules.FirstOrDefault();
+        if (module != null)
+        {
+            selectedLesson.ModuleId = module.Id;
+            selectedLesson.TrackId = module.TrackId;
+        }
+    }
+
+    private string GetDisplayedLessonCode()
+    {
+        if (selectedLesson == null)
+        {
+            return string.Empty;
+        }
+
+        if (selectedLesson.Id != Guid.Empty &&
+            !string.IsNullOrWhiteSpace(selectedLesson.LessonCode))
+        {
+            return selectedLesson.LessonCode;
+        }
+
+        return BuildLessonCodePreview();
+    }
+
+    private string BuildLessonCodePreview()
+    {
+        if (selectedLesson == null)
+        {
+            return string.Empty;
+        }
+
+        var module = lookups.Modules.FirstOrDefault(x => x.Id == selectedLesson.ModuleId);
+        var track = lookups.Tracks.FirstOrDefault(x => x.Id == module?.TrackId);
+        var trackToken = BuildTrackToken(track);
+        var moduleToken = BuildAcronymToken(module?.Title ?? string.Empty, "LES", 4);
+        var order = selectedLesson.Order <= 0 ? 1 : selectedLesson.Order;
+
+        return $"{trackToken}-{moduleToken}-{order:00}";
+    }
+
+    private static string BuildTrackToken(LessonEditorTrackOptionModel? track)
+    {
+        var batchPrefix = track?.BatchPrefix?.Trim().TrimEnd('-') ?? string.Empty;
+        if (!string.IsNullOrWhiteSpace(batchPrefix))
+        {
+            return BuildCompactToken(batchPrefix, "TRK", 6);
+        }
+
+        return BuildAcronymToken(track?.Name ?? string.Empty, "TRK", 4);
+    }
+
+    private static string BuildAcronymToken(
+        string value,
+        string fallback,
+        int maxLength)
+    {
+        var words = value
+            .Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Select(word => word.FirstOrDefault(char.IsLetterOrDigit))
+            .Where(ch => ch != default)
+            .ToArray();
+
+        if (words.Length > 1)
+        {
+            return new string(words)
+                .ToUpperInvariant()
+                .Substring(0, Math.Min(maxLength, words.Length));
+        }
+
+        return BuildCompactToken(value, fallback, maxLength);
+    }
+
+    private static string BuildCompactToken(
+        string value,
+        string fallback,
+        int maxLength)
+    {
+        var token = new string(value
+            .Where(char.IsLetterOrDigit)
+            .Take(maxLength)
+            .ToArray())
+            .ToUpperInvariant();
+
+        return string.IsNullOrWhiteSpace(token)
+            ? fallback
+            : token;
+    }
+
+    private IEnumerable<LessonBlockDefinition> FilteredBlockDefinitions(string category)
+    {
+        return LessonBlockRegistry.Blocks
+            .Where(x => x.Category == category)
+            .Where(x =>
+                string.IsNullOrWhiteSpace(blockSearch) ||
+                x.Type.Contains(blockSearch, StringComparison.OrdinalIgnoreCase) ||
+                x.Category.Contains(blockSearch, StringComparison.OrdinalIgnoreCase));
+    }
+
+    private static LessonBlockDefinition GetBlockDefinition(string type) =>
+        LessonBlockRegistry.GetDefinition(type);
+
+    private static List<string> GetBlockErrors(LessonContentBlockModel block)
+    {
+        return LessonBlockRegistry.ValidateBlock(ToDto(block)).ToList();
+    }
+
+    private static AxiPlus.Application.DTOs.LessonEditor.LessonContentBlockDto ToDto(
+        LessonContentBlockModel block)
+    {
+        return new AxiPlus.Application.DTOs.LessonEditor.LessonContentBlockDto
+        {
+            Id = block.Id,
+            Type = block.Type,
+            Order = block.Order,
+            Title = block.Title,
+            InternalLabel = block.InternalLabel,
+            Content = block.Content,
+            Language = block.Language,
+            AvailabilityRule = block.AvailabilityRule,
+            CompletionRule = block.CompletionRule,
+            AssistantMentorNotes = block.AssistantMentorNotes,
+            Status = block.Status,
+            Version = block.Version,
+            CreatedByUserId = block.CreatedByUserId,
+            CreatedAt = block.CreatedAt,
+            UpdatedByUserId = block.UpdatedByUserId,
+            UpdatedAt = block.UpdatedAt,
+            HeadingLevel = block.HeadingLevel,
+            Subtitle = block.Subtitle,
+            SectionNumbering = block.SectionNumbering,
+            ShowDivider = block.ShowDivider,
+            AnchorId = block.AnchorId,
+            SourceType = block.SourceType,
+            MediaUrl = block.MediaUrl,
+            Caption = block.Caption,
+            AltText = block.AltText,
+            Alignment = block.Alignment,
+            DisplaySize = block.DisplaySize,
+            ExpectedOutput = block.ExpectedOutput,
+            AxiForgePracticeLink = block.AxiForgePracticeLink,
+            Objective = block.Objective,
+            Prerequisites = block.Prerequisites,
+            RequiredTools = block.RequiredTools,
+            CalloutType = block.CalloutType,
+            ProgrammingLanguage = block.ProgrammingLanguage,
+            AssessmentPurpose = block.AssessmentPurpose,
+            QuestionType = block.QuestionType,
+            SubmissionType = block.SubmissionType,
+            GroupMode = block.GroupMode,
+            AiUsagePolicy = block.AiUsagePolicy,
+            ResultReleaseRule = block.ResultReleaseRule,
+            OpeningDate = block.OpeningDate,
+            DueDate = block.DueDate,
+            MaximumMarks = block.MaximumMarks,
+            PassingMarks = block.PassingMarks,
+            PassingPercentage = block.PassingPercentage,
+            MaxAttempts = block.MaxAttempts,
+            MinimumCompletionPercentage = block.MinimumCompletionPercentage,
+            Rubric = block.Rubric,
+            SettingsJson = block.SettingsJson,
+            TableRowCount = block.TableRowCount,
+            TableColumnCount = block.TableColumnCount,
+            TableColumns = block.TableColumns.ToList(),
+            TableRows = block.TableRows
+                .Select(row => new AxiPlus.Application.DTOs.LessonEditor.LessonTableRowDto
+                {
+                    Cells = row.Cells.ToList()
+                })
+                .ToList(),
+            Steps = block.Steps
+                .Select(step => new AxiPlus.Application.DTOs.LessonEditor.LessonStepItemDto
+                {
+                    Title = step.Title,
+                    Instructions = step.Instructions,
+                    ExpectedResult = step.ExpectedResult
+                })
+                .ToList(),
+            RubricRows = block.RubricRows
+                .Select(row => new AxiPlus.Application.DTOs.LessonEditor.LessonRubricRowDto
+                {
+                    Criterion = row.Criterion,
+                    Marks = row.Marks
+                })
+                .ToList(),
+            EnableCopy = block.EnableCopy,
+            AllowDownload = block.AllowDownload,
+            AllowFullScreen = block.AllowFullScreen,
+            RandomizeQuestions = block.RandomizeQuestions,
+            SequentialCompletion = block.SequentialCompletion,
+            SubmissionRequired = block.SubmissionRequired,
+            TrainerApprovalRequired = block.TrainerApprovalRequired,
+            DurationMinutes = block.DurationMinutes,
+            IsRequired = block.IsRequired,
+            IsHidden = block.IsHidden
+        };
+    }
+
+    private static string GetBlockIcon(string type) =>
+        LessonBlockRegistry.NormalizeType(type) switch
+        {
+            "Heading" => Icons.Material.Filled.Title,
+            "Explanation" => Icons.Material.Filled.Article,
+            "Image" => Icons.Material.Filled.Image,
+            "Image Hotspot" => Icons.Material.Filled.TouchApp,
+            "Video" => Icons.Material.Filled.PlayCircle,
+            "Audio" => Icons.Material.Filled.GraphicEq,
+            "Callout" => Icons.Material.Filled.Info,
+            "Table" => Icons.Material.Filled.TableChart,
+            "Example" => Icons.Material.Filled.Lightbulb,
+            "Code Example" => Icons.Material.Filled.Code,
+            "Resource" => Icons.Material.Filled.AttachFile,
+            "Step-by-Step" => Icons.Material.Filled.FormatListNumbered,
+            "Summary" => Icons.Material.Filled.Summarize,
+            "Practical Activity" => Icons.Material.Filled.Handyman,
+            "Assignment" => Icons.Material.Filled.Assignment,
+            "Project" => Icons.Material.Filled.AccountTree,
+            "Reflection" => Icons.Material.Filled.RateReview,
+            "Assessment" => Icons.Material.Filled.Quiz,
+            _ => Icons.Material.Filled.Extension
+        };
+
+    private static string GetBlockNavigationTitle(LessonContentBlockModel block)
+    {
+        if (!string.IsNullOrWhiteSpace(block.Title))
+        {
+            return block.Title;
+        }
+
+        return LessonBlockRegistry.GetDefinition(block.Type).DefaultTitle;
+    }
+
+    private string GetBlockCardClass(LessonContentBlockModel block)
+    {
+        var selectedClass = selectedBlockId == block.Id ? " selected-lesson-block" : string.Empty;
+        return $"list-card pa-4 lesson-block-editor{selectedClass}";
+    }
+
+    private bool IsBlockExpanded(LessonContentBlockModel block) =>
+        expandedBlockIds.Contains(block.Id);
+
+    private void ToggleBlockExpanded(LessonContentBlockModel block)
+    {
+        if (!expandedBlockIds.Add(block.Id))
+        {
+            expandedBlockIds.Remove(block.Id);
+        }
+    }
+
+    private void SelectBlock(LessonContentBlockModel block)
+    {
+        selectedBlockId = block.Id;
+        expandedBlockIds.Add(block.Id);
+    }
+
+    private void PreviewBlock(LessonContentBlockModel block)
+    {
+        SelectBlock(block);
+        showPreview = true;
+    }
+
+    private void ChangeBlockType(LessonContentBlockModel block, string type)
+    {
+        if (!CanEditSelectedLesson)
+        {
+            return;
+        }
+
+        var definition = LessonBlockRegistry.GetDefinition(type);
+        block.Type = definition.Type;
+        block.Title = definition.DefaultTitle;
+        block.InternalLabel = definition.DefaultTitle;
+        block.Content = definition.DefaultContent;
+        block.CompletionRule = definition.DefaultCompletionRule;
+        block.IsRequired = definition.IndependentCompletionRequired;
+        block.DurationMinutes = definition.DefaultDurationMinutes;
+        ApplyBlockDefaults(block, overwriteExisting: true);
+        saveStatusText = "Unsaved changes";
+    }
+
+    private void BeginBlockDrag(LessonContentBlockModel block)
+    {
+        draggedBlockId = block.Id;
+    }
+
+    private void DropBlock(LessonContentBlockModel target)
+    {
+        if (selectedLesson == null ||
+            !CanEditSelectedLesson ||
+            string.IsNullOrWhiteSpace(draggedBlockId) ||
+            draggedBlockId == target.Id)
+        {
+            return;
+        }
+
+        var ordered = selectedLesson.Blocks
+            .OrderBy(x => x.Order)
+            .ToList();
+        var dragged = ordered.FirstOrDefault(x => x.Id == draggedBlockId);
+        if (dragged == null)
+        {
+            return;
+        }
+
+        ordered.Remove(dragged);
+        var targetIndex = ordered.IndexOf(target);
+        ordered.Insert(targetIndex < 0 ? ordered.Count : targetIndex, dragged);
+        selectedLesson.Blocks = ordered;
+        draggedBlockId = null;
+        NormalizeBlockOrders();
+        saveStatusText = "Unsaved changes";
+    }
+
+    private static string BuildClientAnchorId(string value)
+    {
+        var token = new string(value
+            .ToLowerInvariant()
+            .Select(ch => char.IsLetterOrDigit(ch) ? ch : '-')
+            .ToArray())
+            .Trim('-');
+
+        while (token.Contains("--", StringComparison.Ordinal))
+        {
+            token = token.Replace("--", "-", StringComparison.Ordinal);
+        }
+
+        return string.IsNullOrWhiteSpace(token)
+            ? $"block-{Guid.NewGuid():N}"
+            : token;
+    }
+
+    private void AddOutcome()
+    {
+        selectedLesson?.LearningOutcomes.Add(string.Empty);
+    }
+
+    private void RemoveOutcome(int index)
+    {
+        selectedLesson?.LearningOutcomes.RemoveAt(index);
+    }
+
+    private void AddCompletionRule()
+    {
+        selectedLesson?.CompletionRules.Add(string.Empty);
+    }
+
+    private void RemoveCompletionRule(int index)
+    {
+        selectedLesson?.CompletionRules.RemoveAt(index);
+    }
+
+    private void AddBlock(string type)
+    {
+        if (selectedLesson == null || !CanEditSelectedLesson)
+        {
+            return;
+        }
+
+        var block = NewBlock(type);
+        selectedLesson.Blocks.Add(block);
+        NormalizeBlockOrders();
+        SelectBlock(block);
+        showBlockLibrary = false;
+        saveStatusText = "Unsaved changes";
+    }
+
+    private LessonContentBlockModel NewBlock(string type)
+    {
+        var definition = LessonBlockRegistry.GetDefinition(type);
+
+        var block = new LessonContentBlockModel
+        {
+            Id = Guid.NewGuid().ToString("N"),
+            Type = definition.Type,
+            Order = (selectedLesson?.Blocks.Count ?? 0) + 1,
+            Title = definition.DefaultTitle,
+            InternalLabel = definition.DefaultTitle,
+            Content = definition.DefaultContent,
+            DurationMinutes = definition.DefaultDurationMinutes,
+            CompletionRule = definition.DefaultCompletionRule,
+            IsRequired = definition.IndependentCompletionRequired,
+            Language = "English",
+            AvailabilityRule = "Immediately",
+            Status = "Draft",
+            Version = 1,
+            CreatedAt = DateTime.UtcNow,
+            UpdatedAt = DateTime.UtcNow,
+            AnchorId = BuildClientAnchorId(definition.DefaultTitle),
+            EnableCopy = definition.HasFieldGroup("Copy")
+        };
+
+        ApplyBlockDefaults(block, overwriteExisting: true);
+        return block;
+    }
+
+    private void PrepareBlocksForEditing()
+    {
+        if (selectedLesson == null)
+        {
+            return;
+        }
+
+        foreach (var block in selectedLesson.Blocks)
+        {
+            block.Type = LessonBlockRegistry.NormalizeType(block.Type);
+            ApplyBlockDefaults(block, overwriteExisting: false);
+        }
+
+        NormalizeBlockOrders();
+    }
+
+    private static void ApplyBlockDefaults(
+        LessonContentBlockModel block,
+        bool overwriteExisting)
+    {
+        EnsureBlockCollections(block);
+
+        switch (block.Type)
+        {
+            case "Heading":
+                if (string.IsNullOrWhiteSpace(block.Subtitle) &&
+                    !string.IsNullOrWhiteSpace(block.Content))
+                {
+                    block.Subtitle = block.Content;
+                }
+
+                if (overwriteExisting || string.IsNullOrWhiteSpace(block.Title))
+                {
+                    block.Title = "Computer Hardware and Software";
+                }
+
+                if (overwriteExisting || string.IsNullOrWhiteSpace(block.Subtitle))
+                {
+                    block.Subtitle = "Understand the physical components and programs that make a computer work.";
+                }
+
+                block.Content = string.Empty;
+                block.InternalLabel = string.IsNullOrWhiteSpace(block.InternalLabel) || overwriteExisting
+                    ? block.Title
+                    : block.InternalLabel;
+                block.HeadingLevel = string.IsNullOrWhiteSpace(block.HeadingLevel)
+                    ? "H2"
+                    : block.HeadingLevel;
+                block.Alignment = overwriteExisting ||
+                    string.IsNullOrWhiteSpace(block.Alignment) ||
+                    block.Alignment == "Full"
+                        ? "Left"
+                        : block.Alignment;
+                block.SectionNumbering = string.IsNullOrWhiteSpace(block.SectionNumbering)
+                    ? "None"
+                    : block.SectionNumbering;
+                block.ShowDivider = overwriteExisting || block.ShowDivider;
+                block.AnchorId = overwriteExisting || string.IsNullOrWhiteSpace(block.AnchorId)
+                    ? "computer-hardware-software"
+                    : block.AnchorId;
+                block.DurationMinutes = 0;
+                block.IsRequired = false;
+                block.CompletionRule = string.Empty;
+                break;
+
+            case "Table":
+                if (overwriteExisting || block.TableColumns.Count == 0 || block.TableRows.Count == 0)
+                {
+                    SetTable(
+                        block,
+                        ["Item", "Details"],
+                        ["Hardware", "Software", "Purpose"]);
+                }
+
+                EnsureTableShape(block);
+                break;
+
+            case "Step-by-Step":
+                if (overwriteExisting || string.IsNullOrWhiteSpace(block.Title))
+                {
+                    block.Title = "Check Basic Windows Computer Specifications";
+                }
+
+                if (overwriteExisting || string.IsNullOrWhiteSpace(block.Content))
+                {
+                    block.Content = "Follow these steps to identify the hardware and software details of a Windows computer.";
+                }
+
+                block.Prerequisites = overwriteExisting || string.IsNullOrWhiteSpace(block.Prerequisites)
+                    ? "Access to a Windows computer"
+                    : block.Prerequisites;
+                block.RequiredTools = overwriteExisting || string.IsNullOrWhiteSpace(block.RequiredTools)
+                    ? "Windows Settings, File Explorer and Task Manager"
+                    : block.RequiredTools;
+                block.DurationMinutes = overwriteExisting || block.DurationMinutes <= 0
+                    ? 10
+                    : block.DurationMinutes;
+                block.IsRequired = true;
+                block.CompletionRule = "Complete all steps";
+
+                var needsDefaultSteps = overwriteExisting || block.Steps.Count == 0;
+                block.SequentialCompletion = needsDefaultSteps || block.SequentialCompletion;
+
+                if (needsDefaultSteps)
+                {
+                    block.Steps = DefaultSpecificationSteps();
+                }
+                break;
+
+            case "Practical Activity":
+                if (overwriteExisting || string.IsNullOrWhiteSpace(block.Title))
+                {
+                    block.Title = "Identify the Hardware and Software on Your Computer";
+                }
+
+                block.Objective = overwriteExisting || string.IsNullOrWhiteSpace(block.Objective)
+                    ? "Demonstrate the ability to identify basic computer hardware and installed software."
+                    : block.Objective;
+                block.Content = overwriteExisting || string.IsNullOrWhiteSpace(block.Content)
+                    ? "Using the information collected in the previous activity, complete the following table:\n\nAdditional task\nExplain in three or four sentences how the computer's hardware and software work together when you open a web browser."
+                    : block.Content;
+                block.DurationMinutes = overwriteExisting || block.DurationMinutes <= 0
+                    ? 10
+                    : block.DurationMinutes;
+                block.IsRequired = true;
+                block.SubmissionRequired = true;
+                block.SubmissionType = "Text or document";
+                block.MaxAttempts = overwriteExisting || block.MaxAttempts <= 0
+                    ? 2
+                    : block.MaxAttempts;
+                block.MaximumMarks = overwriteExisting || block.MaximumMarks <= 0
+                    ? 10
+                    : block.MaximumMarks;
+                block.PassingMarks = overwriteExisting || block.PassingMarks <= 0
+                    ? 6
+                    : block.PassingMarks;
+                block.TrainerApprovalRequired = true;
+                block.CompletionRule = "Assistant mentor approved";
+
+                if (overwriteExisting || block.TableColumns.Count == 0 || block.TableRows.Count == 0)
+                {
+                    SetTable(
+                        block,
+                        ["Item", "Student's finding"],
+                        [
+                            "Computer/device name",
+                            "Processor",
+                            "Installed RAM",
+                            "Storage capacity",
+                            "System type",
+                            "Operating system",
+                            "Two input devices",
+                            "Two output devices",
+                            "Three system-software examples",
+                            "Five application-software examples"
+                        ]);
+                }
+
+                if (overwriteExisting || block.RubricRows.Count == 0)
+                {
+                    block.RubricRows =
+                    [
+                        new() { Criterion = "Hardware specifications identified correctly", Marks = 3 },
+                        new() { Criterion = "Hardware devices classified correctly", Marks = 2 },
+                        new() { Criterion = "Software examples classified correctly", Marks = 2 },
+                        new() { Criterion = "Hardware-software interaction explained clearly", Marks = 2 },
+                        new() { Criterion = "Submission is complete and organised", Marks = 1 }
+                    ];
+                }
+
+                EnsureTableShape(block);
+                break;
+
+            default:
+                EnsureTableShape(block);
+                break;
+        }
+    }
+
+    private static void EnsureBlockCollections(LessonContentBlockModel block)
+    {
+        block.TableColumns ??= [];
+        block.TableRows ??= [];
+        block.Steps ??= [];
+        block.RubricRows ??= [];
+    }
+
+    private static void SetTable(
+        LessonContentBlockModel block,
+        List<string> columns,
+        List<string> rowLabels)
+    {
+        block.TableColumns = columns;
+        block.TableRows = rowLabels
+            .Select(label => new LessonTableRowModel
+            {
+                Cells = [label, string.Empty]
+            })
+            .ToList();
+        block.TableColumnCount = block.TableColumns.Count;
+        block.TableRowCount = block.TableRows.Count;
+        EnsureTableShape(block);
+    }
+
+    private static List<LessonStepItemModel> DefaultSpecificationSteps() =>
+    [
+        new()
+        {
+            Title = "Open Windows Settings",
+            Instructions = "Select Start and open Settings.",
+            ExpectedResult = "The Windows Settings window opens."
+        },
+        new()
+        {
+            Title = "Open System Information",
+            Instructions = "Select System, scroll down and open About.",
+            ExpectedResult = "The device specifications appear."
+        },
+        new()
+        {
+            Title = "Record the Processor",
+            Instructions = "Find and record the processor name.",
+            ExpectedResult = "The student identifies the computer's CPU."
+        },
+        new()
+        {
+            Title = "Record the RAM",
+            Instructions = "Find and record the Installed RAM value.",
+            ExpectedResult = "The student identifies the installed memory capacity."
+        },
+        new()
+        {
+            Title = "Check the System Type",
+            Instructions = "Identify whether the computer uses a 64-bit or 32-bit operating system.",
+            ExpectedResult = "The student records the system architecture."
+        },
+        new()
+        {
+            Title = "Check Windows Information",
+            Instructions = "Under Windows specifications, record the edition and version.",
+            ExpectedResult = "The student identifies the installed operating system."
+        },
+        new()
+        {
+            Title = "Check Storage",
+            Instructions = "Open File Explorer, select This PC, and review the available drives and storage capacity.",
+            ExpectedResult = "The student identifies total and available storage."
+        },
+        new()
+        {
+            Title = "Open Task Manager",
+            Instructions = "Press Ctrl + Shift + Esc, then open the Performance tab.",
+            ExpectedResult = "CPU, memory, disk and network usage are displayed."
+        },
+        new()
+        {
+            Title = "Observe Current Usage",
+            Instructions = "Open a browser and observe how the CPU and memory values change.",
+            ExpectedResult = "The student sees that running software uses hardware resources."
+        }
+    ];
+
+    private void InsertRichText(LessonContentBlockModel block, string snippet)
+    {
+        if (!CanEditSelectedLesson)
+        {
+            return;
+        }
+
+        block.Content = string.IsNullOrWhiteSpace(block.Content)
+            ? snippet.TrimStart()
+            : $"{block.Content}{Environment.NewLine}{snippet.TrimStart()}";
+        saveStatusText = "Unsaved changes";
+    }
+
+    private void SetOpeningDate(LessonContentBlockModel block, DateTime? value)
+    {
+        if (!CanEditSelectedLesson)
+        {
+            return;
+        }
+
+        block.OpeningDate = value;
+        saveStatusText = "Unsaved changes";
+    }
+
+    private void SetDueDate(LessonContentBlockModel block, DateTime? value)
+    {
+        if (!CanEditSelectedLesson)
+        {
+            return;
+        }
+
+        block.DueDate = value;
+        saveStatusText = "Unsaved changes";
+    }
+
+    private static void EnsureTableShape(LessonContentBlockModel block)
+    {
+        EnsureBlockCollections(block);
+
+        if (block.TableColumnCount <= 0)
+        {
+            block.TableColumnCount = block.TableColumns.Count > 0
+                ? block.TableColumns.Count
+                : 2;
+        }
+
+        if (block.TableRowCount <= 0)
+        {
+            block.TableRowCount = block.TableRows.Count > 0
+                ? block.TableRows.Count
+                : 1;
+        }
+
+        while (block.TableColumns.Count < block.TableColumnCount)
+        {
+            block.TableColumns.Add($"Column {block.TableColumns.Count + 1}");
+        }
+
+        while (block.TableRows.Count < block.TableRowCount)
+        {
+            block.TableRows.Add(new LessonTableRowModel());
+        }
+
+        foreach (var row in block.TableRows)
+        {
+            row.Cells ??= [];
+            while (row.Cells.Count < block.TableColumns.Count)
+            {
+                row.Cells.Add(string.Empty);
+            }
+        }
+
+        block.TableColumnCount = block.TableColumns.Count;
+        block.TableRowCount = block.TableRows.Count;
+    }
+
+    private void ApplyTableSize(LessonContentBlockModel block)
+    {
+        if (!CanEditSelectedLesson)
+        {
+            return;
+        }
+
+        ResizeTable(
+            block,
+            Math.Max(1, block.TableColumnCount),
+            Math.Max(1, block.TableRowCount));
+        saveStatusText = "Unsaved changes";
+    }
+
+    private static void ResizeTable(
+        LessonContentBlockModel block,
+        int columnCount,
+        int rowCount)
+    {
+        EnsureTableShape(block);
+
+        while (block.TableColumns.Count < columnCount)
+        {
+            block.TableColumns.Add($"Column {block.TableColumns.Count + 1}");
+        }
+
+        if (block.TableColumns.Count > columnCount)
+        {
+            block.TableColumns.RemoveRange(columnCount, block.TableColumns.Count - columnCount);
+        }
+
+        while (block.TableRows.Count < rowCount)
+        {
+            block.TableRows.Add(new LessonTableRowModel());
+        }
+
+        if (block.TableRows.Count > rowCount)
+        {
+            block.TableRows.RemoveRange(rowCount, block.TableRows.Count - rowCount);
+        }
+
+        foreach (var row in block.TableRows)
+        {
+            row.Cells ??= [];
+            while (row.Cells.Count < columnCount)
+            {
+                row.Cells.Add(string.Empty);
+            }
+
+            if (row.Cells.Count > columnCount)
+            {
+                row.Cells.RemoveRange(columnCount, row.Cells.Count - columnCount);
+            }
+        }
+
+        block.TableColumnCount = columnCount;
+        block.TableRowCount = rowCount;
+    }
+
+    private void AddTableRow(LessonContentBlockModel block)
+    {
+        if (!CanEditSelectedLesson)
+        {
+            return;
+        }
+
+        EnsureTableShape(block);
+        block.TableRows.Add(new LessonTableRowModel
+        {
+            Cells = Enumerable.Repeat(string.Empty, block.TableColumns.Count).ToList()
+        });
+        block.TableRowCount = block.TableRows.Count;
+        saveStatusText = "Unsaved changes";
+    }
+
+    private void RemoveTableRow(LessonContentBlockModel block, int rowIndex)
+    {
+        if (!CanEditSelectedLesson ||
+            rowIndex < 0 ||
+            rowIndex >= block.TableRows.Count ||
+            block.TableRows.Count <= 1)
+        {
+            return;
+        }
+
+        block.TableRows.RemoveAt(rowIndex);
+        block.TableRowCount = block.TableRows.Count;
+        saveStatusText = "Unsaved changes";
+    }
+
+    private void AddTableColumn(LessonContentBlockModel block)
+    {
+        if (!CanEditSelectedLesson)
+        {
+            return;
+        }
+
+        EnsureTableShape(block);
+        block.TableColumns.Add($"Column {block.TableColumns.Count + 1}");
+        foreach (var row in block.TableRows)
+        {
+            row.Cells.Add(string.Empty);
+        }
+
+        block.TableColumnCount = block.TableColumns.Count;
+        saveStatusText = "Unsaved changes";
+    }
+
+    private void RemoveTableColumn(LessonContentBlockModel block, int columnIndex)
+    {
+        if (!CanEditSelectedLesson ||
+            columnIndex < 0 ||
+            columnIndex >= block.TableColumns.Count ||
+            block.TableColumns.Count <= 1)
+        {
+            return;
+        }
+
+        block.TableColumns.RemoveAt(columnIndex);
+        foreach (var row in block.TableRows.Where(row => row.Cells.Count > columnIndex))
+        {
+            row.Cells.RemoveAt(columnIndex);
+        }
+
+        block.TableColumnCount = block.TableColumns.Count;
+        saveStatusText = "Unsaved changes";
+    }
+
+    private void AddStep(LessonContentBlockModel block)
+    {
+        if (!CanEditSelectedLesson)
+        {
+            return;
+        }
+
+        EnsureBlockCollections(block);
+        block.Steps.Add(new LessonStepItemModel());
+        saveStatusText = "Unsaved changes";
+    }
+
+    private void RemoveStep(LessonContentBlockModel block, int stepIndex)
+    {
+        if (!CanEditSelectedLesson ||
+            stepIndex < 0 ||
+            stepIndex >= block.Steps.Count)
+        {
+            return;
+        }
+
+        block.Steps.RemoveAt(stepIndex);
+        saveStatusText = "Unsaved changes";
+    }
+
+    private void AddRubricRow(LessonContentBlockModel block)
+    {
+        if (!CanEditSelectedLesson)
+        {
+            return;
+        }
+
+        EnsureBlockCollections(block);
+        block.RubricRows.Add(new LessonRubricRowModel());
+        saveStatusText = "Unsaved changes";
+    }
+
+    private void RemoveRubricRow(LessonContentBlockModel block, int rubricIndex)
+    {
+        if (!CanEditSelectedLesson ||
+            rubricIndex < 0 ||
+            rubricIndex >= block.RubricRows.Count)
+        {
+            return;
+        }
+
+        block.RubricRows.RemoveAt(rubricIndex);
+        saveStatusText = "Unsaved changes";
+    }
+
+    private async Task RemoveBlockAsync(LessonContentBlockModel block)
+    {
+        if (selectedLesson == null || !CanEditSelectedLesson)
+        {
+            return;
+        }
+
+        var title = GetBlockNavigationTitle(block);
+        var confirmed = await JSRuntime.InvokeAsync<bool>(
+            "confirm",
+            $"Delete block '{title}' from this draft?");
+
+        if (!confirmed)
+        {
+            return;
+        }
+
+        selectedLesson.Blocks.Remove(block);
+        expandedBlockIds.Remove(block.Id);
+        NormalizeBlockOrders();
+        saveStatusText = "Unsaved changes";
+    }
+
+    private void DuplicateBlock(LessonContentBlockModel block)
+    {
+        if (selectedLesson == null || !CanEditSelectedLesson)
+        {
+            return;
+        }
+
+        var ordered = selectedLesson.Blocks
+            .OrderBy(x => x.Order)
+            .ToList();
+        var index = ordered.IndexOf(block);
+        var duplicate = CopyBlock(block);
+
+        ordered.Insert(index < 0 ? ordered.Count : index + 1, duplicate);
+        selectedLesson.Blocks = ordered;
+        NormalizeBlockOrders();
+        SelectBlock(duplicate);
+        saveStatusText = "Unsaved changes";
+    }
+
+    private List<string> GetPublishingErrors()
+    {
+        if (selectedLesson == null)
+        {
+            return ["Select a lesson first."];
+        }
+
+        var blockDtos = selectedLesson.Blocks
+            .Select(ToDto)
+            .ToList();
+
+        var errors = LessonBlockRegistry.ValidateLessonForPublishing(blockDtos).ToList();
+
+        if (string.IsNullOrWhiteSpace(selectedLesson.Title))
+        {
+            errors.Insert(0, "Lesson title is required.");
+        }
+
+        return errors;
+    }
+
+    private static LessonContentBlockModel CopyBlock(LessonContentBlockModel block)
+    {
+        return new LessonContentBlockModel
+        {
+            Id = Guid.NewGuid().ToString("N"),
+            Type = block.Type,
+            Title = $"{block.Title} Copy",
+            InternalLabel = string.IsNullOrWhiteSpace(block.InternalLabel)
+                ? $"{block.Title} Copy"
+                : $"{block.InternalLabel} Copy",
+            Content = block.Content,
+            Language = block.Language,
+            AvailabilityRule = block.AvailabilityRule,
+            CompletionRule = block.CompletionRule,
+            AssistantMentorNotes = block.AssistantMentorNotes,
+            Status = "Draft",
+            Version = 1,
+            CreatedAt = DateTime.UtcNow,
+            UpdatedAt = DateTime.UtcNow,
+            HeadingLevel = block.HeadingLevel,
+            Subtitle = block.Subtitle,
+            SectionNumbering = block.SectionNumbering,
+            ShowDivider = block.ShowDivider,
+            AnchorId = BuildClientAnchorId($"{block.Title} Copy"),
+            SourceType = block.SourceType,
+            MediaUrl = block.MediaUrl,
+            Caption = block.Caption,
+            AltText = block.AltText,
+            Alignment = block.Alignment,
+            DisplaySize = block.DisplaySize,
+            ExpectedOutput = block.ExpectedOutput,
+            AxiForgePracticeLink = block.AxiForgePracticeLink,
+            Objective = block.Objective,
+            Prerequisites = block.Prerequisites,
+            RequiredTools = block.RequiredTools,
+            CalloutType = block.CalloutType,
+            ProgrammingLanguage = block.ProgrammingLanguage,
+            AssessmentPurpose = block.AssessmentPurpose,
+            QuestionType = block.QuestionType,
+            SubmissionType = block.SubmissionType,
+            GroupMode = block.GroupMode,
+            AiUsagePolicy = block.AiUsagePolicy,
+            ResultReleaseRule = block.ResultReleaseRule,
+            OpeningDate = block.OpeningDate,
+            DueDate = block.DueDate,
+            MaximumMarks = block.MaximumMarks,
+            PassingMarks = block.PassingMarks,
+            PassingPercentage = block.PassingPercentage,
+            MaxAttempts = block.MaxAttempts,
+            MinimumCompletionPercentage = block.MinimumCompletionPercentage,
+            Rubric = block.Rubric,
+            SettingsJson = block.SettingsJson,
+            TableRowCount = block.TableRowCount,
+            TableColumnCount = block.TableColumnCount,
+            TableColumns = block.TableColumns.ToList(),
+            TableRows = block.TableRows
+                .Select(row => new LessonTableRowModel
+                {
+                    Cells = row.Cells.ToList()
+                })
+                .ToList(),
+            Steps = block.Steps
+                .Select(step => new LessonStepItemModel
+                {
+                    Title = step.Title,
+                    Instructions = step.Instructions,
+                    ExpectedResult = step.ExpectedResult
+                })
+                .ToList(),
+            RubricRows = block.RubricRows
+                .Select(row => new LessonRubricRowModel
+                {
+                    Criterion = row.Criterion,
+                    Marks = row.Marks
+                })
+                .ToList(),
+            EnableCopy = block.EnableCopy,
+            AllowDownload = block.AllowDownload,
+            AllowFullScreen = block.AllowFullScreen,
+            RandomizeQuestions = block.RandomizeQuestions,
+            SequentialCompletion = block.SequentialCompletion,
+            SubmissionRequired = block.SubmissionRequired,
+            TrainerApprovalRequired = block.TrainerApprovalRequired,
+            DurationMinutes = block.DurationMinutes,
+            IsRequired = block.IsRequired,
+            IsHidden = block.IsHidden
+        };
+    }
+
+    private void MoveBlock(LessonContentBlockModel block, int direction)
+    {
+        if (selectedLesson == null)
+        {
+            return;
+        }
+
+        var ordered = selectedLesson.Blocks
+            .OrderBy(x => x.Order)
+            .ToList();
+        var index = ordered.IndexOf(block);
+        var nextIndex = index + direction;
+
+        if (index < 0 ||
+            nextIndex < 0 ||
+            nextIndex >= ordered.Count)
+        {
+            return;
+        }
+
+        (ordered[index], ordered[nextIndex]) = (ordered[nextIndex], ordered[index]);
+        selectedLesson.Blocks = ordered;
+        NormalizeBlockOrders();
+        saveStatusText = "Unsaved changes";
+    }
+
+    private async Task UploadImageAsync(
+        LessonContentBlockModel block,
+        InputFileChangeEventArgs args)
+    {
+        var file = args.File;
+        const long maxImageSize = 2 * 1024 * 1024;
+
+        if (file.Size > maxImageSize)
+        {
+            Snackbar.Add("Image must be 2 MB or smaller.", Severity.Warning);
+            return;
+        }
+
+        using var stream = file.OpenReadStream(maxImageSize);
+        using var memoryStream = new MemoryStream();
+        await stream.CopyToAsync(memoryStream);
+
+        block.MediaUrl =
+            $"data:{file.ContentType};base64,{Convert.ToBase64String(memoryStream.ToArray())}";
+        block.AltText = string.IsNullOrWhiteSpace(block.AltText)
+            ? file.Name
+            : block.AltText;
+    }
+
+    private void NormalizeBlockOrders()
+    {
+        if (selectedLesson == null)
+        {
+            return;
+        }
+
+        var order = 1;
+        selectedLesson.Blocks = selectedLesson.Blocks
+            .OrderBy(x => x.Order)
+            .ThenBy(x => x.Title)
+            .Select(x =>
+            {
+                x.Order = order++;
+                return x;
+            })
+            .ToList();
+    }
+
+    private SaveLessonEditorModel ToSaveModel(LessonEditorDetailModel lesson)
+    {
+        return new SaveLessonEditorModel
+        {
+            ModuleId = lesson.ModuleId,
+            Title = lesson.Title,
+            Description = lesson.Description,
+            Order = lesson.Order,
+            LessonType = lesson.LessonType,
+            Difficulty = lesson.Difficulty,
+            EstimatedDurationMinutes = lesson.EstimatedDurationMinutes,
+            ThumbnailUrl = lesson.ThumbnailUrl,
+            Status = lesson.Status,
+            PracticeLink = lesson.PracticeLink,
+            LearningOutcomes = lesson.LearningOutcomes,
+            Blocks = lesson.Blocks,
+            CompletionRules = lesson.CompletionRules,
+            UpdateReason = lesson.UpdateReason
+        };
+    }
+
+    private RenderFragment RenderPreviewBlock(LessonContentBlockModel block) => builder =>
+    {
+        var sequence = 0;
+        builder.OpenElement(sequence++, "div");
+        builder.AddAttribute(sequence++, "class", $"preview-block preview-block-{CssToken(block.Type)}");
+
+        if (block.Type == "Heading")
+        {
+            var headingTag = block.HeadingLevel.ToLowerInvariant() switch
+            {
+                "h3" => "h3",
+                "h4" => "h4",
+                _ => "h2"
+            };
+
+            builder.OpenElement(sequence++, headingTag);
+            builder.AddAttribute(sequence++, "class", $"lesson-preview-heading align-{CssToken(block.Alignment)}");
+            builder.AddContent(sequence++, block.Title);
+            builder.CloseElement();
+
+            if (!string.IsNullOrWhiteSpace(block.Subtitle))
+            {
+                builder.OpenElement(sequence++, "p");
+                builder.AddAttribute(sequence++, "class", $"lesson-preview-subtitle align-{CssToken(block.Alignment)}");
+                builder.AddContent(sequence++, block.Subtitle);
+                builder.CloseElement();
+            }
+
+            if (block.ShowDivider)
+            {
+                builder.OpenElement(sequence++, "hr");
+                builder.AddAttribute(sequence++, "class", "lesson-preview-divider");
+                builder.CloseElement();
+            }
+        }
+        else if (block.Type == "Image")
+        {
+            if (!string.IsNullOrWhiteSpace(block.MediaUrl))
+            {
+                builder.OpenElement(sequence++, "img");
+                builder.AddAttribute(sequence++, "src", block.MediaUrl);
+                builder.AddAttribute(sequence++, "alt", block.AltText);
+                builder.AddAttribute(sequence++, "class", "lesson-preview-image");
+                builder.CloseElement();
+            }
+
+            AddPreviewTitleAndText(builder, ref sequence, block);
+        }
+        else if (block.Type == "Video")
+        {
+            AddPreviewTitleAndText(builder, ref sequence, block);
+            if (!string.IsNullOrWhiteSpace(block.MediaUrl))
+            {
+                builder.OpenElement(sequence++, "a");
+                builder.AddAttribute(sequence++, "href", block.MediaUrl);
+                builder.AddAttribute(sequence++, "target", "_blank");
+                builder.AddAttribute(sequence++, "class", "lesson-preview-link");
+                builder.AddContent(sequence++, "Open video");
+                builder.CloseElement();
+            }
+        }
+        else if (block.Type == "Code Example")
+        {
+            AddPreviewTitle(builder, ref sequence, block);
+            builder.OpenElement(sequence++, "pre");
+            builder.OpenElement(sequence++, "code");
+            builder.AddContent(sequence++, block.Content);
+            builder.CloseElement();
+            builder.CloseElement();
+            AddExpectedOutput(builder, ref sequence, block);
+        }
+        else if (block.Type == "Table")
+        {
+            AddPreviewTitleAndText(builder, ref sequence, block);
+            AddTablePreview(builder, ref sequence, block);
+        }
+        else if (block.Type == "Step-by-Step")
+        {
+            AddPreviewTitleAndText(builder, ref sequence, block);
+            AddStepPreview(builder, ref sequence, block);
+        }
+        else if (block.Type == "Practical Activity")
+        {
+            AddPreviewTitle(builder, ref sequence, block);
+            AddPreviewLabelValue(builder, ref sequence, "Objective", block.Objective);
+            AddFormattedText(builder, ref sequence, block.Content);
+            AddTablePreview(builder, ref sequence, block);
+            AddExpectedOutput(builder, ref sequence, block);
+            AddRubricPreview(builder, ref sequence, block);
+        }
+        else
+        {
+            AddPreviewTitleAndText(builder, ref sequence, block);
+            AddExpectedOutput(builder, ref sequence, block);
+        }
+
+        builder.CloseElement();
+    };
+
+    private static void AddPreviewTitle(
+        Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder builder,
+        ref int sequence,
+        LessonContentBlockModel block)
+    {
+        if (string.IsNullOrWhiteSpace(block.Title))
+        {
+            return;
+        }
+
+        builder.OpenElement(sequence++, "h3");
+        builder.AddContent(sequence++, block.Title);
+        builder.CloseElement();
+    }
+
+    private static void AddPreviewTitleAndText(
+        Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder builder,
+        ref int sequence,
+        LessonContentBlockModel block)
+    {
+        AddPreviewTitle(builder, ref sequence, block);
+
+        if (!string.IsNullOrWhiteSpace(block.Content))
+        {
+            AddFormattedText(builder, ref sequence, block.Content);
+        }
+
+        if (!string.IsNullOrWhiteSpace(block.Caption))
+        {
+            builder.OpenElement(sequence++, "span");
+            builder.AddAttribute(sequence++, "class", "lesson-preview-caption");
+            builder.AddContent(sequence++, block.Caption);
+            builder.CloseElement();
+        }
+    }
+
+    private static void AddExpectedOutput(
+        Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder builder,
+        ref int sequence,
+        LessonContentBlockModel block)
+    {
+        if (string.IsNullOrWhiteSpace(block.ExpectedOutput))
+        {
+            return;
+        }
+
+        builder.OpenElement(sequence++, "div");
+        builder.AddAttribute(sequence++, "class", "lesson-preview-output");
+        builder.AddContent(sequence++, block.ExpectedOutput);
+        builder.CloseElement();
+    }
+
+    private static void AddFormattedText(
+        Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder builder,
+        ref int sequence,
+        string value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return;
+        }
+
+        builder.OpenElement(sequence++, "div");
+        builder.AddAttribute(sequence++, "class", "lesson-preview-text");
+        builder.AddMarkupContent(sequence++, FormatLessonText(value));
+        builder.CloseElement();
+    }
+
+    private static string FormatLessonText(string value)
+    {
+        var lines = value
+            .Replace("\r\n", "\n", StringComparison.Ordinal)
+            .Split('\n');
+        var html = new System.Text.StringBuilder();
+        var inList = false;
+
+        foreach (var line in lines)
+        {
+            var trimmed = line.Trim();
+            if (trimmed.StartsWith("- ", StringComparison.Ordinal))
+            {
+                if (!inList)
+                {
+                    html.Append("<ul>");
+                    inList = true;
+                }
+
+                html.Append("<li>");
+                html.Append(FormatInlineText(trimmed[2..]));
+                html.Append("</li>");
+                continue;
+            }
+
+            if (inList)
+            {
+                html.Append("</ul>");
+                inList = false;
+            }
+
+            if (string.IsNullOrWhiteSpace(trimmed))
+            {
+                continue;
+            }
+
+            html.Append("<p>");
+            html.Append(FormatInlineText(trimmed));
+            html.Append("</p>");
+        }
+
+        if (inList)
+        {
+            html.Append("</ul>");
+        }
+
+        return html.ToString();
+    }
+
+    private static string FormatInlineText(string value)
+    {
+        var encoded = System.Net.WebUtility.HtmlEncode(value);
+        encoded = System.Text.RegularExpressions.Regex.Replace(
+            encoded,
+            @"\*\*(.+?)\*\*",
+            "<strong>$1</strong>");
+        encoded = System.Text.RegularExpressions.Regex.Replace(
+            encoded,
+            @"__(.+?)__",
+            "<u>$1</u>");
+        encoded = System.Text.RegularExpressions.Regex.Replace(
+            encoded,
+            @"==(.+?)==",
+            "<mark>$1</mark>");
+
+        return encoded;
+    }
+
+    private static void AddPreviewLabelValue(
+        Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder builder,
+        ref int sequence,
+        string label,
+        string value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return;
+        }
+
+        builder.OpenElement(sequence++, "p");
+        builder.AddAttribute(sequence++, "class", "lesson-preview-meta");
+        builder.OpenElement(sequence++, "strong");
+        builder.AddContent(sequence++, $"{label}: ");
+        builder.CloseElement();
+        builder.AddContent(sequence++, value);
+        builder.CloseElement();
+    }
+
+    private static void AddTablePreview(
+        Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder builder,
+        ref int sequence,
+        LessonContentBlockModel block)
+    {
+        if (block.TableColumns.Count == 0 || block.TableRows.Count == 0)
+        {
+            return;
+        }
+
+        builder.OpenElement(sequence++, "div");
+        builder.AddAttribute(sequence++, "class", "lesson-preview-table-wrap");
+        builder.OpenElement(sequence++, "table");
+        builder.AddAttribute(sequence++, "class", "lesson-preview-table");
+        builder.OpenElement(sequence++, "thead");
+        builder.OpenElement(sequence++, "tr");
+
+        foreach (var column in block.TableColumns)
+        {
+            builder.OpenElement(sequence++, "th");
+            builder.AddContent(sequence++, column);
+            builder.CloseElement();
+        }
+
+        builder.CloseElement();
+        builder.CloseElement();
+        builder.OpenElement(sequence++, "tbody");
+
+        foreach (var row in block.TableRows)
+        {
+            builder.OpenElement(sequence++, "tr");
+            foreach (var cell in row.Cells.Take(block.TableColumns.Count))
+            {
+                builder.OpenElement(sequence++, "td");
+                builder.AddContent(sequence++, cell);
+                builder.CloseElement();
+            }
+
+            builder.CloseElement();
+        }
+
+        builder.CloseElement();
+        builder.CloseElement();
+        builder.CloseElement();
+    }
+
+    private static void AddStepPreview(
+        Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder builder,
+        ref int sequence,
+        LessonContentBlockModel block)
+    {
+        AddPreviewLabelValue(builder, ref sequence, "Prerequisites", block.Prerequisites);
+        AddPreviewLabelValue(builder, ref sequence, "Required tools", block.RequiredTools);
+
+        if (block.Steps.Count == 0)
+        {
+            return;
+        }
+
+        builder.OpenElement(sequence++, "ol");
+        builder.AddAttribute(sequence++, "class", "lesson-preview-steps");
+
+        foreach (var step in block.Steps)
+        {
+            builder.OpenElement(sequence++, "li");
+            builder.OpenElement(sequence++, "strong");
+            builder.AddContent(sequence++, step.Title);
+            builder.CloseElement();
+            AddFormattedText(builder, ref sequence, step.Instructions);
+            AddPreviewLabelValue(builder, ref sequence, "Expected result", step.ExpectedResult);
+            builder.CloseElement();
+        }
+
+        builder.CloseElement();
+    }
+
+    private static void AddRubricPreview(
+        Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder builder,
+        ref int sequence,
+        LessonContentBlockModel block)
+    {
+        if (block.RubricRows.Count == 0)
+        {
+            return;
+        }
+
+        builder.OpenElement(sequence++, "div");
+        builder.AddAttribute(sequence++, "class", "lesson-preview-rubric");
+        builder.OpenElement(sequence++, "h4");
+        builder.AddContent(sequence++, "Evaluation rubric");
+        builder.CloseElement();
+
+        builder.OpenElement(sequence++, "table");
+        builder.AddAttribute(sequence++, "class", "lesson-preview-table");
+        builder.OpenElement(sequence++, "thead");
+        builder.OpenElement(sequence++, "tr");
+        builder.OpenElement(sequence++, "th");
+        builder.AddContent(sequence++, "Criterion");
+        builder.CloseElement();
+        builder.OpenElement(sequence++, "th");
+        builder.AddContent(sequence++, "Marks");
+        builder.CloseElement();
+        builder.CloseElement();
+        builder.CloseElement();
+        builder.OpenElement(sequence++, "tbody");
+
+        foreach (var row in block.RubricRows)
+        {
+            builder.OpenElement(sequence++, "tr");
+            builder.OpenElement(sequence++, "td");
+            builder.AddContent(sequence++, row.Criterion);
+            builder.CloseElement();
+            builder.OpenElement(sequence++, "td");
+            builder.AddContent(sequence++, row.Marks);
+            builder.CloseElement();
+            builder.CloseElement();
+        }
+
+        builder.OpenElement(sequence++, "tr");
+        builder.OpenElement(sequence++, "td");
+        builder.OpenElement(sequence++, "strong");
+        builder.AddContent(sequence++, "Total");
+        builder.CloseElement();
+        builder.CloseElement();
+        builder.OpenElement(sequence++, "td");
+        builder.OpenElement(sequence++, "strong");
+        builder.AddContent(sequence++, block.RubricRows.Sum(x => x.Marks));
+        builder.CloseElement();
+        builder.CloseElement();
+        builder.CloseElement();
+
+        builder.CloseElement();
+        builder.CloseElement();
+        builder.CloseElement();
+    }
+
+    private static bool ShowsMediaFields(string type) =>
+        LessonBlockRegistry.GetDefinition(type).HasFieldGroup("Media") ||
+        LessonBlockRegistry.GetDefinition(type).HasFieldGroup("MediaOptional");
+
+    private static bool ShowsExpectedOutput(string type) =>
+        LessonBlockRegistry.GetDefinition(type).HasFieldGroup("ExpectedOutput") ||
+        type is "Practical Activity" or "Assignment" or "Project" or "Assessment";
+
+    private static int GetBlockTextLines(string type) =>
+        type is "Code Example" or "Step-by-Step" or "Assignment" or "Project" or "Assessment" ? 6 : 4;
+
+    private static string GetStructuredDetailsLabel(string type) =>
+        LessonBlockRegistry.NormalizeType(type) switch
+        {
+            "Image Hotspot" => "Hotspot list and coordinates",
+            "Table" => "Column and row details",
+            "Example" => "Steps, input, result, and related concept",
+            "Step-by-Step" => "Procedure steps",
+            "Summary" => "Terms, mistakes, interview questions, resources, and next lesson",
+            "Practical Activity" => "Activity steps, starter files, submission rules, and evaluation criteria",
+            "Assignment" => "Attachments, allowed formats, resubmission rule, and result-release rule",
+            "Project" => "Milestones, deliverables, technology requirements, and team configuration",
+            "Assessment" => "Question definitions, options, answers, explanations, and feedback",
+            _ => "Structured details"
+        };
+
+    private static Color GetStatusColor(string status) =>
+        status switch
+        {
+            "Published" => Color.Success,
+            "Under Review" => Color.Info,
+            "Changes Required" => Color.Warning,
+            "Approved" => Color.Success,
+            "Scheduled" => Color.Secondary,
+            "Archived" => Color.Default,
+            _ => Color.Info
+        };
+
+    private static string FormatDate(DateTime value) =>
+        value == default
+            ? "-"
+            : value.ToLocalTime().ToString("dd MMM yyyy, hh:mm tt");
+
+    private static string CssToken(string value) =>
+        value.ToLowerInvariant()
+            .Replace(" ", "-")
+            .Replace("/", "-");
+}

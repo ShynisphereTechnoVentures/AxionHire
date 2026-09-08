@@ -7,14 +7,14 @@ namespace AxiPlus.Infrastructure.Migrations
 {
     /// <inheritdoc />
     public partial class AddStudentPortalSupport : Migration
-   {
+    {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
-       {
+        {
             migrationBuilder.CreateTable(
                 name: "StudentNotifications",
                 columns: table => new
-               {
+                {
                     Id = table.Column<Guid>(type: "uuid", nullable: false),
                     StudentId = table.Column<Guid>(type: "uuid", nullable: false),
                     Title = table.Column<string>(type: "character varying(160)", maxLength: 160, nullable: false),
@@ -26,19 +26,19 @@ namespace AxiPlus.Infrastructure.Migrations
                 },
                 constraints: table =>
                {
-                    table.PrimaryKey("PK_StudentNotifications", x => x.Id);
-                    table.ForeignKey(
-                        name: "FK_StudentNotifications_Students_StudentId",
-                        column: x => x.StudentId,
-                        principalTable: "Students",
-                        principalColumn: "Id",
-                        onDelete: ReferentialAction.Cascade);
-                });
+                   table.PrimaryKey("PK_StudentNotifications", x => x.Id);
+                   table.ForeignKey(
+                       name: "FK_StudentNotifications_Students_StudentId",
+                       column: x => x.StudentId,
+                       principalTable: "Students",
+                       principalColumn: "Id",
+                       onDelete: ReferentialAction.Cascade);
+               });
 
             migrationBuilder.CreateTable(
                 name: "SupportTickets",
                 columns: table => new
-               {
+                {
                     Id = table.Column<Guid>(type: "uuid", nullable: false),
                     StudentId = table.Column<Guid>(type: "uuid", nullable: false),
                     Subject = table.Column<string>(type: "character varying(160)", maxLength: 160, nullable: false),
@@ -50,14 +50,14 @@ namespace AxiPlus.Infrastructure.Migrations
                 },
                 constraints: table =>
                {
-                    table.PrimaryKey("PK_SupportTickets", x => x.Id);
-                    table.ForeignKey(
-                        name: "FK_SupportTickets_Students_StudentId",
-                        column: x => x.StudentId,
-                        principalTable: "Students",
-                        principalColumn: "Id",
-                        onDelete: ReferentialAction.Cascade);
-                });
+                   table.PrimaryKey("PK_SupportTickets", x => x.Id);
+                   table.ForeignKey(
+                       name: "FK_SupportTickets_Students_StudentId",
+                       column: x => x.StudentId,
+                       principalTable: "Students",
+                       principalColumn: "Id",
+                       onDelete: ReferentialAction.Cascade);
+               });
 
             migrationBuilder.CreateIndex(
                 name: "IX_StudentNotifications_StudentId",
@@ -72,7 +72,7 @@ namespace AxiPlus.Infrastructure.Migrations
 
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
-       {
+        {
             migrationBuilder.DropTable(
                 name: "StudentNotifications");
 

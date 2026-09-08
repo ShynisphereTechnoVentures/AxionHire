@@ -7,10 +7,10 @@ namespace AxiPlus.Infrastructure.Migrations
 {
     /// <inheritdoc />
     public partial class FixStudentAcademicRelations : Migration
-   {
+    {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
-       {
+        {
             migrationBuilder.DropForeignKey(
                 name: "FK_StudentLessonProgresses_Users_StudentId",
                 table: "StudentLessonProgresses");
@@ -44,7 +44,7 @@ namespace AxiPlus.Infrastructure.Migrations
 
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
-       {
+        {
             migrationBuilder.DropForeignKey(
                 name: "FK_StudentLessonProgresses_Students_StudentId",
                 table: "StudentLessonProgresses");

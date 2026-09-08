@@ -1,4 +1,5 @@
 @page "/"
+@page "/login"
 @rendermode InteractiveServer
 @using AxiHire.Application.DTOs
 @using AxiHire.Web.Services
@@ -13,27 +14,76 @@
 }
 else if (currentLogin == null)
 {
-    <section class="portal-hero">
-        <div>
-            <p class="eyebrow">AxiHire</p>
-            <h1>Opening Recruiter Workspace</h1>
+    <section class="hire-auth-page">
+        <div class="hire-auth-visual" aria-labelledby="hire-auth-heading">
+            <a class="hire-auth-home" href="/login">AxiHire</a>
+            <div class="hire-auth-logo-row">
+                <span>AH</span>
+                <strong>AxiCore Talent Passport</strong>
+            </div>
+            <h1 id="hire-auth-heading">Hire with evidence. Decide with confidence.</h1>
             <p>
-                Recruiters search verified student profiles, review full AxiPassport details, shortlist, and invite candidates.
+                Search verified talent passports, compare role-specific capability and move candidates forward with consent-aware hiring evidence.
             </p>
+            <div class="hire-auth-metrics" aria-label="AxiHire hiring outcomes">
+                <span><strong>Verified</strong> evidence</span>
+                <span><strong>Role</strong> matching</span>
+                <span><strong>Consent</strong> controlled</span>
+            </div>
         </div>
-    </section>
 
-    @if (!string.IsNullOrWhiteSpace(authError))
-    {
-        <div class="status-message error">@authError</div>
-    }
+        <article class="hire-auth-card" aria-labelledby="hire-login-heading">
+            <nav class="hire-auth-tabs" aria-label="AxiHire access options">
+                <a class="active" href="/login" aria-current="page">Login</a>
+                <a href="/verify/AXH-DEMO">Verify Passport</a>
+            </nav>
 
-    <section class="login-grid single-login">
-        <article class="login-card auth-card employer">
-            <span>Recruiter Workspace</span>
-            <h2>Preparing student profiles</h2>
-            <p>The workspace loads automatically. Refresh this page after starting the AxiHire API.</p>
-            <a class="secondary-action wide" href="/">Reload Workspace</a>
+            <p class="hire-auth-eyebrow">Employer and student access</p>
+            <h2 id="hire-login-heading">Login to AxiHire</h2>
+            <p class="hire-auth-copy">Enter your account details and choose the workspace you want to access.</p>
+
+            @if (!string.IsNullOrWhiteSpace(authError))
+            {
+                <div class="hire-auth-alert" role="alert">@authError</div>
+            }
+
+            <form class="hire-auth-form"
+                  @onsubmit="LoginAsync"
+                  @onsubmit:preventDefault="true"
+                  aria-busy="@isAuthenticating">
+                <div class="hire-role-switch" role="group" aria-label="Select account type">
+                    <button type="button" class="@EmployerRoleClass" @onclick='() => SelectRole("Employer")'>Employer</button>
+                    <button type="button" class="@StudentRoleClass" @onclick='() => SelectRole("Student")'>Student</button>
+                </div>
+
+                <label for="hire-login-id">
+                    <span>Email or username</span>
+                    <input id="hire-login-id"
+                           autocomplete="username"
+                           placeholder="recruiter@example.com"
+                           @bind="loginRequest.LoginId"
+                           @bind:event="oninput" />
+                </label>
+
+                <label for="hire-password">
+                    <span>Password</span>
+                    <input id="hire-password"
+                           type="password"
+                           autocomplete="current-password"
+                           placeholder="Enter password"
+                           @bind="loginRequest.Password"
+                           @bind:event="oninput" />
+                </label>
+
+                <button id="hire-login-button" class="hire-login-button" type="submit" disabled="@isAuthenticating">
+                    @(isAuthenticating ? "Signing in..." : "Login to AxiHire")
+                </button>
+            </form>
+
+            <div class="hire-auth-footer">
+                <span>Need to validate a shared passport?</span>
+                <a href="/verify/AXH-DEMO">Open verifier</a>
+            </div>
         </article>
     </section>
 }
@@ -46,7 +96,11 @@ else
                 <h1>@(currentLogin.Role == "Employer" ? "Employer Hiring Workspace" : "Student Job Workspace")</h1>
                 <p>@currentLogin.DisplayName - @currentLogin.Email</p>
             </div>
-            <button class="secondary-action compact" @onclick="ReloadWorkspaceAsync">Reload Workspace</button>
+            <div class="actions">
+                @if (currentLogin.Role == "Employer") { <a class="secondary-action compact" href="/role-weights">Configure Role Weights</a> }
+                <button class="secondary-action compact" @onclick="ReloadWorkspaceAsync">Reload Workspace</button>
+                <button class="secondary-action compact" @onclick="Logout">Logout</button>
+            </div>
         </header>
 
         @if (!string.IsNullOrWhiteSpace(statusMessage))
@@ -57,10 +111,12 @@ else
         @if (currentLogin.Role == "Employer")
         {
             @EmployerPortal()
+            <RecruiterHiringWorkflow Login="currentLogin" Candidates="candidates" />
         }
         else
         {
             @StudentPortal()
+            <CandidateHiringWorkflow Login="currentLogin" />
         }
     </section>
 }
@@ -70,6 +126,8 @@ else
     private readonly List<JobPostingDto> jobs = new();
     private readonly List<JobApplicationDto> applications = new();
 
+    private readonly AxiHireLoginRequestDto loginRequest = new() { Role = "Employer" };
+    private bool isAuthenticating;
     private AxiHireLoginDto? currentLogin;
     private CandidateDetailDto? selectedCandidate;
     private AxiPassportAnalyticsDto? selectedPassport;
@@ -87,6 +145,7 @@ else
     private string jobRole = string.Empty;
     private string jobLocation = string.Empty;
     private string jobWorkMode = string.Empty;
+    private string jobExperience = string.Empty;
     private string coverNote = "I am interested in this role and would like to apply with my AxiPassport profile.";
 
     private IEnumerable<CandidateSummaryDto> FilteredCandidates =>
@@ -98,35 +157,61 @@ else
             Matches(candidate.PreferredLocation + " " + candidate.WorkPreference, employerLocation));
 
     private AxiPassportProfileDto? SelectedProfile => selectedPassport?.Profile;
+    private string EmployerRoleClass => loginRequest.Role == "Employer" ? "active" : string.Empty;
+    private string StudentRoleClass => loginRequest.Role == "Student" ? "active" : string.Empty;
 
     private IEnumerable<JobApplicationDto> SelectedCandidateApplications =>
         selectedCandidate == null
             ? Enumerable.Empty<JobApplicationDto>()
             : applications.Where(x => x.CandidateId == selectedCandidate.Id);
 
-    protected override async Task OnInitializedAsync()
+    /// <summary>
+    /// Displays the explicit login screen instead of automatically entering a demo workspace.
+    /// </summary>
+    protected override void OnInitialized()
     {
+        isLoading = false;
+    }
+
+    /// <summary>
+    /// Authenticates the selected employer or student account and opens its workspace.
+    /// </summary>
+    private async Task LoginAsync()
+    {
+        authError = string.Empty;
+
+        if (string.IsNullOrWhiteSpace(loginRequest.LoginId) ||
+            string.IsNullOrWhiteSpace(loginRequest.Password))
+        {
+            authError = "Email or username and password are required.";
+            return;
+        }
+
+        isAuthenticating = true;
         try
         {
-            var logins = await ApiClient.GetDemoLoginsAsync();
-            var recruiter = logins.FirstOrDefault(x => x.Role == "Employer") ?? new AxiHireLoginDto
+            var authenticated = await ApiClient.LoginAsync(loginRequest);
+            if (authenticated == null)
             {
-                Role = "Employer",
-                UserName = "recruiter",
-                Email = "recruiter@axionora.local",
-                DisplayName = "Recruiter"
-            };
+                authError = "Login failed. Check your account type, email or username, and password.";
+                return;
+            }
 
-            await EnterPortalAsync(recruiter);
-        }
-        catch (Exception)
-        {
-            authError = "Recruiter workspace could not be loaded. Please confirm the AxiHire API is running.";
+            await EnterPortalAsync(authenticated);
         }
         finally
         {
-            isLoading = false;
+            isAuthenticating = false;
         }
+    }
+
+    /// <summary>
+    /// Changes the account type used by the login request.
+    /// </summary>
+    private void SelectRole(string role)
+    {
+        loginRequest.Role = role;
+        authError = string.Empty;
     }
 
     private async Task EnterPortalAsync(AxiHireLoginDto login)
@@ -161,18 +246,34 @@ else
         }
     }
 
+    /// <summary>
+    /// Reloads the currently authenticated workspace without changing account type.
+    /// </summary>
     private async Task ReloadWorkspaceAsync()
     {
-        await EnterPortalAsync(new AxiHireLoginDto
+        if (currentLogin != null)
         {
-            Role = "Employer",
-            UserName = "recruiter",
-            Email = "recruiter@axionora.local",
-            DisplayName = "Recruiter",
-            OrganizationId = currentLogin?.OrganizationId
-        });
+            await EnterPortalAsync(currentLogin);
+        }
         authError = string.Empty;
         statusMessage = string.Empty;
+    }
+
+    /// <summary>
+    /// Clears the in-memory portal session and returns to the login form.
+    /// </summary>
+    private void Logout()
+    {
+        ApiClient.Logout();
+        currentLogin = null;
+        selectedCandidate = null;
+        selectedPassport = null;
+        candidates.Clear();
+        jobs.Clear();
+        applications.Clear();
+        loginRequest.Password = string.Empty;
+        statusMessage = string.Empty;
+        authError = string.Empty;
     }
 
     private async Task LoadEmployerAsync()
@@ -254,7 +355,8 @@ else
             jobSearch,
             jobRole,
             jobLocation,
-            jobWorkMode));
+            jobWorkMode,
+            jobExperience));
     }
 
     private async Task LoadStudentApplicationsAsync()
@@ -743,6 +845,7 @@ else
         Input(builder, ref sequence, "Role", jobRole, EventCallback.Factory.Create<ChangeEventArgs>(this, e => jobRole = e.Value?.ToString() ?? string.Empty));
         Input(builder, ref sequence, "Location", jobLocation, EventCallback.Factory.Create<ChangeEventArgs>(this, e => jobLocation = e.Value?.ToString() ?? string.Empty));
         Input(builder, ref sequence, "Work mode", jobWorkMode, EventCallback.Factory.Create<ChangeEventArgs>(this, e => jobWorkMode = e.Value?.ToString() ?? string.Empty));
+        Input(builder, ref sequence, "Experience", jobExperience, EventCallback.Factory.Create<ChangeEventArgs>(this, e => jobExperience = e.Value?.ToString() ?? string.Empty));
         builder.OpenElement(sequence++, "button");
         builder.AddAttribute(sequence++, "class", "secondary-action");
         builder.AddAttribute(sequence++, "onclick", EventCallback.Factory.Create(this, LoadJobsAsync));
@@ -791,7 +894,9 @@ else
             Data(builder, ref sequence, "Skills", job.RequiredSkills);
             Data(builder, ref sequence, "Stack", job.TechnologyStack);
             Data(builder, ref sequence, "Salary", job.SalaryRange);
+            Data(builder, ref sequence, "Experience", job.ExperienceLevel);
             Data(builder, ref sequence, "Applications", job.ApplicationCount.ToString());
+            Data(builder, ref sequence, "Vacancies", $"{job.RemainingVacancies} remaining of {job.VacancyCount}");
             builder.CloseElement();
             builder.OpenElement(sequence++, "button");
             builder.AddAttribute(sequence++, "class", job.HasApplied ? "secondary-action disabled" : "primary-action");
@@ -889,6 +994,8 @@ else
             ProfileSection(builder, ref sequence, "Career Preferences", new (string Label, string Value)[]
             {
                 ("Current Status", profile.CurrentStatus),
+                ("Employment Status", profile.EmploymentStatus),
+                ("Hired At", DateText(profile.HiredAt)),
                 ("Desired Job Role", profile.DesiredJobRole),
                 ("Preferred Technology Stack", profile.PreferredTechnologyStack),
                 ("Preferred Industry", profile.PreferredIndustry),

@@ -30,7 +30,7 @@ public static class DependencyInjection
                 options.UseNpgsql(configuration.GetConnectionString("AxiCoreDb")));
 
             services.AddSingleton(Microsoft.Extensions.Options.Options.Create(CreateJudge0Options(configuration)));
-            services.AddSingleton(Microsoft.Extensions.Options.Options.Create(CreateEmailDeliveryOptions(configuration)));
+            services.AddSingleton(Microsoft.Extensions.Options.Options.Create(new EmailDeliveryOptions()));
             services.AddScoped<IAuthService, AxiForgeAuthService>();
             services.AddScoped<IEmailDeliveryService, EmailDeliveryService>();
             services.AddScoped<IStudentDashboardService, StudentDashboardService>();
@@ -53,6 +53,9 @@ public static class DependencyInjection
         }
     }
 
+    /// <summary>
+    /// Creates judge0 options for DependencyInjection.
+    /// </summary>
     private static Judge0Options CreateJudge0Options(IConfiguration configuration)
     {
         var section = configuration.GetSection("Judge0");
@@ -83,24 +86,4 @@ public static class DependencyInjection
         return options;
     }
 
-    private static EmailDeliveryOptions CreateEmailDeliveryOptions(IConfiguration configuration)
-    {
-        var section = configuration.GetSection("EmailDelivery");
-        var smtpSection = section.GetSection("Smtp");
-
-        return new EmailDeliveryOptions
-        {
-            Mode = section["Mode"] ?? "Console",
-            FromEmail = section["FromEmail"] ?? "no-reply@axionora.local",
-            AppBaseUrl = section["AppBaseUrl"] ?? "http://localhost:5242",
-            Smtp = new SmtpDeliveryOptions
-            {
-                Host = smtpSection["Host"] ?? string.Empty,
-                Port = int.TryParse(smtpSection["Port"], out var port) ? port : 587,
-                Username = smtpSection["Username"] ?? string.Empty,
-                Password = smtpSection["Password"] ?? string.Empty,
-                EnableSsl = !bool.TryParse(smtpSection["EnableSsl"], out var enableSsl) || enableSsl
-            }
-        };
-    }
 }

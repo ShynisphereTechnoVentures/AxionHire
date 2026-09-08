@@ -1,0 +1,523 @@
+@page "/mentor/curriculum"
+
+@using AxiPlus.Web.Models.MentorPortal
+@using AxiPlus.Web.Services
+@using MudBlazor
+
+@inject MentorPortalApiService MentorService
+@inject NavigationManager Navigation
+@inject ISnackbar Snackbar
+
+<PageTitle>Curriculum</PageTitle>
+
+<div class="page-shell">
+    <div class="page-header">
+        <div>
+            <MudText Typo="Typo.h4">Curriculum</MudText>
+            <MudText Typo="Typo.body2">Tracks, modules, and lessons</MudText>
+        </div>
+
+        <div class="action-row">
+            <MudButton Variant="Variant.Outlined"
+                       Color="Color.Primary"
+                       OnClick="RefreshAsync">
+                Refresh
+            </MudButton>
+        </div>
+    </div>
+
+    @if (isLoading)
+   {
+        <div class="loading-state">
+            <MudProgressCircular Indeterminate="true" />
+        </div>
+    }
+    else
+   {
+        <MudGrid>
+            <MudItem xs="12" md="4">
+                <MudStack Spacing="2">
+                    <MudPaper Class="surface-card pa-5">
+                        <MudStack Row="true"
+                                  Justify="Justify.SpaceBetween"
+                                  AlignItems="AlignItems.Center"
+                                  Class="mb-2">
+                            <MudText Typo="Typo.h6">Create Track</MudText>
+                            <MudTooltip Text="Expand or collapse create track form">
+                                <MudIconButton Icon="@(showCreateTrack ? Icons.Material.Filled.ExpandLess : Icons.Material.Filled.ExpandMore)"
+                                               Color="Color.Primary"
+                                               OnClick="@(() => showCreateTrack = !showCreateTrack)"
+                                               Size="Size.Small" />
+                            </MudTooltip>
+                        </MudStack>
+
+                        @if (showCreateTrack)
+                       {
+                            <MudTextField T="string"
+                                          Label="Track name"
+                                          Variant="Variant.Outlined"
+                                          @bind-Value="newTrack.Name"
+                                          Class="mb-3" />
+
+                            <MudTextField T="string"
+                                          Label="Level"
+                                          Variant="Variant.Outlined"
+                                          @bind-Value="newTrack.Level"
+                                          Class="mb-3" />
+
+                            <MudNumericField T="int"
+                                             Label="Priority"
+                                             Variant="Variant.Outlined"
+                                             Min="0"
+                                             @bind-Value="newTrack.Priority"
+                                             Class="mb-3" />
+
+                            <MudTextField T="string"
+                                          Label="Target job roles"
+                                          Variant="Variant.Outlined"
+                                          Lines="3"
+                                          @bind-Value="newTrack.TargetJobRoles"
+                                          Class="mb-3" />
+
+                            <MudTextField T="string"
+                                          Label="Course duration"
+                                          Variant="Variant.Outlined"
+                                          @bind-Value="newTrack.CourseDuration"
+                                          Class="mb-3" />
+
+                            <MudTextField T="string"
+                                          Label="Batch prefix"
+                                          Variant="Variant.Outlined"
+                                          @bind-Value="newTrack.BatchPrefix"
+                                          Class="mb-4" />
+
+                            <MudButton Variant="Variant.Filled"
+                                       Color="Color.Primary"
+                                       FullWidth="true"
+                                       Disabled="@isSaving"
+                                       OnClick="CreateTrackAsync">
+                                Create Track
+                            </MudButton>
+                        }
+                    </MudPaper>
+
+                    <MudPaper Class="surface-card pa-5">
+                        <MudStack Row="true"
+                                  Justify="Justify.SpaceBetween"
+                                  AlignItems="AlignItems.Center"
+                                  Class="mb-2">
+                            <MudText Typo="Typo.h6">Create Module</MudText>
+                            <MudTooltip Text="Expand or collapse create module form">
+                                <MudIconButton Icon="@(showCreateModule ? Icons.Material.Filled.ExpandLess : Icons.Material.Filled.ExpandMore)"
+                                               Color="Color.Primary"
+                                               OnClick="@(() => showCreateModule = !showCreateModule)"
+                                               Size="Size.Small" />
+                            </MudTooltip>
+                        </MudStack>
+
+                        @if (showCreateModule)
+                       {
+                            <MudSelect T="int"
+                                       Label="Track"
+                                       Variant="Variant.Outlined"
+                                       @bind-Value="newModule.TrackId"
+                                       Class="mb-3">
+                                @foreach (var track in tracks)
+                               {
+                                    <MudSelectItem T="int" Value="@track.TrackId">
+                                        @track.TrackName
+                                    </MudSelectItem>
+                                }
+                            </MudSelect>
+
+                            <MudTextField T="string"
+                                          Label="Module title"
+                                          Variant="Variant.Outlined"
+                                          @bind-Value="newModule.Title"
+                                          Class="mb-3" />
+
+                            <MudTextField T="string"
+                                          Label="Description"
+                                          Variant="Variant.Outlined"
+                                          Lines="3"
+                                          @bind-Value="newModule.Description"
+                                          Class="mb-3" />
+
+                            <MudNumericField T="int"
+                                             Label="Order"
+                                             Variant="Variant.Outlined"
+                                             Min="0"
+                                             @bind-Value="newModule.Order"
+                                             Class="mb-3" />
+
+                            <MudCheckBox T="bool"
+                                         Label="Published"
+                                         @bind-Value="newModule.IsPublished"
+                                         Class="mb-4" />
+
+                            <MudButton Variant="Variant.Filled"
+                                       Color="Color.Primary"
+                                       FullWidth="true"
+                                       Disabled="@isSaving"
+                                       OnClick="CreateModuleAsync">
+                                Create Module
+                            </MudButton>
+                        }
+                    </MudPaper>
+
+                    <MudPaper Class="surface-card pa-5">
+                        <MudStack Row="true"
+                                  Justify="Justify.SpaceBetween"
+                                  AlignItems="AlignItems.Center"
+                                  Class="mb-2">
+                            <MudText Typo="Typo.h6">Create Lesson</MudText>
+                            <MudTooltip Text="Expand or collapse create lesson form">
+                                <MudIconButton Icon="@(showCreateLesson ? Icons.Material.Filled.ExpandLess : Icons.Material.Filled.ExpandMore)"
+                                               Color="Color.Primary"
+                                               OnClick="@(() => showCreateLesson = !showCreateLesson)"
+                                               Size="Size.Small" />
+                            </MudTooltip>
+                        </MudStack>
+
+                        @if (showCreateLesson)
+                       {
+                            <MudSelect T="int"
+                                       Label="Module"
+                                       Variant="Variant.Outlined"
+                                       @bind-Value="newLesson.ModuleId"
+                                       Class="mb-3">
+                                @foreach (var module in modules)
+                               {
+                                    <MudSelectItem T="int" Value="@module.ModuleId">
+                                        @module.Title
+                                    </MudSelectItem>
+                                }
+                            </MudSelect>
+
+                            <MudTextField T="string"
+                                          Label="Lesson title"
+                                          Variant="Variant.Outlined"
+                                          @bind-Value="newLesson.Title"
+                                          Class="mb-3" />
+
+                            <MudTextField T="string"
+                                          Label="Description"
+                                          Variant="Variant.Outlined"
+                                          Lines="2"
+                                          @bind-Value="newLesson.Description"
+                                          Class="mb-3" />
+
+                            <MudTextField T="string"
+                                          Label="Content"
+                                          Variant="Variant.Outlined"
+                                          Lines="5"
+                                          @bind-Value="newLesson.Content"
+                                          Class="mb-3" />
+
+                            <MudTextField T="string"
+                                          Label="Practice link"
+                                          Variant="Variant.Outlined"
+                                          @bind-Value="newLesson.PracticeLink"
+                                          Class="mb-3" />
+
+                            <MudNumericField T="int"
+                                             Label="Order"
+                                             Variant="Variant.Outlined"
+                                             Min="0"
+                                             @bind-Value="newLesson.Order"
+                                             Class="mb-3" />
+
+                            <MudCheckBox T="bool"
+                                         Label="Published"
+                                         @bind-Value="newLesson.IsPublished"
+                                         Class="mb-4" />
+
+                            <MudButton Variant="Variant.Filled"
+                                       Color="Color.Primary"
+                                       FullWidth="true"
+                                       Disabled="@isSaving"
+                                       OnClick="CreateLessonAsync">
+                                Create Lesson
+                            </MudButton>
+                        }
+                    </MudPaper>
+                </MudStack>
+            </MudItem>
+
+            <MudItem xs="12" md="8">
+                <MudStack Spacing="3">
+                    @foreach (var track in curriculum)
+                   {
+                        <MudPaper Class="surface-card pa-5">
+                            <MudStack Row="true"
+                                      Justify="Justify.SpaceBetween"
+                                      AlignItems="AlignItems.Center">
+                                <div>
+                                    <MudText Typo="Typo.h6">@track.TrackName</MudText>
+                                    <MudText Typo="Typo.body2" Class="muted-text">
+                                        @track.Level
+                                    </MudText>
+                                </div>
+
+                                <MudStack Row="true" Spacing="1" AlignItems="AlignItems.Center">
+                                    <MudChip T="string" Color="Color.Info">
+                                        @track.ModuleCount modules
+                                    </MudChip>
+                                    <MudChip T="string" Color="Color.Success">
+                                        @track.LessonCount lessons
+                                    </MudChip>
+                                    <MudTooltip Text="Expand or collapse track modules">
+                                        <MudIconButton Icon="@(IsTrackExpanded(track.TrackId) ? Icons.Material.Filled.ExpandLess : Icons.Material.Filled.ExpandMore)"
+                                                       Color="Color.Primary"
+                                                       Size="Size.Small"
+                                                       OnClick="@(() => ToggleTrack(track.TrackId))" />
+                                    </MudTooltip>
+                                </MudStack>
+                            </MudStack>
+
+                            @if (IsTrackExpanded(track.TrackId))
+                           {
+                                <MudDivider Class="my-4" />
+
+                                @if (track.Modules.Count == 0)
+                               {
+                                    <MudAlert Severity="Severity.Info" Dense="true">
+                                        No modules linked.
+                                    </MudAlert>
+                                }
+                                else
+                               {
+                                    <MudStack Spacing="2">
+                                        @foreach (var module in track.Modules)
+                                       {
+                                            <MudPaper Class="list-card pa-4">
+                                                <MudStack Row="true"
+                                                          Justify="Justify.SpaceBetween"
+                                                          AlignItems="AlignItems.Center">
+                                                    <div>
+                                                        <MudText Typo="Typo.subtitle1">
+                                                            @module.Order. @module.Title
+                                                        </MudText>
+                                                        <MudText Typo="Typo.body2" Class="muted-text">
+                                                            @module.Description
+                                                        </MudText>
+                                                    </div>
+
+                                                    <MudStack Row="true" Spacing="1" AlignItems="AlignItems.Center">
+                                                        <MudChip T="string"
+                                                                 Color="@(module.IsPublished ? Color.Success : Color.Default)">
+                                                            @(module.IsPublished ? "Published" : "Draft")
+                                                        </MudChip>
+                                                        <MudChip T="string" Color="Color.Info">
+                                                            @module.LessonCount lessons
+                                                        </MudChip>
+                                                        <MudTooltip Text="Expand or collapse module lessons">
+                                                            <MudIconButton Icon="@(IsModuleExpanded(module.ModuleId) ? Icons.Material.Filled.ExpandLess : Icons.Material.Filled.ExpandMore)"
+                                                                           Color="Color.Primary"
+                                                                           Size="Size.Small"
+                                                                           OnClick="@(() => ToggleModule(module.ModuleId))" />
+                                                        </MudTooltip>
+                                                    </MudStack>
+                                                </MudStack>
+
+                                                @if (IsModuleExpanded(module.ModuleId))
+                                               {
+                                                    <MudDivider Class="my-3" />
+
+                                                    @if (module.Lessons.Count == 0)
+                                                   {
+                                                        <MudText Typo="Typo.caption" Class="muted-text">
+                                                            No lessons linked.
+                                                        </MudText>
+                                                    }
+                                                    else
+                                                   {
+                                                        <MudStack Spacing="1">
+                                                            @foreach (var lesson in module.Lessons)
+                                                           {
+                                                                <MudStack Row="true"
+                                                                          Justify="Justify.SpaceBetween"
+                                                                          AlignItems="AlignItems.Center">
+                                                                    <div>
+                                                                        <MudText Typo="Typo.body2">
+                                                                            @lesson.Order. @lesson.Title
+                                                                        </MudText>
+                                                                        <MudText Typo="Typo.caption" Class="muted-text">
+                                                                            @lesson.Description
+                                                                        </MudText>
+                                                                    </div>
+
+                                                                    <MudChip T="string"
+                                                                             Size="Size.Small"
+                                                                             Color="@(lesson.IsPublished ? Color.Success : Color.Default)">
+                                                                        @(lesson.IsPublished ? "Published" : "Draft")
+                                                                    </MudChip>
+                                                                </MudStack>
+                                                            }
+                                                        </MudStack>
+                                                    }
+                                                }
+                                            </MudPaper>
+                                        }
+                                    </MudStack>
+                                }
+                            }
+                        </MudPaper>
+                    }
+                </MudStack>
+            </MudItem>
+        </MudGrid>
+    }
+</div>
+
+@code {
+    private bool isLoading = true;
+    private bool isSaving;
+    private List<MentorTrackOptionModel> tracks = new();
+    private List<MentorModuleOptionModel> modules = new();
+    private List<MentorCurriculumTrackModel> curriculum = new();
+    private CreateMentorCurriculumTrackModel newTrack = new() { Level = "Career" };
+    private CreateMentorCurriculumModuleModel newModule = new() { IsPublished = true };
+    private CreateMentorCurriculumLessonModel newLesson = new() { IsPublished = true };
+    private bool showCreateTrack;
+    private bool showCreateModule;
+    private bool showCreateLesson;
+    private HashSet<int> expandedTrackIds = new();
+    private HashSet<int> expandedModuleIds = new();
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+   {
+        if (!firstRender)
+       {
+            return;
+        }
+
+        await LoadAsync();
+        isLoading = false;
+        StateHasChanged();
+    }
+
+    private async Task RefreshAsync()
+   {
+        await LoadAsync();
+        Snackbar.Add("Curriculum refreshed.", Severity.Success);
+    }
+
+    private async Task LoadAsync()
+   {
+        tracks = await MentorService.GetCurriculumTracksAsync();
+        modules = await MentorService.GetCurriculumModulesAsync();
+        curriculum = await MentorService.GetCurriculumAsync();
+
+        newModule.TrackId = newModule.TrackId == 0
+            ? tracks.FirstOrDefault()?.TrackId ?? 0
+            : newModule.TrackId;
+        newLesson.ModuleId = newLesson.ModuleId == 0
+            ? modules.FirstOrDefault()?.ModuleId ?? 0
+            : newLesson.ModuleId;
+    }
+
+    private async Task CreateTrackAsync()
+   {
+        if (string.IsNullOrWhiteSpace(newTrack.Name) ||
+            string.IsNullOrWhiteSpace(newTrack.Level) ||
+            string.IsNullOrWhiteSpace(newTrack.BatchPrefix))
+       {
+            Snackbar.Add("Track name, level, and batch prefix are required.", Severity.Error);
+            return;
+        }
+
+        isSaving = true;
+        var created = await MentorService.CreateCurriculumTrackAsync(newTrack);
+        isSaving = false;
+
+        if (created == null)
+       {
+            Snackbar.Add("Track could not be created.", Severity.Error);
+            return;
+        }
+
+        newTrack = new CreateMentorCurriculumTrackModel { Level = "Career" };
+        await LoadAsync();
+        newModule.TrackId = created.TrackId;
+        Snackbar.Add("Track created.", Severity.Success);
+    }
+
+    private async Task CreateModuleAsync()
+   {
+        if (newModule.TrackId == 0 ||
+            string.IsNullOrWhiteSpace(newModule.Title))
+       {
+            Snackbar.Add("Track and module title are required.", Severity.Error);
+            return;
+        }
+
+        isSaving = true;
+        var created = await MentorService.CreateCurriculumModuleAsync(newModule);
+        isSaving = false;
+
+        if (created == null)
+       {
+            Snackbar.Add("Module could not be created.", Severity.Error);
+            return;
+        }
+
+        var selectedTrackId = newModule.TrackId;
+        newModule = new CreateMentorCurriculumModuleModel
+       {
+            TrackId = selectedTrackId,
+            IsPublished = true
+        };
+        await LoadAsync();
+        Snackbar.Add("Module created and linked.", Severity.Success);
+    }
+
+    private async Task CreateLessonAsync()
+   {
+        if (newLesson.ModuleId == 0 ||
+            string.IsNullOrWhiteSpace(newLesson.Title))
+       {
+            Snackbar.Add("Module and lesson title are required.", Severity.Error);
+            return;
+        }
+
+        isSaving = true;
+        var created = await MentorService.CreateCurriculumLessonAsync(newLesson);
+        isSaving = false;
+
+        if (created == null)
+       {
+            Snackbar.Add("Lesson could not be created.", Severity.Error);
+            return;
+        }
+
+        var selectedModuleId = newLesson.ModuleId;
+        newLesson = new CreateMentorCurriculumLessonModel
+       {
+            ModuleId = selectedModuleId,
+            IsPublished = true
+        };
+        await LoadAsync();
+        Snackbar.Add("Lesson created.", Severity.Success);
+    }
+
+    private bool IsTrackExpanded(int trackId) => expandedTrackIds.Contains(trackId);
+
+    private void ToggleTrack(int trackId)
+   {
+        if (!expandedTrackIds.Add(trackId))
+       {
+            expandedTrackIds.Remove(trackId);
+        }
+    }
+
+    private bool IsModuleExpanded(int moduleId) => expandedModuleIds.Contains(moduleId);
+
+    private void ToggleModule(int moduleId)
+   {
+        if (!expandedModuleIds.Add(moduleId))
+       {
+            expandedModuleIds.Remove(moduleId);
+        }
+    }
+}

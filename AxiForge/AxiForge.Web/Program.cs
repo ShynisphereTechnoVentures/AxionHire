@@ -72,6 +72,9 @@ app.Lifetime.ApplicationStarted.Register(() =>
 
 app.Run();
 
+/// <summary>
+/// Resolves data protection keys path for the current component.
+/// </summary>
 static string ResolveDataProtectionKeysPath(
     WebApplicationBuilder builder,
     string applicationName)

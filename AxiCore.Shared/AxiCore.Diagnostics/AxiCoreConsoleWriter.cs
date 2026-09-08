@@ -11,6 +11,9 @@ public sealed class AxiCoreConsoleWriter : TextWriter
     private readonly string _logFilePath;
     private readonly string _workspaceRootPath;
 
+    /// <summary>
+    /// Initializes a new instance of AxiCoreConsoleWriter.
+    /// </summary>
     public AxiCoreConsoleWriter(
         TextWriter inner,
         string productName,
@@ -31,6 +34,9 @@ public sealed class AxiCoreConsoleWriter : TextWriter
 
     public override Encoding Encoding => _inner.Encoding;
 
+    /// <summary>
+    /// Performs the write line operation for AxiCoreConsoleWriter.
+    /// </summary>
     public override void WriteLine(string? value)
     {
         var message = value ?? string.Empty;
@@ -38,11 +44,17 @@ public sealed class AxiCoreConsoleWriter : TextWriter
         AxiCoreLogFile.AppendLine(_logFilePath, FormatConsoleLine(message));
     }
 
+    /// <summary>
+    /// Performs the write operation for AxiCoreConsoleWriter.
+    /// </summary>
     public override void Write(char value)
     {
         _inner.Write(value);
     }
 
+    /// <summary>
+    /// Performs the format console line operation for AxiCoreConsoleWriter.
+    /// </summary>
     private string FormatConsoleLine(string message)
     {
         var location = ResolveCallerLocation();
@@ -52,6 +64,9 @@ public sealed class AxiCoreConsoleWriter : TextWriter
             $"{DateTimeOffset.Now:O} [Console] {_productName} {normalizedMessage}";
     }
 
+    /// <summary>
+    /// Normalizes function trace message for AxiCoreConsoleWriter.
+    /// </summary>
     private string NormalizeFunctionTraceMessage(
         string message,
         CallerLocation location)
@@ -87,6 +102,9 @@ public sealed class AxiCoreConsoleWriter : TextWriter
             $"Console -> {_productName} -> {location.FolderName} -> {location.FileName} -> {location.FunctionName} -> {message}";
     }
 
+    /// <summary>
+    /// Resolves caller location for AxiCoreConsoleWriter.
+    /// </summary>
     private CallerLocation ResolveCallerLocation()
     {
         var stackTrace = new StackTrace(true);
@@ -117,6 +135,9 @@ public sealed class AxiCoreConsoleWriter : TextWriter
         return new CallerLocation("Unknown", "Unknown", "Unknown");
     }
 
+    /// <summary>
+    /// Retrieves folder name for AxiCoreConsoleWriter.
+    /// </summary>
     private string GetFolderName(string? filePath)
     {
         if (string.IsNullOrWhiteSpace(filePath))
@@ -136,6 +157,9 @@ public sealed class AxiCoreConsoleWriter : TextWriter
             : relativePath;
     }
 
+    /// <summary>
+    /// Resolves folder from file name for AxiCoreConsoleWriter.
+    /// </summary>
     private string ResolveFolderFromFileName(string fileName)
     {
         try
@@ -167,6 +191,9 @@ public sealed class AxiCoreConsoleWriter : TextWriter
         }
     }
 
+    /// <summary>
+    /// Finds workspace root for AxiCoreConsoleWriter.
+    /// </summary>
     private static string FindWorkspaceRoot(string contentRootPath)
     {
         var directory = new DirectoryInfo(contentRootPath);

@@ -5,6 +5,9 @@ namespace AxiForge.Infrastructure.Data;
 
 public sealed class AxiForgeDbContext : DbContext
 {
+    /// <summary>
+    /// Initializes a new instance of AxiForgeDbContext.
+    /// </summary>
     public AxiForgeDbContext(DbContextOptions<AxiForgeDbContext> options)
         : base(options)
     {
@@ -15,6 +18,7 @@ public sealed class AxiForgeDbContext : DbContext
     public DbSet<CodingTestCase> CodingTestCases => Set<CodingTestCase>();
 
     public DbSet<CodingSubmission> CodingSubmissions => Set<CodingSubmission>();
+    public DbSet<CodingProblemBookmark> CodingProblemBookmarks => Set<CodingProblemBookmark>();
 
     public DbSet<LessonPracticeSet> LessonPracticeSets => Set<LessonPracticeSet>();
 
@@ -23,6 +27,8 @@ public sealed class AxiForgeDbContext : DbContext
     public DbSet<RoadmapStep> RoadmapSteps => Set<RoadmapStep>();
 
     public DbSet<StudentRoadmap> StudentRoadmaps => Set<StudentRoadmap>();
+
+    public DbSet<StudentRoadmapStepProgress> StudentRoadmapStepProgress => Set<StudentRoadmapStepProgress>();
 
     public DbSet<AssessmentTemplate> AssessmentTemplates => Set<AssessmentTemplate>();
 
@@ -36,6 +42,9 @@ public sealed class AxiForgeDbContext : DbContext
 
     public DbSet<AxiForgeTaxonomyItem> TaxonomyItems => Set<AxiForgeTaxonomyItem>();
 
+    /// <summary>
+    /// Performs the on model creating operation for AxiForgeDbContext.
+    /// </summary>
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<CodingProblem>(entity =>
@@ -78,6 +87,12 @@ public sealed class AxiForgeDbContext : DbContext
                 .OnDelete(DeleteBehavior.Cascade);
         });
 
+        modelBuilder.Entity<CodingProblemBookmark>(entity =>
+        {
+            entity.HasKey(x => x.Id); entity.HasIndex(x => new { x.AccountId, x.ProblemId }).IsUnique();
+            entity.HasOne(x => x.Problem).WithMany().HasForeignKey(x => x.ProblemId).OnDelete(DeleteBehavior.Cascade);
+        });
+
         modelBuilder.Entity<LessonPracticeSet>(entity =>
         {
             entity.HasKey(x => x.Id);
@@ -110,6 +125,7 @@ public sealed class AxiForgeDbContext : DbContext
         {
             entity.HasKey(x => x.Id);
             entity.Property(x => x.Title).HasMaxLength(180).IsRequired();
+            entity.HasOne(x => x.Problem).WithMany().HasForeignKey(x => x.ProblemId).OnDelete(DeleteBehavior.SetNull);
         });
 
         modelBuilder.Entity<StudentRoadmap>(entity =>
@@ -120,6 +136,15 @@ public sealed class AxiForgeDbContext : DbContext
                 .WithMany()
                 .HasForeignKey(x => x.RoadmapTemplateId)
                 .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<StudentRoadmapStepProgress>(entity =>
+        {
+            entity.HasKey(x => x.Id);
+            entity.HasIndex(x => new { x.StudentRoadmapId, x.RoadmapStepId }).IsUnique();
+            entity.HasOne(x => x.StudentRoadmap).WithMany(x => x.StepProgress).HasForeignKey(x => x.StudentRoadmapId).OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(x => x.RoadmapStep).WithMany().HasForeignKey(x => x.RoadmapStepId).OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(x => x.CodingSubmission).WithMany().HasForeignKey(x => x.CodingSubmissionId).OnDelete(DeleteBehavior.SetNull);
         });
 
         modelBuilder.Entity<AssessmentTemplate>(entity =>

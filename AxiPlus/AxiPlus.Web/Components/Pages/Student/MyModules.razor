@@ -22,16 +22,17 @@
     }
     else
    {
-        <MudGrid>
+        <MudGrid Class="student-module-grid">
             @foreach (var module in modules)
            {
-                <MudItem xs="12" sm="6" md="4">
-                    <MudPaper Class="surface-card pa-5">
+                <MudItem xs="12" sm="6" md="4" Class="student-module-grid-item">
+                    <MudPaper Class="surface-card pa-5 student-module-card">
                         <MudStack Row="true"
                                   Justify="Justify.SpaceBetween"
-                                  AlignItems="AlignItems.Start">
+                                  AlignItems="AlignItems.Start"
+                                  Class="student-module-card-header">
                             <div>
-                                <MudText Typo="Typo.h6">@module.Title</MudText>
+                                <MudText Typo="Typo.h6" Class="student-module-card-title">@module.Title</MudText>
                                 <MudText Typo="Typo.body2" Class="muted-text">
                                     @module.Description
                                 </MudText>
@@ -45,7 +46,7 @@
 
                         <MudDivider Class="my-4" />
 
-                        <MudStack Spacing="2">
+                        <MudStack Spacing="2" Class="student-module-card-progress">
                             <MudStack Row="true" Justify="Justify.SpaceBetween">
                                 <MudText Typo="Typo.body2">Lessons</MudText>
                                 <MudText Typo="Typo.body2">@module.LessonCount</MudText>
@@ -59,14 +60,15 @@
                             </MudText>
                         </MudStack>
 
-                        <MudButton Disabled="@(!module.IsUnlocked)"
-                                   Variant="Variant.Filled"
-                                   Color="Color.Primary"
-                                   FullWidth="true"
-                                   Class="mt-4"
-                                   Href="@($"/student/modules/{module.ModuleId}")">
-                            Open Module
-                        </MudButton>
+                        <div class="student-module-card-action">
+                            <MudButton Disabled="@(!module.IsUnlocked)"
+                                       Variant="Variant.Filled"
+                                       Color="Color.Primary"
+                                       FullWidth="true"
+                                       Href="@($"/student/modules/{module.ModuleId}")">
+                                Open Module
+                            </MudButton>
+                        </div>
                     </MudPaper>
                 </MudItem>
             }

@@ -1,0 +1,130 @@
+@using AxiPlus.Web.Models.AdminPortal
+@using AxiPlus.Web.Services
+
+@inject AdminPortalApiService AdminService
+
+<MudPaper Class="surface-card pa-5">
+    <MudStack Row="true"
+              AlignItems="AlignItems.Center"
+              Justify="Justify.SpaceBetween"
+              Class="mb-4">
+        <div>
+            <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2">
+                <MudText Typo="Typo.h6">Administrator notifications</MudText>
+                <MudChip T="string" Size="Size.Small" Color="@(UnreadCount > 0 ? Color.Error : Color.Success)">
+                    @UnreadCount unread
+                </MudChip>
+            </MudStack>
+            <MudText Typo="Typo.caption" Color="Color.Secondary">
+                Automatic batch creation and future operational alerts appear here.
+            </MudText>
+        </div>
+        <MudStack Row="true" Spacing="2">
+            <MudButton Variant="Variant.Text"
+                       StartIcon="@Icons.Material.Filled.DoneAll"
+                       Disabled="@(UnreadCount == 0)"
+                       OnClick="MarkAllReadAsync">
+                Mark all read
+            </MudButton>
+            <MudButton Variant="Variant.Text"
+                       StartIcon="@Icons.Material.Filled.Refresh"
+                       OnClick="LoadAsync">
+                Refresh
+            </MudButton>
+        </MudStack>
+    </MudStack>
+
+    @if (isLoading)
+    {
+        <MudProgressCircular Indeterminate="true" />
+    }
+    else if (notifications.Count == 0)
+    {
+        <MudAlert Severity="Severity.Info">There are no administrator notifications.</MudAlert>
+    }
+    else
+    {
+        <MudStack Spacing="2">
+            @foreach (var notification in notifications)
+            {
+                <MudPaper Outlined="true"
+                          Elevation="0"
+                          Class="pa-4"
+                          Style="@(notification.IsRead ? string.Empty : "border-left: 4px solid var(--mud-palette-primary);")">
+                    <MudStack Row="true"
+                              AlignItems="AlignItems.Start"
+                              Justify="Justify.SpaceBetween">
+                        <div>
+                            <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2">
+                                <MudText Typo="Typo.subtitle1">@notification.Title</MudText>
+                                @if (!notification.IsRead)
+                                {
+                                    <MudChip T="string" Size="Size.Small" Color="Color.Primary">New</MudChip>
+                                }
+                            </MudStack>
+                            <MudText Typo="Typo.body2" Class="my-2">@notification.Message</MudText>
+                            <MudText Typo="Typo.caption" Color="Color.Secondary">
+                                @notification.CreatedAt.ToLocalTime().ToString("dd MMM yyyy, hh:mm tt")
+                                @if (!string.IsNullOrWhiteSpace(notification.RelatedBatchName))
+                                {
+                                    <span> / @notification.RelatedBatchName</span>
+                                }
+                            </MudText>
+                        </div>
+                        @if (!notification.IsRead)
+                        {
+                            <MudIconButton Icon="@Icons.Material.Filled.Done"
+                                           Color="Color.Success"
+                                           OnClick="@(() => MarkReadAsync(notification))" />
+                        }
+                    </MudStack>
+                </MudPaper>
+            }
+        </MudStack>
+    }
+</MudPaper>
+
+@code {
+    private readonly List<AdminNotificationModel> notifications = new();
+    private bool isLoading = true;
+    private int UnreadCount => notifications.Count(x => !x.IsRead);
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        await LoadAsync();
+        StateHasChanged();
+    }
+
+    private async Task LoadAsync()
+    {
+        isLoading = true;
+        notifications.Clear();
+        notifications.AddRange(await AdminService.GetNotificationsAsync());
+        isLoading = false;
+    }
+
+    private async Task MarkReadAsync(AdminNotificationModel notification)
+    {
+        if (await AdminService.MarkNotificationReadAsync(notification.Id))
+        {
+            notification.IsRead = true;
+        }
+    }
+
+    private async Task MarkAllReadAsync()
+    {
+        if (await AdminService.MarkAllNotificationsReadAsync())
+        {
+            foreach (var notification in notifications)
+            {
+                notification.IsRead = true;
+            }
+        }
+    }
+}
+

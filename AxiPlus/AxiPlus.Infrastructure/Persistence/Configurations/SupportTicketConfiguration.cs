@@ -6,9 +6,12 @@ namespace AxiPlus.Infrastructure.Persistence.Configurations;
 
 public class SupportTicketConfiguration
     : IEntityTypeConfiguration<SupportTicket>
-{       
+{
+    /// <summary>
+    /// Performs the configure operation for SupportTicketConfiguration.
+    /// </summary>
     public void Configure(EntityTypeBuilder<SupportTicket> builder)
-   {
+    {
         builder.HasKey(x => x.Id);
 
         builder.Property(x => x.Subject)

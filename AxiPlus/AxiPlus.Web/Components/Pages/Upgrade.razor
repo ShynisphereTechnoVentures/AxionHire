@@ -1,0 +1,27 @@
+@page "/upgrade"
+@page "/student/upgrade"
+@layout AxiPlus.Web.Components.Layout.AuthLayout
+
+@using MudBlazor
+
+<PageTitle>Upgrade Access</PageTitle>
+
+<div class="auth-card">
+    <div class="auth-card-title">
+        <MudText Typo="Typo.h4">Upgrade Access</MudText>
+        <MudText Typo="Typo.body2" Class="muted-text">
+            AxiPlus training and product access
+        </MudText>
+    </div>
+
+    <MudAlert Severity="Severity.Info" Class="mb-4">
+        Please contact Student Support to upgrade your plan or correct your AxiPlus and AxiForge access.
+    </MudAlert>
+
+    <MudButton Variant="Variant.Filled"
+               Color="Color.Primary"
+               FullWidth="true"
+               Href="/login">
+        Back to Login
+    </MudButton>
+</div>

@@ -2,7 +2,6 @@ using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
 using AxiCore.Diagnostics;
-using AxiPlus.Domain.Entities;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using Microsoft.IdentityModel.Tokens;
@@ -10,12 +9,15 @@ using Microsoft.IdentityModel.Tokens;
 namespace AxiPlus.Application.Services;
 
 public class JwtService
-{       
+{
     private readonly IConfiguration _configuration;
     private readonly ILogger<JwtService> _logger;
 
+    /// <summary>
+    /// Initializes a new instance of JwtService.
+    /// </summary>
     public JwtService(IConfiguration configuration, ILogger<JwtService> logger)
-   {
+    {
         _configuration = configuration;
         _logger = logger;
     }
@@ -24,17 +26,21 @@ public class JwtService
     /// Generates a JWT for an authenticated AxiPlus user.
     /// Returns a signed token containing identity and role claims so API and portal requests can authorize the user.
     /// </summary>
-    public string GenerateToken(User user)
-   {
+    public string GenerateToken(
+        Guid userId,
+        string fullName,
+        string email,
+        string roleName)
+    {
         using var trace = FunctionTrace.Enter(_logger, nameof(JwtService), nameof(GenerateToken));
         try
         {
             var claims = new[]
-           {   
-                new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),
-                new Claim(ClaimTypes.Name, user.FullName),
-                new Claim(ClaimTypes.Email, user.Email),
-                new Claim(ClaimTypes.Role,user.Role?.Name ?? "")
+           {
+                new Claim(ClaimTypes.NameIdentifier, userId.ToString()),
+                new Claim(ClaimTypes.Name, fullName),
+                new Claim(ClaimTypes.Email, email),
+                new Claim(ClaimTypes.Role, roleName)
             };
 
             var key = new SymmetricSecurityKey(
