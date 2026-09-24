@@ -1,0 +1,103 @@
+:root {
+  color-scheme: light;
+  --axi-font: 'Segoe UI', Inter, system-ui, sans-serif;
+  --axi-mono: 'Cascadia Code', 'SFMono-Regular', Consolas, monospace;
+  --axi-bg: #f4f6f8; --axi-surface: #ffffff; --axi-raised: #edf2f5;
+  --axi-text: #172536; --axi-muted: #536579; --axi-border: #ced8e2;
+  --axi-accent: #176b87; --axi-link: #12617c; --axi-tint: #e8f3f6;
+  --axi-success-bg: #e8f6ef; --axi-success: #196443;
+  --axi-warning-bg: #fff3d6; --axi-warning: #865700;
+  --axi-danger-bg: #fff0ef; --axi-danger: #ad2924;
+  --axi-radius: 12px; --axi-shadow: 0 8px 28px rgb(17 37 55 / 6%);
+}
+:root[data-product='forge'] { --axi-accent: #5b45b8; --axi-link: #5940b0; --axi-tint: #f0edfa; --axi-radius: 8px; }
+:root[data-product='hire'] { --axi-accent: #08796d; --axi-link: #066d62; --axi-tint: #e8f5f1; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+    --axi-bg: #101820; --axi-surface: #19242f; --axi-raised: #22313f;
+    --axi-text: #e5edf5; --axi-muted: #adbdcc; --axi-border: #3b4d5e;
+    --axi-link: #8ed9ec; --axi-tint: #203843;
+    --axi-success-bg: #173b30; --axi-success: #87dfb4;
+    --axi-warning-bg: #3d321c; --axi-warning: #f0cf85;
+    --axi-danger-bg: #43262a; --axi-danger: #ffaaa6;
+    --axi-shadow: 0 8px 28px rgb(0 0 0 / 18%);
+  }
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --axi-bg: #101820; --axi-surface: #19242f; --axi-raised: #22313f;
+  --axi-text: #e5edf5; --axi-muted: #adbdcc; --axi-border: #3b4d5e;
+  --axi-link: #8ed9ec; --axi-tint: #203843;
+  --axi-success-bg: #173b30; --axi-success: #87dfb4;
+  --axi-warning-bg: #3d321c; --axi-warning: #f0cf85;
+  --axi-danger-bg: #43262a; --axi-danger: #ffaaa6;
+  --axi-shadow: 0 8px 28px rgb(0 0 0 / 18%);
+}
+/* Compatibility aliases make existing AxiPlus components consume the shared palette. */
+:root {
+  --app-bg: var(--axi-bg); --app-surface: var(--axi-surface); --app-surface-alt: var(--axi-raised);
+  --app-text: var(--axi-text); --app-muted: var(--axi-muted); --app-border: var(--axi-border);
+  --app-primary: var(--axi-accent); --app-primary-strong: var(--axi-accent);
+  --app-success: var(--axi-success); --app-warning: var(--axi-warning); --app-danger: var(--axi-danger);
+  --app-radius: var(--axi-radius); --app-shadow: var(--axi-shadow);
+}
+html, body { background: var(--axi-bg); color: var(--axi-text); font-family: var(--axi-font); }
+body { --bs-body-bg: var(--axi-bg); --bs-body-color: var(--axi-text); --bs-border-color: var(--axi-border); }
+a { color: var(--axi-link); }
+button, input, select, textarea { font: inherit; }
+input:not([type='checkbox']):not([type='radio']), select, textarea { color: var(--axi-text); background-color: var(--axi-surface); border-color: var(--axi-border); }
+input::placeholder, textarea::placeholder { color: var(--axi-muted); opacity: 1; }
+:focus-visible { outline: 3px solid var(--axi-link); outline-offset: 3px; }
+.axi-theme-toggle { padding: .45rem .7rem; border: 1px solid var(--axi-border); border-radius: 999px; background: var(--axi-surface); color: var(--axi-text); font-size: .8rem; white-space: nowrap; min-height: 38px; }
+.axi-dashboard { max-width: 1520px; margin: auto; }
+.axi-dashboard-header { display: flex; align-items: center; justify-content: space-between; gap: 1.25rem; margin-bottom: 1.5rem; }
+.axi-dashboard h1 { font-size: clamp(1.5rem, 3vw, 2.2rem); margin: .2rem 0 .5rem; letter-spacing: -.025em; }
+.axi-eyebrow { text-transform: uppercase; letter-spacing: .12em; font-size: .72rem; font-weight: 700; color: var(--axi-link); margin: 0; }
+.axi-muted { color: var(--axi-muted); }
+.axi-kpi-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(150px,1fr)); gap: 1rem; margin-bottom: 1.5rem; }
+.axi-search { display: block; width: min(100%, 32rem); margin-bottom: 1rem; padding: .7rem .9rem; border: 1px solid var(--axi-border); border-radius: var(--axi-radius); }
+.axi-empty { padding: 2rem; border: 1px dashed var(--axi-border); border-radius: var(--axi-radius); color: var(--axi-muted); text-align: center; }
+.app-bar, .app-drawer { background: var(--axi-surface) !important; color: var(--axi-text) !important; }
+body, .mud-theme-provider, .mud-layout, .mud-popover-provider {
+  --mud-palette-background: var(--axi-bg); --mud-palette-surface: var(--axi-surface);
+  --mud-palette-text-primary: var(--axi-text); --mud-palette-text-secondary: var(--axi-muted);
+  --mud-palette-divider: var(--axi-border); --mud-palette-lines-default: var(--axi-border);
+  --mud-palette-primary: var(--axi-accent); --mud-palette-action-default: var(--axi-muted);
+  --mud-palette-table-lines: var(--axi-border); --mud-palette-table-hover: var(--axi-raised);
+}
+.forge-app-frame, .forge-body, .hire-shell, .hire-main { background: var(--axi-bg); color: var(--axi-text); }
+.forge-top-nav { background: var(--axi-surface); color: var(--axi-text); border-color: var(--axi-border); }
+.forge-brand a { color: var(--axi-text); }
+.forge-brand .brand-mark, .brand-lockup span { background: var(--axi-accent); color: white; }
+.forge-main code, .forge-main pre, .forge-main textarea, .forge-main .eyebrow { font-family: var(--axi-mono); }
+.forge-main pre { overflow-x: auto; }
+.forge-main-tabs a { color: var(--axi-muted); }
+.forge-main-tabs a:hover { color: var(--axi-link); }
+.forge-main, .hire-main, .content, .app-content, .lc-description-pane, .lc-code-pane { min-width: 0; }
+@media (max-width: 1100px) {
+  .forge-top-nav { flex-wrap: wrap; gap: .75rem; padding: .8rem 1rem; }
+  .forge-top-actions { flex-wrap: wrap; }
+  .hire-topbar { grid-template-columns: auto 1fr; padding: .8rem 1rem; }
+  .top-status { grid-column: 1 / -1; }
+  .lc-ide-grid, .axiforge-ide-grid, .ide-layout, .practice-layout { grid-template-columns: minmax(0,1fr); height: auto; }
+  .lc-problem-scroll { max-height: 55vh; }
+}
+@media (max-width: 720px) {
+  .axi-dashboard-header, .page-header { flex-direction: column; align-items: stretch; }
+  .forge-main-tabs { width: 100%; overflow-x: auto; }
+  .forge-top-actions { width: 100%; gap: .6rem; }
+  .forge-top-actions input { min-width: 0; width: 100%; }
+  .forge-shell, .forge-panel { margin: 1rem auto; padding: 1rem; }
+  .hire-main .content, .app-content { padding: 1rem; }
+  .metric-grid, .stats-grid, .mini-stats, .portal-grid, .dashboard-grid, .form-grid { grid-template-columns: minmax(0,1fr); }
+  .hire-topbar { position: static; }
+  .top-nav { flex-wrap: wrap; }
+  .role-chip, .app-brand-subtitle { display: none !important; }
+  .app-brand-title { font-size: .95rem !important; }
+  .lc-ide-topbar, .lc-ide-actions { flex-wrap: wrap; gap: .5rem; }
+  .lc-code-pane, .axiforge-code-pane { min-height: 400px; }
+  table { display: block; max-width: 100%; overflow-x: auto; }
+  .mud-table table { display: table; }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; } }

@@ -40,6 +40,7 @@ public sealed class LaunchTokenService : ILaunchTokenService
             var request = JsonSerializer.Deserialize<PracticeLaunchRequest>(json);
 
             if (request == null ||
+                request.SourceProduct != "AxiPlus" || request.StudentId == Guid.Empty ||
                 request.ExpiresAt < DateTimeOffset.UtcNow ||
                 !IsSignatureValid(request))
             {

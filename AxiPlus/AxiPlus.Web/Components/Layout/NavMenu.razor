@@ -43,6 +43,10 @@
             AxiForge
         </MudNavLink>
     }
+    else if (userRole == "Guardian")
+    {
+        <MudNavLink Href="/guardian" Icon="@Icons.Material.Filled.FamilyRestroom">Student progress</MudNavLink>
+    }
     else
    {
         <MudNavLink Href="/student/dashboard"
@@ -99,6 +103,8 @@
                     Icon="@Icons.Material.Filled.Notifications">
             Notifications
         </MudNavLink>
+
+        <MudNavLink Href="/student/test-checkout" Icon="@Icons.Material.Filled.Payment">Test payments</MudNavLink>
 
         <MudDivider Class="my-3" />
 

@@ -4,6 +4,8 @@ namespace AxiForge.Application.Interfaces;
 
 public interface IAuthService
 {
+    Task<bool> CompletePasswordResetAsync(CompletePasswordResetRequestDto request, CancellationToken cancellationToken);
+
     /// <summary>
     /// Authenticates data for IAuthService.
     /// </summary>

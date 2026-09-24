@@ -1,3 +1,4 @@
+using AxiPlus.API.Services;
 using System.Reflection;
 using System.Security.Claims;
 using AxiPlus.Application.DTOs.Lessons;
@@ -12,19 +13,22 @@ namespace AxiPlus.API.Controllers;
 public class LessonController : ControllerBase
 {
     private readonly ILessonService _lessonService;
+    private readonly StudentContentAccess _access;
 
     /// <summary>
     /// Initializes a new instance of LessonController.
     /// </summary>
-    public LessonController(ILessonService lessonService)
+    public LessonController(ILessonService lessonService, StudentContentAccess access)
     {
         _lessonService = lessonService;
+        _access = access;
     }
 
     /// <summary>
     /// Retrieves by module for LessonController.
     /// </summary>
     [HttpGet("module/{moduleId:int}")]
+    [Authorize(Roles = "Admin,SuperAdmin,MainMentor,AssistantMentor")]
     public async Task<IActionResult> GetByModule(int moduleId)
     {
         var lessons = await _lessonService.GetByModuleAsync(moduleId);
@@ -36,6 +40,7 @@ public class LessonController : ControllerBase
     /// Retrieves by id for LessonController.
     /// </summary>
     [HttpGet("{id:guid}")]
+    [Authorize(Roles = "Admin,SuperAdmin,MainMentor,AssistantMentor")]
     public async Task<IActionResult> GetById(Guid id)
     {
         var lesson = await _lessonService.GetByIdAsync(id);
@@ -52,6 +57,7 @@ public class LessonController : ControllerBase
     /// Creates data for LessonController.
     /// </summary>
     [HttpPost]
+    [Authorize(Roles = "Admin,SuperAdmin")]
     public async Task<IActionResult> Create(CreateLessonDto dto)
     {
         var lesson = await _lessonService.CreateAsync(dto);
@@ -73,6 +79,8 @@ public class LessonController : ControllerBase
             return Unauthorized();
         }
 
+        if (!await _access.CanAccessLessonAsync(User, studentUserId.Value, lessonId)) return Forbid();
+
         var result =
             await _lessonService
                 .GetLessonDetailsAsync(
@@ -91,7 +99,7 @@ public class LessonController : ControllerBase
         Guid studentUserId,
         Guid lessonId)
     {
-        if (!CanAccessStudent(studentUserId))
+        if (!await _access.CanAccessLessonAsync(User, studentUserId, lessonId))
         {
             return Forbid();
         }
@@ -119,6 +127,8 @@ public class LessonController : ControllerBase
             return Unauthorized();
         }
 
+        if (!await _access.CanAccessLessonAsync(User, studentUserId.Value, lessonId)) return Forbid();
+
         await _lessonService.StartLessonAsync(
             studentUserId.Value,
             lessonId);
@@ -135,7 +145,7 @@ public class LessonController : ControllerBase
         Guid studentUserId,
         Guid lessonId)
     {
-        if (!CanAccessStudent(studentUserId))
+        if (!await _access.CanAccessLessonAsync(User, studentUserId, lessonId))
         {
             return Forbid();
         }
@@ -158,6 +168,8 @@ public class LessonController : ControllerBase
         {
             return Unauthorized();
         }
+
+        if (!await _access.CanAccessLessonAsync(User, studentUserId.Value, lessonId)) return Forbid();
 
         await _lessonService.CompleteLessonAsync(
             studentUserId.Value,
@@ -187,6 +199,8 @@ public class LessonController : ControllerBase
             return BadRequest("Block id is required.");
         }
 
+        if (!await _access.CanAccessLessonAsync(User, studentUserId.Value, lessonId)) return Forbid();
+
         var reviewedBlockIds =
             await _lessonService.MarkBlockReviewedAsync(
                 studentUserId.Value,
@@ -205,7 +219,7 @@ public class LessonController : ControllerBase
         Guid studentUserId,
         Guid lessonId)
     {
-        if (!CanAccessStudent(studentUserId))
+        if (!await _access.CanAccessLessonAsync(User, studentUserId, lessonId))
         {
             return Forbid();
         }
@@ -230,14 +244,4 @@ public class LessonController : ControllerBase
     /// <summary>
     /// Determines whether can access student for LessonController.
     /// </summary>
-    private bool CanAccessStudent(Guid studentUserId)
-    {
-        var currentUserId = GetUserId();
-
-        return currentUserId == studentUserId ||
-            User.IsInRole("Admin") ||
-            User.IsInRole("SuperAdmin") ||
-            User.IsInRole("MainMentor") ||
-            User.IsInRole("AssistantMentor");
-    }
 }

@@ -13,6 +13,7 @@ public class StudentPayment : BaseEntity
 
     public string Currency { get; set; } = "INR";
 
+    [System.ComponentModel.DataAnnotations.ConcurrencyCheck]
     public PaymentStatus Status { get; set; } = PaymentStatus.Initiated;
 
     public string Method { get; set; } = "UPI";

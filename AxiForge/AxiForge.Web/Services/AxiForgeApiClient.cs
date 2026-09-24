@@ -12,6 +12,12 @@ namespace AxiForge.Web.Services;
 
 public sealed class AxiForgeApiClient
 {
+    public async Task<bool> CompletePasswordResetAsync(CompletePasswordResetRequestDto request)
+    {
+        using var response = await _httpClient.PostAsJsonAsync("api/auth/reset-password", request);
+        return response.IsSuccessStatusCode;
+    }
+
     private readonly HttpClient _httpClient;
     private readonly AuthStateService _authState;
     private readonly ILogger<AxiForgeApiClient> _logger;
@@ -293,7 +299,7 @@ public sealed class AxiForgeApiClient
                 ? "api/coding/problems"
                 : $"api/coding/problems?{queryString}";
 
-            return await _httpClient.GetFromJsonAsync<List<CodingProblemSummaryDto>>(uri)
+            return await GetAuthorizedAsync<List<CodingProblemSummaryDto>>(uri)
                 ?? new List<CodingProblemSummaryDto>();
         }
         catch (Exception ex)
@@ -312,7 +318,7 @@ public sealed class AxiForgeApiClient
         using var trace = FunctionTrace.Enter(_logger, nameof(AxiForgeApiClient), nameof(GetProblemAsync));
         try
         {
-            return await _httpClient.GetFromJsonAsync<CodingProblemDetailDto>(
+            return await GetAuthorizedAsync<CodingProblemDetailDto>(
                 $"api/coding/problems/{problemId}");
         }
         catch (Exception ex)
@@ -432,7 +438,7 @@ public sealed class AxiForgeApiClient
         using var trace = FunctionTrace.Enter(_logger, nameof(AxiForgeApiClient), nameof(GetRoadmapsAsync));
         try
         {
-            return await _httpClient.GetFromJsonAsync<List<RoadmapTemplateDto>>("api/roadmaps")
+            return await GetAuthorizedAsync<List<RoadmapTemplateDto>>("api/roadmaps")
                 ?? new List<RoadmapTemplateDto>();
         }
         catch (Exception ex)
@@ -451,7 +457,7 @@ public sealed class AxiForgeApiClient
         using var trace = FunctionTrace.Enter(_logger, nameof(AxiForgeApiClient), nameof(GetRoadmapAsync));
         try
         {
-            return await _httpClient.GetFromJsonAsync<RoadmapDetailDto>($"api/roadmaps/{roadmapId}");
+            return await GetAuthorizedAsync<RoadmapDetailDto>($"api/roadmaps/{roadmapId}");
         }
         catch (Exception ex)
         {
@@ -520,7 +526,7 @@ public sealed class AxiForgeApiClient
         using var trace = FunctionTrace.Enter(_logger, nameof(AxiForgeApiClient), nameof(GetAssessmentsAsync));
         try
         {
-            return await _httpClient.GetFromJsonAsync<List<AssessmentTemplateDto>>("api/assessments")
+            return await GetAuthorizedAsync<List<AssessmentTemplateDto>>("api/assessments")
                 ?? new List<AssessmentTemplateDto>();
         }
         catch (Exception ex)
@@ -538,7 +544,7 @@ public sealed class AxiForgeApiClient
         using var trace = FunctionTrace.Enter(_logger, nameof(AxiForgeApiClient), nameof(GetAssessmentAsync));
         try
         {
-            return await _httpClient.GetFromJsonAsync<AssessmentDetailDto>($"api/assessments/{assessmentId}");
+            return await GetAuthorizedAsync<AssessmentDetailDto>($"api/assessments/{assessmentId}");
         }
         catch (Exception ex)
         {
@@ -588,6 +594,13 @@ public sealed class AxiForgeApiClient
     /// <summary>
     /// Creates authorized request for AxiForgeApiClient.
     /// </summary>
+    private async Task<T?> GetAuthorizedAsync<T>(string url)
+    {
+        using var request = CreateAuthorizedRequest(HttpMethod.Get, url);
+        if (request is null) return default;
+        using var response = await _httpClient.SendAsync(request);
+        return response.IsSuccessStatusCode ? await response.Content.ReadFromJsonAsync<T>() : default;
+    }
     private HttpRequestMessage? CreateAuthorizedRequest(HttpMethod method, string url)
     {
         Console.WriteLine("Entering -> AxiForgeApiClient.cs -> CreateAuthorizedRequest");

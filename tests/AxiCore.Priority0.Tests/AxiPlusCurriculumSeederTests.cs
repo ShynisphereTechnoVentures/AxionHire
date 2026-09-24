@@ -9,7 +9,7 @@ public class AxiPlusCurriculumSeederTests
 {
     private static readonly string[] FullStackTrackNames =
     [
-        "Professional & Digital Foundations",
+        "Foundation Track",
         "Frontend Web Engineering",
         "Backend, Data & Cloud Engineering",
         "Career Readiness, Capstone & Placement"
@@ -85,7 +85,7 @@ public class AxiPlusCurriculumSeederTests
             .ToListAsync();
         Assert.Equal(4, curriculumTracks.Count);
         Assert.Equal(1, curriculumTracks[0].Id);
-        Assert.Equal("Professional & Digital Foundations", curriculumTracks[0].Name);
+        Assert.Equal("Foundation Track", curriculumTracks[0].Name);
 
         var curriculumTrackIds = curriculumTracks.Select(x => x.Id).ToList();
         var curriculumMappings = await context.TrackModules

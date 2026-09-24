@@ -25,11 +25,12 @@ public class LessonApiService
     /// </summary>
     public async Task<List<LessonModel>> GetLessonsByModuleAsync(int moduleId)
     {
-        var result = await _httpClient
-            .GetFromJsonAsync<List<LessonModel>>(
-                $"api/lesson/module/{moduleId}");
-
-        return result ?? new List<LessonModel>();
+        var module = await _apiClient.GetAsync<ModuleDetailsModel>(
+            $"api/module/student/me/details/{moduleId}");
+        return module?.Lessons.Select(x => new LessonModel
+        {
+            Id = x.LessonId, ModuleId = moduleId, Title = x.Title, Order = x.Order
+        }).ToList() ?? new List<LessonModel>();
     }
 
     /// <summary>
@@ -37,8 +38,7 @@ public class LessonApiService
     /// </summary>
     public async Task<LessonModel?> GetByIdAsync(Guid id)
     {
-        return await _httpClient
-            .GetFromJsonAsync<LessonModel>($"api/lesson/{id}");
+        return await _apiClient.GetAsync<LessonModel>($"api/lesson/{id}");
     }
 
     /// <summary>

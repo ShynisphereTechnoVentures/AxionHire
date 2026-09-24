@@ -5,5 +5,6 @@ public enum PaymentStatus
     Initiated = 0,
     Pending = 1,
     Paid = 2,
-    Failed = 3
+    Failed = 3,
+    TestPaid = 4
 }

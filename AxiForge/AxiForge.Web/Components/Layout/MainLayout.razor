@@ -15,7 +15,10 @@
             <a href="/dashboard">Dashboard</a>
         </nav>
         <div class="forge-top-actions">
-            <input type="search" placeholder="Search" />
+            <button type="button" class="axi-theme-toggle" data-axi-theme-toggle>Theme: system</button>
+            <form action="/practice" method="get">
+                <input type="search" name="q" aria-label="Search coding problems" placeholder="Search problems…" />
+            </form>
             @if (AuthState.IsAuthenticated)
             {
                 <span class="top-user">@AuthState.CurrentUser?.FullName</span>

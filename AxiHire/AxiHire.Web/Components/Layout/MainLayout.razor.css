@@ -1,5 +1,5 @@
 .hire-shell {
-    background: #f3f6fb;
+    background: var(--axi-bg);
     min-height: 100vh;
 }
 

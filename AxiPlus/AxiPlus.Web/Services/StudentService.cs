@@ -12,6 +12,26 @@ namespace AxiPlus.Web.Services;
 
 public class StudentService
 {
+    public sealed record TestOrder(Guid PaymentId, string OrderId, string KeyId, long Amount, string Currency, string PlanName, bool TestMode);
+
+    public async Task<TestOrder> CreateTestOrderAsync(string plan)
+    {
+        using var request = await CreateAuthorizedRequestAsync(HttpMethod.Post, $"api/payments/razorpay-test/orders/{Uri.EscapeDataString(plan)}")
+            ?? throw new InvalidOperationException("Please sign in.");
+        using var response = await _httpClient.SendAsync(request);
+        response.EnsureSuccessStatusCode();
+        return await response.Content.ReadFromJsonAsync<TestOrder>() ?? throw new InvalidOperationException("Missing order.");
+    }
+
+    public async Task<string> VerifyTestPaymentAsync(Guid paymentId, string providerPaymentId, string signature)
+    {
+        using var request = await CreateAuthorizedRequestAsync(HttpMethod.Post, "api/payments/razorpay-test/verify")
+            ?? throw new InvalidOperationException("Please sign in.");
+        request.Content = JsonContent.Create(new { paymentId, providerPaymentId, signature });
+        using var response = await _httpClient.SendAsync(request);
+        response.EnsureSuccessStatusCode();
+        return "Test payment verified. No real money was charged and paid access is unchanged.";
+    }
     private readonly HttpClient _httpClient;
 
     private readonly AuthService _authService;
@@ -39,7 +59,6 @@ public class StudentService
             var token =
                 await _authService.GetTokenAsync();
 
-            Console.WriteLine($"token{token}");
 
             if (string.IsNullOrEmpty(token))
                 return null;

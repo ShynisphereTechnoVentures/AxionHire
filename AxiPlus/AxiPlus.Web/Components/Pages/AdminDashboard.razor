@@ -17,27 +17,20 @@
 
 <div class="page-shell">
     @if (dashboard == null)
-   {
+    {
         <div class="loading-state">
             <MudProgressCircular Indeterminate="true" />
         </div>
     }
     else
-   {
-        <div class="page-header">
-            <div>
-                <MudText Typo="Typo.h4">Admin Workspace</MudText>
-                <MudText Typo="Typo.body2">Platform operations and configuration</MudText>
-            </div>
-
-            <div class="action-row">
-                <MudButton Variant="Variant.Outlined"
-                           Color="Color.Primary"
-                           OnClick="LoadAllAsync">
+    {
+        <AxiCore.UI.DashboardShell Eyebrow="AxiPlus" Title="Admin Workspace" Description="Platform operations and configuration">
+            <Actions>
+                <MudButton Variant="Variant.Outlined" Color="Color.Primary" OnClick="LoadAllAsync">
                     Refresh
                 </MudButton>
-            </div>
-        </div>
+            </Actions>
+        </AxiCore.UI.DashboardShell>
 
         <MudGrid>
             <MudItem xs="12" sm="6" md="3">
@@ -110,7 +103,7 @@
         </MudGrid>
 
         @if (!string.IsNullOrWhiteSpace(statusMessage))
-       {
+        {
             <MudAlert Severity="@statusSeverity" Dense="true" Class="mb-4">
                 @statusMessage
             </MudAlert>
@@ -123,42 +116,26 @@
                         <MudPaper Class="surface-card pa-5">
                             <MudText Typo="Typo.h6" Class="mb-4">Create User</MudText>
 
-                            <MudTextField T="string"
-                                          Label="Full name"
-                                          Variant="Variant.Outlined"
-                                          @bind-Value="newUserFullName"
+                            <MudTextField T="string" Label="Full name" Variant="Variant.Outlined"
+                                          @bind-Value="newUserFullName" Class="mb-3" />
+
+                            <MudTextField T="string" Label="Email" Variant="Variant.Outlined" @bind-Value="newUserEmail"
                                           Class="mb-3" />
 
-                            <MudTextField T="string"
-                                          Label="Email"
-                                          Variant="Variant.Outlined"
-                                          @bind-Value="newUserEmail"
-                                          Class="mb-3" />
+                            <MudTextField T="string" Label="Password" Variant="Variant.Outlined"
+                                          InputType="InputType.Password" @bind-Value="newUserPassword" Class="mb-3" />
 
-                            <MudTextField T="string"
-                                          Label="Password"
-                                          Variant="Variant.Outlined"
-                                          InputType="InputType.Password"
-                                          @bind-Value="newUserPassword"
-                                          Class="mb-3" />
-
-                            <MudSelect T="int"
-                                       Label="Role"
-                                       Variant="Variant.Outlined"
-                                       @bind-Value="newUserRoleId"
+                            <MudSelect T="int" Label="Role" Variant="Variant.Outlined" @bind-Value="newUserRoleId"
                                        Class="mb-4">
                                 @foreach (var role in UserCreationRoles)
-                               {
+                                {
                                     <MudSelectItem T="int" Value="@role.Id">
                                         @GetRoleLabel(role.Name)
                                     </MudSelectItem>
                                 }
                             </MudSelect>
 
-                            <MudButton Variant="Variant.Filled"
-                                       Color="Color.Primary"
-                                       FullWidth="true"
-                                       Disabled="@isSaving"
+                            <MudButton Variant="Variant.Filled" Color="Color.Primary" FullWidth="true" Disabled="@isSaving"
                                        OnClick="CreateUserAsync">
                                 Create User
                             </MudButton>
@@ -171,7 +148,7 @@
 
                             <MudStack Spacing="2">
                                 @foreach (var user in users)
-                               {
+                                {
                                     <MudPaper Class="list-card pa-4">
                                         <MudGrid>
                                             <MudItem xs="12" md="4">
@@ -187,8 +164,7 @@
                                             </MudItem>
 
                                             <MudItem xs="12" md="2">
-                                                <MudChip T="string"
-                                                         Color="@(user.IsActive ? Color.Success : Color.Default)">
+                                                <MudChip T="string" Color="@(user.IsActive ? Color.Success : Color.Default)">
                                                     @(user.IsActive ? "Active" : "Inactive")
                                                 </MudChip>
                                             </MudItem>
@@ -215,68 +191,49 @@
                         <MudPaper Class="surface-card pa-5">
                             <MudText Typo="Typo.h6" Class="mb-4">Create Batch</MudText>
 
-                            <MudTextField T="string"
-                                          Label="Batch name"
-                                          Variant="Variant.Outlined"
-                                          @bind-Value="newBatchName"
-                                          Class="mb-3" />
+                            <MudTextField T="string" Label="Batch name" Variant="Variant.Outlined"
+                                          @bind-Value="newBatchName" Class="mb-3" />
 
-                            <MudSelect T="int"
-                                       Label="Track"
-                                       Variant="Variant.Outlined"
-                                       @bind-Value="newBatchTrackId"
+                            <MudSelect T="int" Label="Track" Variant="Variant.Outlined" @bind-Value="newBatchTrackId"
                                        Class="mb-3">
                                 @foreach (var track in tracks)
-                               {
+                                {
                                     <MudSelectItem T="int" Value="@track.Id">
                                         @track.Name
                                     </MudSelectItem>
                                 }
                             </MudSelect>
 
-                            <MudNumericField T="int"
-                                             Label="Capacity"
-                                             Variant="Variant.Outlined"
-                                             Min="1"
-                                             @bind-Value="newBatchCapacity"
-                                             Class="mb-3" />
+                            <MudNumericField T="int" Label="Capacity" Variant="Variant.Outlined" Min="1"
+                                             @bind-Value="newBatchCapacity" Class="mb-3" />
 
-                            <MudSelect T="Guid"
-                                       Label="Main mentor"
-                                       Variant="Variant.Outlined"
-                                       @bind-Value="newBatchMentorId"
-                                       Class="mb-3">
+                            <MudSelect T="Guid" Label="Main mentor" Variant="Variant.Outlined"
+                                       @bind-Value="newBatchMentorId" Class="mb-3">
                                 <MudSelectItem T="Guid" Value="@Guid.Empty">
                                     Not assigned
                                 </MudSelectItem>
                                 @foreach (var mentor in MainMentors)
-                               {
+                                {
                                     <MudSelectItem T="Guid" Value="@mentor.Id">
                                         @mentor.FullName
                                     </MudSelectItem>
                                 }
                             </MudSelect>
 
-                            <MudSelect T="Guid"
-                                       Label="Assistant mentor"
-                                       Variant="Variant.Outlined"
-                                       @bind-Value="newBatchAssistantMentorId"
-                                       Class="mb-4">
+                            <MudSelect T="Guid" Label="Assistant mentor" Variant="Variant.Outlined"
+                                       @bind-Value="newBatchAssistantMentorId" Class="mb-4">
                                 <MudSelectItem T="Guid" Value="@Guid.Empty">
                                     Not assigned
                                 </MudSelectItem>
                                 @foreach (var mentor in AssistantMentors)
-                               {
+                                {
                                     <MudSelectItem T="Guid" Value="@mentor.Id">
                                         @mentor.FullName
                                     </MudSelectItem>
                                 }
                             </MudSelect>
 
-                            <MudButton Variant="Variant.Filled"
-                                       Color="Color.Primary"
-                                       FullWidth="true"
-                                       Disabled="@isSaving"
+                            <MudButton Variant="Variant.Filled" Color="Color.Primary" FullWidth="true" Disabled="@isSaving"
                                        OnClick="CreateBatchAsync">
                                 Create Batch
                             </MudButton>
@@ -289,7 +246,7 @@
 
                             <MudStack Spacing="2">
                                 @foreach (var batch in batches)
-                               {
+                                {
                                     <MudPaper Class="list-card pa-4">
                                         <MudGrid>
                                             <MudItem xs="12" md="4">
@@ -319,16 +276,14 @@
 
                                         <MudGrid Class="mt-3">
                                             <MudItem xs="12" md="4">
-                                                <MudSelect T="Guid"
-                                                           Label="Main mentor"
-                                                           Variant="Variant.Outlined"
+                                                <MudSelect T="Guid" Label="Main mentor" Variant="Variant.Outlined"
                                                            Value="@(batch.MentorId ?? Guid.Empty)"
                                                            ValueChanged="@((Guid value) => UpdateBatchMentorAsync(batch, value, batch.AssistantMentorId ?? Guid.Empty))">
                                                     <MudSelectItem T="Guid" Value="@Guid.Empty">
                                                         Not assigned
                                                     </MudSelectItem>
                                                     @foreach (var mentor in MainMentors)
-                                                   {
+                                                    {
                                                         <MudSelectItem T="Guid" Value="@mentor.Id">
                                                             @mentor.FullName
                                                         </MudSelectItem>
@@ -337,16 +292,14 @@
                                             </MudItem>
 
                                             <MudItem xs="12" md="4">
-                                                <MudSelect T="Guid"
-                                                           Label="Assistant mentor"
-                                                           Variant="Variant.Outlined"
+                                                <MudSelect T="Guid" Label="Assistant mentor" Variant="Variant.Outlined"
                                                            Value="@(batch.AssistantMentorId ?? Guid.Empty)"
                                                            ValueChanged="@((Guid value) => UpdateBatchMentorAsync(batch, batch.MentorId ?? Guid.Empty, value))">
                                                     <MudSelectItem T="Guid" Value="@Guid.Empty">
                                                         Not assigned
                                                     </MudSelectItem>
                                                     @foreach (var mentor in AssistantMentors)
-                                                   {
+                                                    {
                                                         <MudSelectItem T="Guid" Value="@mentor.Id">
                                                             @mentor.FullName
                                                         </MudSelectItem>
@@ -355,8 +308,7 @@
                                             </MudItem>
 
                                             <MudItem xs="12" md="4">
-                                                <MudChip T="string"
-                                                         Color="@(batch.IsActive ? Color.Success : Color.Default)">
+                                                <MudChip T="string" Color="@(batch.IsActive ? Color.Success : Color.Default)">
                                                     @(batch.IsActive ? "Active" : "Inactive")
                                                 </MudChip>
                                             </MudItem>
@@ -376,68 +328,25 @@
             <MudTabPanel Text="Notifications">
                 <AdminNotificationPanel />
             </MudTabPanel>
+            <MudTabPanel Text="Guardians">
+                <GuardianLinksPanel Students="students" />
+            </MudTabPanel>
+            <MudTabPanel Text="Reports">
+                <StudentReports Students="students" />
+            </MudTabPanel>
 
             <MudTabPanel Text="Tracks">
+                <label for="track-search">Search tracks</label>
+                <input id="track-search" class="axi-search" type="search" @bind="trackSearch" @bind:event="oninput" placeholder="Track, level, or target role" />
+                @if (!tracks.Any(x => Matches(trackSearch, x.Name, x.Level, x.TargetJobRoles))) { <p class="axi-empty" role="status">No tracks match your search.</p> }
                 <MudGrid>
-                    <MudItem xs="12" md="4">
-                        <MudPaper Class="surface-card pa-5">
-                            <MudText Typo="Typo.h6" Class="mb-4">Create Track</MudText>
-
-                            <MudTextField T="string"
-                                          Label="Track name"
-                                          Variant="Variant.Outlined"
-                                          @bind-Value="newTrackName"
-                                          Class="mb-3" />
-
-                            <MudTextField T="string"
-                                          Label="Level"
-                                          Variant="Variant.Outlined"
-                                          @bind-Value="newTrackLevel"
-                                          Class="mb-3" />
-
-                            <MudNumericField T="int"
-                                             Label="Priority"
-                                             Variant="Variant.Outlined"
-                                             Min="0"
-                                             @bind-Value="newTrackPriority"
-                                             Class="mb-3" />
-
-                            <MudTextField T="string"
-                                          Label="Target job roles"
-                                          Variant="Variant.Outlined"
-                                          Lines="3"
-                                          @bind-Value="newTrackTargetJobRoles"
-                                          Class="mb-3" />
-
-                            <MudTextField T="string"
-                                          Label="Course duration"
-                                          Variant="Variant.Outlined"
-                                          @bind-Value="newTrackCourseDuration"
-                                          Class="mb-3" />
-
-                            <MudTextField T="string"
-                                          Label="Batch prefix"
-                                          Variant="Variant.Outlined"
-                                          @bind-Value="newTrackPrefix"
-                                          Class="mb-4" />
-
-                            <MudButton Variant="Variant.Filled"
-                                       Color="Color.Primary"
-                                       FullWidth="true"
-                                       Disabled="@isSaving"
-                                       OnClick="CreateTrackAsync">
-                                Create Track
-                            </MudButton>
-                        </MudPaper>
-                    </MudItem>
-
                     <MudItem xs="12" md="8">
                         <MudPaper Class="surface-card pa-5">
                             <MudText Typo="Typo.h6" Class="mb-4">Tracks</MudText>
 
                             <MudGrid>
-                                @foreach (var track in tracks)
-                               {
+                                @foreach (var track in tracks.Where(x => Matches(trackSearch, x.Name, x.Level, x.TargetJobRoles)))
+                                {
                                     <MudItem xs="12" sm="6">
                                         <MudPaper Class="list-card pa-4">
                                             <MudText Typo="Typo.subtitle1">@track.Name</MudText>
@@ -469,12 +378,15 @@
             </MudTabPanel>
 
             <MudTabPanel Text="Students">
+                <label for="student-search">Search students</label>
+                <input id="student-search" class="axi-search" type="search" @bind="studentSearch" @bind:event="oninput" placeholder="Name, email, batch, or track" />
+                @if (!students.Any(x => Matches(studentSearch, x.FullName, x.Email, x.BatchName, x.TrackName))) { <p class="axi-empty" role="status">No students match your search.</p> }
                 <MudPaper Class="surface-card pa-5">
                     <MudText Typo="Typo.h6" Class="mb-4">Students</MudText>
 
                     <MudStack Spacing="2">
-                        @foreach (var student in students)
-                       {
+                        @foreach (var student in students.Where(x => Matches(studentSearch, x.FullName, x.Email, x.BatchName, x.TrackName)))
+                        {
                             <MudPaper Class="list-card pa-4">
                                 <MudGrid>
                                     <MudItem xs="12" md="3">
@@ -535,16 +447,12 @@
 
                                     <MudItem xs="12" md="3">
                                         <MudStack Row="true" Spacing="1">
-                                            <MudButton Variant="Variant.Outlined"
-                                                       Color="Color.Success"
-                                                       Size="Size.Small"
+                                            <MudButton Variant="Variant.Outlined" Color="Color.Success" Size="Size.Small"
                                                        OnClick="@(() => UpdateStudentBillingAsync(student, BillingStatus.Active))">
                                                 Unlock
                                             </MudButton>
 
-                                            <MudButton Variant="Variant.Outlined"
-                                                       Color="Color.Error"
-                                                       Size="Size.Small"
+                                            <MudButton Variant="Variant.Outlined" Color="Color.Error" Size="Size.Small"
                                                        OnClick="@(() => UpdateStudentBillingAsync(student, BillingStatus.Locked))">
                                                 Lock
                                             </MudButton>
@@ -554,14 +462,11 @@
 
                                 <MudGrid Class="mt-3">
                                     <MudItem xs="12" md="6">
-                                        <MudStack Row="true"
-                                                  AlignItems="AlignItems.Center"
-                                                  Justify="Justify.SpaceBetween"
+                                        <MudStack Row="true" AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween"
                                                   Spacing="2">
                                             <div>
                                                 <MudText Class="metric-label">AxiPlus Access</MudText>
-                                                <MudChip T="string"
-                                                         Color="@GetProductAccessColor(student.AxiPlusAccessStatus)"
+                                                <MudChip T="string" Color="@GetProductAccessColor(student.AxiPlusAccessStatus)"
                                                          Size="Size.Small">
                                                     @GetProductAccessLabel(student.AxiPlusAccessStatus)
                                                 </MudChip>
@@ -569,23 +474,20 @@
 
                                             <MudButton Variant="Variant.Outlined"
                                                        Color="@(IsProductAccessActive(student.AxiPlusAccessStatus) ? Color.Warning : Color.Success)"
-                                                       Size="Size.Small"
-                                                       Disabled="@isSaving"
+                                                       Size="Size.Small" Disabled="@isSaving"
                                                        OnClick="@(() => UpdateStudentAccessAsync(student, !IsProductAccessActive(student.AxiPlusAccessStatus), IsProductAccessActive(student.AxiForgeAccessStatus)))">
-                                                @(IsProductAccessActive(student.AxiPlusAccessStatus) ? "Deactivate AxiPlus" : "Activate AxiPlus")
+                                                @(IsProductAccessActive(student.AxiPlusAccessStatus) ? "Deactivate AxiPlus" :
+                     "Activate AxiPlus")
                                             </MudButton>
                                         </MudStack>
                                     </MudItem>
 
                                     <MudItem xs="12" md="6">
-                                        <MudStack Row="true"
-                                                  AlignItems="AlignItems.Center"
-                                                  Justify="Justify.SpaceBetween"
+                                        <MudStack Row="true" AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween"
                                                   Spacing="2">
                                             <div>
                                                 <MudText Class="metric-label">AxiForge Access</MudText>
-                                                <MudChip T="string"
-                                                         Color="@GetProductAccessColor(student.AxiForgeAccessStatus)"
+                                                <MudChip T="string" Color="@GetProductAccessColor(student.AxiForgeAccessStatus)"
                                                          Size="Size.Small">
                                                     @GetProductAccessLabel(student.AxiForgeAccessStatus)
                                                 </MudChip>
@@ -593,10 +495,10 @@
 
                                             <MudButton Variant="Variant.Outlined"
                                                        Color="@(IsProductAccessActive(student.AxiForgeAccessStatus) ? Color.Warning : Color.Success)"
-                                                       Size="Size.Small"
-                                                       Disabled="@isSaving"
+                                                       Size="Size.Small" Disabled="@isSaving"
                                                        OnClick="@(() => UpdateStudentAccessAsync(student, IsProductAccessActive(student.AxiPlusAccessStatus), !IsProductAccessActive(student.AxiForgeAccessStatus)))">
-                                                @(IsProductAccessActive(student.AxiForgeAccessStatus) ? "Deactivate AxiForge" : "Activate AxiForge")
+                                                @(IsProductAccessActive(student.AxiForgeAccessStatus) ? "Deactivate AxiForge" :
+  "Activate AxiForge")
                                             </MudButton>
                                         </MudStack>
                                     </MudItem>
@@ -613,35 +515,18 @@
                         <MudPaper Class="surface-card pa-5">
                             <MudText Typo="Typo.h6" Class="mb-4">Create Module</MudText>
 
-                            <MudTextField T="string"
-                                          Label="Title"
-                                          Variant="Variant.Outlined"
-                                          @bind-Value="newModuleTitle"
+                            <MudTextField T="string" Label="Title" Variant="Variant.Outlined" @bind-Value="newModuleTitle"
                                           Class="mb-3" />
 
-                            <MudTextField T="string"
-                                          Label="Description"
-                                          Variant="Variant.Outlined"
-                                          Lines="4"
-                                          @bind-Value="newModuleDescription"
-                                          Class="mb-3" />
+                            <MudTextField T="string" Label="Description" Variant="Variant.Outlined" Lines="4"
+                                          @bind-Value="newModuleDescription" Class="mb-3" />
 
-                            <MudNumericField T="int"
-                                             Label="Order"
-                                             Variant="Variant.Outlined"
-                                             Min="1"
-                                             @bind-Value="newModuleOrder"
-                                             Class="mb-3" />
+                            <MudNumericField T="int" Label="Order" Variant="Variant.Outlined" Min="1"
+                                             @bind-Value="newModuleOrder" Class="mb-3" />
 
-                            <MudCheckBox T="bool"
-                                         Label="Published"
-                                         @bind-Value="newModulePublished"
-                                         Class="mb-4" />
+                            <MudCheckBox T="bool" Label="Published" @bind-Value="newModulePublished" Class="mb-4" />
 
-                            <MudButton Variant="Variant.Filled"
-                                       Color="Color.Primary"
-                                       FullWidth="true"
-                                       Disabled="@isSaving"
+                            <MudButton Variant="Variant.Filled" Color="Color.Primary" FullWidth="true" Disabled="@isSaving"
                                        OnClick="CreateModuleAsync">
                                 Create Module
                             </MudButton>
@@ -654,11 +539,9 @@
 
                             <MudStack Spacing="2">
                                 @foreach (var module in modules)
-                               {
+                                {
                                     <MudPaper Class="list-card pa-4">
-                                        <MudStack Row="true"
-                                                  Justify="Justify.SpaceBetween"
-                                                  AlignItems="AlignItems.Start">
+                                        <MudStack Row="true" Justify="Justify.SpaceBetween" AlignItems="AlignItems.Start">
                                             <div>
                                                 <MudText Typo="Typo.subtitle1">@module.Title</MudText>
                                                 <MudText Typo="Typo.body2" Class="muted-text">
@@ -684,11 +567,9 @@
 
                     <MudStack Spacing="2">
                         @foreach (var ticket in supportTickets)
-                       {
+                        {
                             <MudPaper Class="list-card pa-4">
-                                <MudStack Row="true"
-                                          Justify="Justify.SpaceBetween"
-                                          AlignItems="AlignItems.Start">
+                                <MudStack Row="true" Justify="Justify.SpaceBetween" AlignItems="AlignItems.Start">
                                     <div>
                                         <MudText Typo="Typo.subtitle1">@ticket.Subject</MudText>
                                         <MudText Typo="Typo.body2" Class="muted-text">
@@ -706,7 +587,7 @@
                                 </MudText>
 
                                 @if (!string.IsNullOrWhiteSpace(ticket.MentorResponse))
-                               {
+                                {
                                     <MudAlert Severity="Severity.Info" Dense="true" Class="mt-3">
                                         @ticket.MentorResponse
                                     </MudAlert>
@@ -723,7 +604,7 @@
 
                     <MudStack Spacing="2">
                         @foreach (var batchBilling in batchBillingSummaries)
-                       {
+                        {
                             <MudPaper Class="list-card pa-4">
                                 <MudGrid>
                                     <MudItem xs="12" md="3">
@@ -762,8 +643,7 @@
                                     </MudItem>
 
                                     <MudItem xs="12" md="1">
-                                        <MudButton Variant="Variant.Text"
-                                                   Color="Color.Primary"
+                                        <MudButton Variant="Variant.Text" Color="Color.Primary"
                                                    Disabled="@(batchBilling.UnpaidStudentCount == 0)"
                                                    OnClick="@(() => SelectBatchBilling(batchBilling))">
                                             View
@@ -775,13 +655,10 @@
                     </MudStack>
 
                     @if (selectedBatchBilling != null)
-                   {
+                    {
                         <MudDivider Class="my-5" />
 
-                        <MudStack Row="true"
-                                  Justify="Justify.SpaceBetween"
-                                  AlignItems="AlignItems.Center"
-                                  Class="mb-3">
+                        <MudStack Row="true" Justify="Justify.SpaceBetween" AlignItems="AlignItems.Center" Class="mb-3">
                             <div>
                                 <MudText Typo="Typo.h6">
                                     Not Paid - @selectedBatchBilling.BatchName
@@ -791,8 +668,7 @@
                                 </MudText>
                             </div>
 
-                            <MudButton Variant="Variant.Outlined"
-                                       Color="Color.Default"
+                            <MudButton Variant="Variant.Outlined" Color="Color.Default"
                                        OnClick="@(() => selectedBatchBilling = null)">
                                 Close
                             </MudButton>
@@ -800,7 +676,7 @@
 
                         <MudStack Spacing="2">
                             @foreach (var student in selectedBatchBilling.UnpaidStudents)
-                           {
+                            {
                                 <MudPaper Class="list-card pa-4">
                                     <MudGrid>
                                         <MudItem xs="12" md="3">
@@ -853,7 +729,7 @@
 
                     <MudStack Spacing="2">
                         @foreach (var payment in payments)
-                       {
+                        {
                             <MudPaper Class="list-card pa-4">
                                 <MudGrid>
                                     <MudItem xs="12" md="3">
@@ -905,11 +781,9 @@
 
                     <MudStack Spacing="2">
                         @foreach (var submission in assignmentSubmissions)
-                       {
+                        {
                             <MudPaper Class="list-card pa-4">
-                                <MudStack Row="true"
-                                          Justify="Justify.SpaceBetween"
-                                          AlignItems="AlignItems.Start">
+                                <MudStack Row="true" Justify="Justify.SpaceBetween" AlignItems="AlignItems.Start">
                                     <div>
                                         <MudText Typo="Typo.subtitle1">
                                             @submission.AssignmentTitle
@@ -929,14 +803,14 @@
                                 </MudText>
 
                                 @if (!string.IsNullOrWhiteSpace(submission.Notes))
-                               {
+                                {
                                     <MudText Typo="Typo.body2" Class="muted-text mt-2">
                                         @submission.Notes
                                     </MudText>
                                 }
 
                                 @if (!string.IsNullOrWhiteSpace(submission.Feedback))
-                               {
+                                {
                                     <MudAlert Severity="Severity.Info" Dense="true" Class="mt-3">
                                         @submission.Feedback
                                     </MudAlert>
@@ -953,11 +827,9 @@
 
                     <MudStack Spacing="2">
                         @foreach (var issue in attendanceDiscrepancies)
-                       {
+                        {
                             <MudPaper Class="list-card pa-4">
-                                <MudStack Row="true"
-                                          Justify="Justify.SpaceBetween"
-                                          AlignItems="AlignItems.Start">
+                                <MudStack Row="true" Justify="Justify.SpaceBetween" AlignItems="AlignItems.Start">
                                     <div>
                                         <MudText Typo="Typo.subtitle1">
                                             @issue.SessionTitle
@@ -992,7 +864,7 @@
                                 </MudGrid>
 
                                 @if (!string.IsNullOrWhiteSpace(issue.ResolutionNote))
-                               {
+                                {
                                     <MudAlert Severity="Severity.Info" Dense="true" Class="mt-3">
                                         @issue.ResolutionNote
                                     </MudAlert>
@@ -1009,13 +881,10 @@
 
                     <MudGrid>
                         <MudItem xs="12" md="4">
-                            <MudSelect T="Guid"
-                                       Label="Staff member"
-                                       Variant="Variant.Outlined"
-                                       @bind-Value="salaryUserId"
+                            <MudSelect T="Guid" Label="Staff member" Variant="Variant.Outlined" @bind-Value="salaryUserId"
                                        Class="mb-3">
                                 @foreach (var user in StaffUsers)
-                               {
+                                {
                                     <MudSelectItem T="Guid" Value="@user.Id">
                                         @user.FullName - @GetRoleLabel(user.Role)
                                     </MudSelectItem>
@@ -1024,48 +893,31 @@
                         </MudItem>
 
                         <MudItem xs="6" md="2">
-                            <MudNumericField T="int"
-                                             Label="Month"
-                                             Variant="Variant.Outlined"
-                                             Min="1"
-                                             Max="12"
+                            <MudNumericField T="int" Label="Month" Variant="Variant.Outlined" Min="1" Max="12"
                                              @bind-Value="salaryMonth" />
                         </MudItem>
 
                         <MudItem xs="6" md="2">
-                            <MudNumericField T="int"
-                                             Label="Year"
-                                             Variant="Variant.Outlined"
-                                             Min="2020"
+                            <MudNumericField T="int" Label="Year" Variant="Variant.Outlined" Min="2020"
                                              @bind-Value="salaryYear" />
                         </MudItem>
 
                         <MudItem xs="6" md="2">
-                            <MudNumericField T="decimal"
-                                             Label="Gross"
-                                             Variant="Variant.Outlined"
+                            <MudNumericField T="decimal" Label="Gross" Variant="Variant.Outlined"
                                              @bind-Value="salaryGross" />
                         </MudItem>
 
                         <MudItem xs="6" md="2">
-                            <MudNumericField T="decimal"
-                                             Label="Net"
-                                             Variant="Variant.Outlined"
-                                             @bind-Value="salaryNet" />
+                            <MudNumericField T="decimal" Label="Net" Variant="Variant.Outlined" @bind-Value="salaryNet" />
                         </MudItem>
 
                         <MudItem xs="12" md="8">
-                            <MudTextField T="string"
-                                          Label="Salary slip file URL"
-                                          Variant="Variant.Outlined"
+                            <MudTextField T="string" Label="Salary slip file URL" Variant="Variant.Outlined"
                                           @bind-Value="salaryFileUrl" />
                         </MudItem>
 
                         <MudItem xs="12" md="4">
-                            <MudButton Variant="Variant.Filled"
-                                       Color="Color.Primary"
-                                       FullWidth="true"
-                                       Disabled="@isSaving"
+                            <MudButton Variant="Variant.Filled" Color="Color.Primary" FullWidth="true" Disabled="@isSaving"
                                        OnClick="UploadSalarySlipAsync">
                                 Upload Salary Slip
                             </MudButton>
@@ -1077,7 +929,11 @@
     }
 </div>
 
-@code{
+@code {
+    private string studentSearch = string.Empty;
+    private string trackSearch = string.Empty;
+    private static bool Matches(string query, params object?[] values) =>
+        string.Join(" ", values).Contains(query.Trim(), StringComparison.OrdinalIgnoreCase);
     private AdminDashboardModel? dashboard;
     private List<AdminRoleModel> roles = new();
     private List<AdminUserModel> users = new();
@@ -1142,9 +998,9 @@
             .ToList();
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
-   {
+    {
         if (!firstRender)
-       {
+        {
             return;
         }
 
@@ -1154,11 +1010,11 @@
     }
 
     private async Task LoadAllAsync()
-   {
+    {
         dashboard = await AdminService.GetDashboardAsync();
 
         if (dashboard == null)
-       {
+        {
             Navigation.NavigateTo("/login", true);
             return;
         }
@@ -1186,12 +1042,12 @@
     }
 
     private async Task CreateUserAsync()
-   {
+    {
         if (string.IsNullOrWhiteSpace(newUserFullName) ||
             string.IsNullOrWhiteSpace(newUserEmail) ||
             string.IsNullOrWhiteSpace(newUserPassword) ||
             newUserRoleId <= 0)
-       {
+        {
             ShowStatus("Name, email, password, and role are required.", Severity.Error);
             return;
         }
@@ -1200,7 +1056,7 @@
 
         var user = await AdminService.CreateUserAsync(
             new CreateAdminUserModel
-           {
+            {
                 FullName = newUserFullName,
                 Email = newUserEmail,
                 Password = newUserPassword,
@@ -1210,7 +1066,7 @@
         isSaving = false;
 
         if (user == null)
-       {
+        {
             ShowStatus("User could not be created.", Severity.Error);
             return;
         }
@@ -1224,13 +1080,13 @@
     }
 
     private async Task ToggleUserStatusAsync(AdminUserModel user)
-   {
+    {
         var updated = await AdminService.UpdateUserStatusAsync(
             user.Id,
             !user.IsActive);
 
         if (updated == null)
-       {
+        {
             ShowStatus("User status could not be updated.", Severity.Error);
             return;
         }
@@ -1241,10 +1097,10 @@
     }
 
     private async Task CreateBatchAsync()
-   {
+    {
         if (string.IsNullOrWhiteSpace(newBatchName) ||
             newBatchTrackId <= 0)
-       {
+        {
             ShowStatus("Batch name and track are required.", Severity.Error);
             return;
         }
@@ -1253,7 +1109,7 @@
 
         var batch = await AdminService.CreateBatchAsync(
             new CreateAdminBatchModel
-           {
+            {
                 Name = newBatchName,
                 TrackId = newBatchTrackId,
                 Capacity = newBatchCapacity,
@@ -1268,7 +1124,7 @@
         isSaving = false;
 
         if (batch == null)
-       {
+        {
             ShowStatus("Batch could not be created.", Severity.Error);
             return;
         }
@@ -1283,11 +1139,11 @@
         AdminBatchModel batch,
         Guid mentorId,
         Guid assistantMentorId)
-   {
+    {
         var updated = await AdminService.UpdateBatchMentorsAsync(
             batch.Id,
             new UpdateAdminBatchMentorsModel
-           {        
+            {
                 MentorId = mentorId == Guid.Empty ? null : mentorId,
                 AssistantMentorId = assistantMentorId == Guid.Empty
                     ? null
@@ -1295,7 +1151,7 @@
             });
 
         if (updated == null)
-       {
+        {
             ShowStatus("Batch mentor allocation could not be updated.", Severity.Error);
             return;
         }
@@ -1307,13 +1163,13 @@
     private async Task UpdateStudentBillingAsync(
         AdminStudentModel student,
         BillingStatus status)
-   {
+    {
         var updated = await AdminService.UpdateStudentBillingStatusAsync(
             student.Id,
             status);
 
         if (updated == null)
-       {
+        {
             ShowStatus("Student billing status could not be updated.", Severity.Error);
             return;
         }
@@ -1332,21 +1188,21 @@
         AdminStudentModel student,
         bool axiPlusActive,
         bool axiForgeActive)
-   {
+    {
         isSaving = true;
 
         var updated = await AdminService.UpdateStudentProductAccessAsync(
             student.Id,
             new UpdateAdminStudentProductAccessModel
-           {
+            {
                 AxiPlusActive = axiPlusActive,
                 AxiForgeActive = axiForgeActive
-           });
+            });
 
         isSaving = false;
 
         if (updated == null)
-       {
+        {
             ShowStatus("Student product access could not be updated.", Severity.Error);
             return;
         }
@@ -1363,16 +1219,16 @@
     }
 
     private void SelectBatchBilling(AdminBatchBillingModel batchBilling)
-   {
+    {
         selectedBatchBilling = batchBilling;
     }
 
     private async Task CreateTrackAsync()
-   {
+    {
         if (string.IsNullOrWhiteSpace(newTrackName) ||
             string.IsNullOrWhiteSpace(newTrackLevel) ||
             string.IsNullOrWhiteSpace(newTrackPrefix))
-       {
+        {
             ShowStatus("Track name, level, and prefix are required.", Severity.Error);
             return;
         }
@@ -1381,7 +1237,7 @@
 
         var track = await AdminService.CreateTrackAsync(
             new CreateAdminTrackModel
-           {       
+            {
                 Name = newTrackName,
                 Level = newTrackLevel,
                 Priority = newTrackPriority,
@@ -1393,7 +1249,7 @@
         isSaving = false;
 
         if (track == null)
-       {
+        {
             ShowStatus("Track could not be created.", Severity.Error);
             return;
         }
@@ -1410,9 +1266,9 @@
     }
 
     private async Task CreateModuleAsync()
-   {
+    {
         if (string.IsNullOrWhiteSpace(newModuleTitle))
-       {
+        {
             ShowStatus("Module title is required.", Severity.Error);
             return;
         }
@@ -1421,7 +1277,7 @@
 
         var module = await AdminService.CreateModuleAsync(
             new CreateAdminModuleModel
-           {
+            {
                 Title = newModuleTitle,
                 Description = newModuleDescription,
                 Order = newModuleOrder,
@@ -1431,7 +1287,7 @@
         isSaving = false;
 
         if (module == null)
-       {
+        {
             ShowStatus("Module could not be created.", Severity.Error);
             return;
         }
@@ -1444,13 +1300,13 @@
     }
 
     private async Task UploadSalarySlipAsync()
-   {
+    {
         if (salaryUserId == Guid.Empty ||
             salaryMonth < 1 ||
             salaryMonth > 12 ||
             salaryYear < 2020 ||
             string.IsNullOrWhiteSpace(salaryFileUrl))
-       {
+        {
             ShowStatus("Staff member, month, year, and file URL are required.", Severity.Error);
             return;
         }
@@ -1459,7 +1315,7 @@
 
         var slip = await OperationsService.CreateSalarySlipAsync(
             new CreateSalarySlipModel
-           {        
+            {
                 UserId = salaryUserId,
                 Month = salaryMonth,
                 Year = salaryYear,
@@ -1471,7 +1327,7 @@
         isSaving = false;
 
         if (slip == null)
-       {
+        {
             ShowStatus("Salary slip could not be uploaded.", Severity.Error);
             return;
         }
@@ -1481,16 +1337,16 @@
     }
 
     private void ShowStatus(string message, Severity severity)
-   {
+    {
         statusMessage = message;
         statusSeverity = severity;
         Snackbar.Add(message, severity);
     }
 
     private static string GetRoleLabel(string role)
-   {
+    {
         return role switch
-       {      
+        {
             "SuperAdmin" => "Super Admin",
             "MainMentor" => "Main Mentor",
             "AssistantMentor" => "Assistant Mentor",
@@ -1500,9 +1356,9 @@
     }
 
     private static Color GetSupportColor(SupportTicketStatus status)
-   {
+    {
         return status switch
-       {       
+        {
             SupportTicketStatus.Resolved => Color.Success,
             SupportTicketStatus.InReview => Color.Info,
             _ => Color.Warning
@@ -1510,9 +1366,9 @@
     }
 
     private static Color GetBillingColor(BillingStatus status)
-   {
+    {
         return status switch
-       {
+        {
             BillingStatus.Active => Color.Success,
             BillingStatus.Trial => Color.Info,
             BillingStatus.PaymentDue => Color.Warning,
@@ -1523,9 +1379,9 @@
     }
 
     private static Color GetProductAccessColor(string status)
-   {
+    {
         return status switch
-       {
+        {
             "Active" => Color.Success,
             "Trial" => Color.Info,
             "Suspended" => Color.Warning,
@@ -1545,9 +1401,9 @@
         string.Equals(status, "Trial", StringComparison.OrdinalIgnoreCase);
 
     private static Color GetPaymentColor(PaymentStatus status)
-   {
+    {
         return status switch
-       {        
+        {
             PaymentStatus.Paid => Color.Success,
             PaymentStatus.Failed => Color.Error,
             PaymentStatus.Pending => Color.Warning,
@@ -1556,9 +1412,9 @@
     }
 
     private static Color GetSubmissionColor(AssignmentSubmissionStatus status)
-   {
+    {
         return status switch
-       {
+        {
             AssignmentSubmissionStatus.Reviewed => Color.Success,
             AssignmentSubmissionStatus.RevisionRequested => Color.Warning,
             AssignmentSubmissionStatus.Submitted => Color.Info,
@@ -1568,9 +1424,9 @@
 
     private static Color GetAttendanceIssueColor(
         AttendanceDiscrepancyStatus status)
-   {
+    {
         return status switch
-       {
+        {
             AttendanceDiscrepancyStatus.Approved => Color.Success,
             AttendanceDiscrepancyStatus.Rejected => Color.Error,
             AttendanceDiscrepancyStatus.InReview => Color.Info,
@@ -1579,7 +1435,7 @@
     }
 
     private static string FormatDate(DateTime? value)
-   {
+    {
         return value?.ToLocalTime().ToString("dd MMM yyyy") ?? "Not set";
     }
 }

@@ -87,12 +87,7 @@ public sealed class EmailDeliveryService : IEmailDeliveryService
     {
         if (!IsSmtpEnabled())
         {
-            _logger.LogWarning(
-                "EMAIL -> AxiForge -> {Subject} -> To:{Email} -> Body:{Body}",
-                subject,
-                toEmail,
-                body);
-            return;
+            throw new InvalidOperationException("SMTP email delivery is not configured.");
         }
 
         using var message = new MailMessage(_options.FromEmail, toEmail, subject, body);

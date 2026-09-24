@@ -35,12 +35,17 @@ else if (currentLogin == null)
         <article class="hire-auth-card" aria-labelledby="hire-login-heading">
             <nav class="hire-auth-tabs" aria-label="AxiHire access options">
                 <a class="active" href="/login" aria-current="page">Login</a>
+                <a href="/register/recruiter">Create recruiter account</a>
                 <a href="/verify/AXH-DEMO">Verify Passport</a>
             </nav>
 
             <p class="hire-auth-eyebrow">Employer and student access</p>
             <h2 id="hire-login-heading">Login to AxiHire</h2>
             <p class="hire-auth-copy">Enter your account details and choose the workspace you want to access.</p>
+            @if (loginRequest.Role == "Student")
+            {
+                <p class="hire-auth-copy">Use your AxiPlus or AxiForge email and password. No separate AxiHire student account is needed. If you have a temporary password, complete the first-login reset in your learning portal first.</p>
+            }
 
             @if (!string.IsNullOrWhiteSpace(authError))
             {
@@ -57,10 +62,10 @@ else if (currentLogin == null)
                 </div>
 
                 <label for="hire-login-id">
-                    <span>Email or username</span>
+                    <span>@(loginRequest.Role == "Student" ? "AxiPlus / AxiForge email" : "Email or username")</span>
                     <input id="hire-login-id"
                            autocomplete="username"
-                           placeholder="recruiter@example.com"
+                           placeholder="@(loginRequest.Role == "Student" ? "student@example.com" : "recruiter@example.com")"
                            @bind="loginRequest.LoginId"
                            @bind:event="oninput" />
                 </label>

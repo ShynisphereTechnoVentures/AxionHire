@@ -1,3 +1,4 @@
+using AxiPlus.API.Services;
 using System.Reflection;
 using System.Security.Claims;
 using AxiPlus.Application.DTOs.Modules;
@@ -12,13 +13,15 @@ namespace AxiPlus.API.Controllers;
 public class ModuleController : ControllerBase
 {
     private readonly IModuleService _moduleService;
+    private readonly StudentContentAccess _access;
 
     /// <summary>
     /// Initializes a new instance of ModuleController.
     /// </summary>
-    public ModuleController(IModuleService moduleService)
+    public ModuleController(IModuleService moduleService, StudentContentAccess access)
     {
         _moduleService = moduleService;
+        _access = access;
     }
 
     /// <summary>
@@ -52,6 +55,7 @@ public class ModuleController : ControllerBase
     /// Creates data for ModuleController.
     /// </summary>
     [HttpPost]
+    [Authorize(Roles = "Admin,SuperAdmin")]
     public async Task<IActionResult> Create(CreateModuleDto dto)
     {
         var created = await _moduleService.CreateAsync(dto);
@@ -63,6 +67,7 @@ public class ModuleController : ControllerBase
     /// Deletes data for ModuleController.
     /// </summary>
     [HttpDelete("{id:int}")]
+    [Authorize(Roles = "Admin,SuperAdmin")]
     public async Task<IActionResult> Delete(int id)
     {
         var deleted = await _moduleService.DeleteAsync(id);
@@ -103,7 +108,7 @@ public class ModuleController : ControllerBase
     [HttpGet("student/{studentUserId:guid}")]
     public async Task<IActionResult> GetStudentModules(Guid studentUserId)
     {
-        if (!CanAccessStudent(studentUserId))
+        if (!await _access.CanActOnStudentAsync(User, studentUserId))
         {
             return Forbid();
         }
@@ -129,6 +134,8 @@ public class ModuleController : ControllerBase
             return Unauthorized();
         }
 
+        if (!await _access.CanAccessModuleAsync(User, studentUserId.Value, moduleId)) return Forbid();
+
         var result =
             await _moduleService
                 .GetModuleDetailsAsync(
@@ -147,10 +154,12 @@ public class ModuleController : ControllerBase
         Guid studentUserId,
         int moduleId)
     {
-        if (!CanAccessStudent(studentUserId))
+        if (!await _access.CanActOnStudentAsync(User, studentUserId))
         {
             return Forbid();
         }
+
+        if (!await _access.CanAccessModuleAsync(User, studentUserId, moduleId)) return Forbid();
 
         var result =
             await _moduleService
@@ -176,14 +185,4 @@ public class ModuleController : ControllerBase
     /// <summary>
     /// Determines whether can access student for ModuleController.
     /// </summary>
-    private bool CanAccessStudent(Guid studentUserId)
-    {
-        var currentUserId = GetUserId();
-
-        return currentUserId == studentUserId ||
-            User.IsInRole("Admin") ||
-            User.IsInRole("SuperAdmin") ||
-            User.IsInRole("MainMentor") ||
-            User.IsInRole("AssistantMentor");
-    }
 }

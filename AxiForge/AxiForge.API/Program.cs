@@ -1,3 +1,4 @@
+using AxiCore.Api;
 using System.Security.Claims;
 using System.Text;
 using AxiCore.Diagnostics;
@@ -87,6 +88,15 @@ builder.Services.Configure<SignedTokenOptions>(
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
     {
+        options.Events = new JwtBearerEvents
+        {
+            OnTokenValidated = context =>
+            {
+                if (context.Principal?.HasClaim(claim => claim.Type == "purpose") == true)
+                    context.Fail("Purpose-specific tokens cannot authenticate API requests.");
+                return Task.CompletedTask;
+            }
+        };
         options.TokenValidationParameters = new TokenValidationParameters
         {
             ValidateIssuer = true,
@@ -100,13 +110,23 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
         };
     });
 
-builder.Services.AddAuthorization();
+builder.Services.AddAuthorization(options =>
+{
+    options.FallbackPolicy = new Microsoft.AspNetCore.Authorization.AuthorizationPolicyBuilder()
+        .RequireAuthenticatedUser()
+        .Build();
+});
 
 builder.Services.Configure<ForwardedHeadersOptions>(options =>
 {
     options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
-    options.KnownNetworks.Clear();
-    options.KnownProxies.Clear();
+    // Preserve framework loopback defaults and trust only explicitly configured additional proxies.
+    foreach (var proxy in builder.Configuration.GetSection("ReverseProxy:KnownProxies").GetChildren())
+    {
+        if (!System.Net.IPAddress.TryParse(proxy.Value, out var address))
+            throw new InvalidOperationException("ReverseProxy:KnownProxies must contain valid IP addresses.");
+        options.KnownProxies.Add(address);
+    }
 });
 
 builder.Services.AddCors(options =>
@@ -126,8 +146,13 @@ builder.Services.AddCors(options =>
     });
 });
 
-var app = builder.Build();
+builder.Services.AddAuthenticationRateLimiting();
+builder.Services.AddApiErrorHandling();
 
+var app = builder.Build();
+app.UseApiErrorHandling();
+
+if (builder.Configuration.GetValue("Database:InitializeOnStartup", true))
 using (var scope = app.Services.CreateScope())
 {
     var coreContext = scope.ServiceProvider.GetRequiredService<AxiCoreDbContext>();
@@ -145,8 +170,11 @@ using (var scope = app.Services.CreateScope())
     await AxiForgePracticeSeeder.SeedAsync(context);
 }
 
-app.UseSwagger();
-app.UseSwaggerUI();
+if (app.Environment.IsDevelopment())
+{
+    app.UseSwagger();
+    app.UseSwaggerUI();
+}
 app.UseForwardedHeaders();
 
 if (app.Environment.IsDevelopment())
@@ -157,6 +185,7 @@ if (app.Environment.IsDevelopment())
 app.UseCors("AxiForgeWeb");
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseRateLimiter();
 app.UseHttpsRedirection();
 
 app.MapGet("/api/health", () => Results.Ok(new
@@ -164,7 +193,7 @@ app.MapGet("/api/health", () => Results.Ok(new
     product = "AxiForge",
     status = "Healthy",
     utc = DateTime.UtcNow
-}));
+})).AllowAnonymous();
 
 app.MapPost("/api/auth/register", async (
     RegisterRequestDto request,
@@ -176,7 +205,7 @@ app.MapPost("/api/auth/register", async (
     {
         message = "Student registration is handled from AxiPlus. Choose Basic, Training, or Premium there to activate AxiForge access."
     });
-});
+}).AllowAnonymous();
 
 app.MapPost("/api/auth/login", async (
     LoginRequestDto request,
@@ -204,13 +233,18 @@ app.MapPost("/api/auth/login", async (
             message = ex.Message
         }, statusCode: StatusCodes.Status401Unauthorized);
     }
-});
+}).AllowAnonymous();
 
 app.MapPost("/api/auth/request-password-reset", async (
     PasswordResetRequestDto request,
     IAuthService authService,
+    Microsoft.Extensions.Options.IOptions<AxiForge.Infrastructure.Options.EmailDeliveryOptions> emailOptions,
     CancellationToken cancellationToken) =>
 {
+    if (!emailOptions.Value.Mode.Equals("Smtp", StringComparison.OrdinalIgnoreCase) ||
+        string.IsNullOrWhiteSpace(emailOptions.Value.Smtp.Host))
+        return Results.Problem("Email delivery is currently unavailable.", statusCode: StatusCodes.Status503ServiceUnavailable);
+
     if (string.IsNullOrWhiteSpace(request.Email))
     {
         return Results.BadRequest(new
@@ -221,7 +255,14 @@ app.MapPost("/api/auth/request-password-reset", async (
 
     var accepted = await authService.RequestPasswordResetAsync(request, cancellationToken);
     return accepted ? Results.Accepted() : Results.BadRequest();
-});
+}).AllowAnonymous();
+
+app.MapPost("/api/auth/reset-password", async (
+    CompletePasswordResetRequestDto request, IAuthService authService, CancellationToken cancellationToken) =>
+    await authService.CompletePasswordResetAsync(request, cancellationToken)
+        ? Results.Ok(new { message = "Password reset complete. Please sign in." })
+        : Results.BadRequest(new { message = "Invalid or expired reset link, or password does not meet requirements." }))
+    .AllowAnonymous();
 
 app.MapPost("/api/auth/first-login-reset", async (
     FirstLoginPasswordResetRequestDto request,
@@ -242,7 +283,7 @@ app.MapPost("/api/auth/first-login-reset", async (
     return accepted
         ? Results.Ok(new { message = "Password reset complete. Please login with your new password." })
         : Results.BadRequest(new { message = "Temporary password reset failed." });
-});
+}).AllowAnonymous();
 
 app.MapPost("/api/auth/confirm-email", async (
     ConfirmEmailRequestDto request,
@@ -259,13 +300,18 @@ app.MapPost("/api/auth/confirm-email", async (
 
     var confirmed = await authService.ConfirmEmailAsync(request, cancellationToken);
     return confirmed ? Results.Ok(new { confirmed = true }) : Results.BadRequest(new { confirmed = false });
-});
+}).AllowAnonymous();
 
 app.MapPost("/api/auth/resend-confirmation", async (
     ResendEmailConfirmationRequestDto request,
     IAuthService authService,
+    Microsoft.Extensions.Options.IOptions<AxiForge.Infrastructure.Options.EmailDeliveryOptions> emailOptions,
     CancellationToken cancellationToken) =>
 {
+    if (!emailOptions.Value.Mode.Equals("Smtp", StringComparison.OrdinalIgnoreCase) ||
+        string.IsNullOrWhiteSpace(emailOptions.Value.Smtp.Host))
+        return Results.Problem("Email delivery is currently unavailable.", statusCode: StatusCodes.Status503ServiceUnavailable);
+
     if (string.IsNullOrWhiteSpace(request.Email))
     {
         return Results.BadRequest(new
@@ -276,7 +322,7 @@ app.MapPost("/api/auth/resend-confirmation", async (
 
     var accepted = await authService.ResendEmailConfirmationAsync(request, cancellationToken);
     return accepted ? Results.Accepted() : Results.BadRequest();
-});
+}).AllowAnonymous();
 
 app.MapPost("/api/auth/launch-login", async (
     string token,
@@ -285,7 +331,7 @@ app.MapPost("/api/auth/launch-login", async (
 {
     var result = await authService.LoginFromLaunchAsync(token, cancellationToken);
     return result == null ? Results.Unauthorized() : Results.Ok(result);
-});
+}).AllowAnonymous();
 
 app.MapGet("/api/dashboard/student/me", async (
     ClaimsPrincipal user,
@@ -305,7 +351,7 @@ app.MapGet("/api/practice/launch", (
 {
     var result = launchTokenService.Validate(token);
     return result.IsValid ? Results.Ok(result) : Results.BadRequest(result);
-});
+}).AllowAnonymous();
 
 app.MapGet("/api/coding/problems", async (
     string? topic,

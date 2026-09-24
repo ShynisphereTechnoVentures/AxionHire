@@ -1387,7 +1387,8 @@ public class AdminPortalService : IAdminPortalService
         (3, "MainMentor"),
         (4, "AssistantMentor"),
         (5, "Student"),
-        (6, "CollegeCoordinator")
+        (6, "CollegeCoordinator"),
+        (7, "Guardian")
     };
 
     /// <summary>

@@ -137,6 +137,10 @@ public sealed class CodingPracticeService : ICodingPracticeService
                 .ToList();
 
             var result = await _judge0Client.ExecuteAsync(request, testCases, cancellationToken);
+            // Sample runs are feedback only. Persist a distinct verdict so analytics cannot count them as verified solutions.
+            if (request.UseSampleOnly && string.Equals(result.Status, "Accepted", StringComparison.OrdinalIgnoreCase))
+                result.Status = "Sample Passed";
+
             var submission = new CodingSubmission
             {
                 AccountId = accountId,

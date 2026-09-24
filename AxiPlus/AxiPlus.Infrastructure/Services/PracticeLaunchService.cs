@@ -54,7 +54,7 @@ public sealed class PracticeLaunchService : IPracticeLaunchService
             var billing = await _context.StudentBillingAccounts
                 .FirstOrDefaultAsync(x => x.StudentId == student.Id, cancellationToken);
 
-            if (billing is null || (billing.Status != BillingStatus.Active && billing.Status != BillingStatus.Trial))
+            if (billing is null || billing.GraceEndsAt < DateTime.UtcNow || (billing.Status != BillingStatus.Active && billing.Status != BillingStatus.Trial))
             {
                 throw new UnauthorizedAccessException("AxiForge practice access requires an active plan entitlement.");
             }
@@ -71,7 +71,7 @@ public sealed class PracticeLaunchService : IPracticeLaunchService
 
             var unsignedRequest = new PracticeLaunchRequest(
                 SourceProduct: "AxiPlus",
-                StudentId: student.Id,
+                StudentId: student.UserId,
                 LessonId: lesson.Id,
                 CourseId: null,
                 PracticeType: "LessonCodingPractice",

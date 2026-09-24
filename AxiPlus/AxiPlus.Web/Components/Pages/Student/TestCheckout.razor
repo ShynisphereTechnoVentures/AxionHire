@@ -1,0 +1,40 @@
+@page "/student/test-checkout"
+@using System.Net.Http.Headers
+@using System.Net.Http.Json
+@using AxiPlus.Web.Services
+@inject StudentService Students
+@inject IJSRuntime JS
+
+<PageTitle>Test payments · AxiPlus</PageTitle>
+<div class="page-shell">
+    <h1>Test checkout</h1>
+    <p>Try a plan payment using Razorpay's test environment. No real money is charged, and test payments do not activate or extend paid access.</p>
+    <label for="test-plan">Plan</label>
+    <select id="test-plan" @bind="plan" disabled="@busy" class="form-select">
+        <option value="basic">Basic</option><option value="training">Training</option><option value="premium">Premium</option>
+    </select>
+    <button class="btn btn-primary mt-3" disabled="@busy" @onclick="Checkout">@(busy ? "Processing…" : "Open Razorpay test checkout")</button>
+    @if (!string.IsNullOrEmpty(message)) { <p role="status" class="mt-3">@message</p> }
+    <p class="mt-3"><a href="/student/dashboard">Return to dashboard</a></p>
+</div>
+
+@code {
+    private string plan = "basic";
+    private bool busy;
+    private string? message;
+    private async Task Checkout()
+    {
+        busy = true;
+        message = null;
+        try
+        {
+            var order = await Students.CreateTestOrderAsync(plan);
+            var result = await JS.InvokeAsync<TestCheckoutResponse?>("axiRazorpayTest.open", order);
+            message = result is null ? "Checkout cancelled. No payment was confirmed." :
+                await Students.VerifyTestPaymentAsync(order.PaymentId, result.razorpay_payment_id, result.razorpay_signature);
+        }
+        catch (Exception) { message = "Test checkout is unavailable or verification is pending. Your access has not changed. Check payment history before retrying."; }
+        finally { busy = false; }
+    }
+    public sealed record TestCheckoutResponse(string razorpay_payment_id, string razorpay_signature);
+}

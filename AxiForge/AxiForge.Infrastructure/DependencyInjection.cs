@@ -30,7 +30,7 @@ public static class DependencyInjection
                 options.UseNpgsql(configuration.GetConnectionString("AxiCoreDb")));
 
             services.AddSingleton(Microsoft.Extensions.Options.Options.Create(CreateJudge0Options(configuration)));
-            services.AddSingleton(Microsoft.Extensions.Options.Options.Create(new EmailDeliveryOptions()));
+            services.Configure<EmailDeliveryOptions>(configuration.GetSection("EmailDelivery"));
             services.AddScoped<IAuthService, AxiForgeAuthService>();
             services.AddScoped<IEmailDeliveryService, EmailDeliveryService>();
             services.AddScoped<IStudentDashboardService, StudentDashboardService>();

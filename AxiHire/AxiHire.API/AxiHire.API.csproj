@@ -23,6 +23,7 @@
     <ProjectReference Include="..\..\AxiCore.Shared\AxiCore.Identity\AxiCore.Identity.csproj" />
     <ProjectReference Include="..\..\AxiCore.Shared\AxiCore.Persistence\AxiCore.Persistence.csproj" />
     <ProjectReference Include="..\..\AxiCore.Shared\AxiCore.Security\AxiCore.Security.csproj" />
+    <ProjectReference Include="..\..\AxiCore.Shared\AxiCore.Api\AxiCore.Api.csproj" />
   </ItemGroup>
 
 </Project>

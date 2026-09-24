@@ -1,11 +1,11 @@
 html, body {
     font-family: "Segoe UI", Arial, sans-serif;
-    background: #eef3f8;
-    color: #172033;
+    background: var(--axi-bg);
+    color: var(--axi-text);
 }
 
 .hire-shell {
-    background: #eef3f8;
+    background: var(--axi-bg);
     min-height: 100vh;
 }
 
@@ -307,7 +307,7 @@ html, body {
 }
 
 .hire-role-switch button.active {
-    background: #ffffff;
+    background: var(--axi-surface);
     box-shadow: 0 3px 10px rgba(15, 47, 56, 0.12);
     color: #0f766e;
 }
@@ -324,7 +324,7 @@ html, body {
     background: #f8fafb;
     border: 1px solid #d4e0e4;
     border-radius: 8px;
-    color: #172033;
+    color: var(--axi-text);
     font: inherit;
     height: 48px;
     outline: none;
@@ -334,7 +334,7 @@ html, body {
 }
 
 .hire-auth-form input:focus {
-    background: #ffffff;
+    background: var(--axi-surface);
     border-color: #0f766e;
     box-shadow: 0 0 0 4px rgba(15, 118, 110, 0.12);
 }
@@ -459,8 +459,8 @@ html, body {
 
 .login-card,
 .portal-panel {
-    background: #ffffff;
-    border: 1px solid #dbe3ef;
+    background: var(--axi-surface);
+    border: 1px solid var(--axi-border);
     border-radius: 8px;
     box-shadow: 0 12px 30px rgba(15, 23, 42, 0.06);
     display: grid;
@@ -485,7 +485,7 @@ html, body {
 }
 
 .login-card p {
-    color: #64748b;
+    color: var(--axi-muted);
     margin: 0;
 }
 
@@ -499,7 +499,7 @@ html, body {
 }
 
 .auth-card label {
-    color: #334155;
+    color: var(--axi-text);
     display: grid;
     font-size: 0.84rem;
     font-weight: 800;
@@ -507,10 +507,10 @@ html, body {
 }
 
 .auth-card input {
-    background: #f8fafc;
-    border: 1px solid #cbd5e1;
+    background: var(--axi-bg);
+    border: 1px solid var(--axi-border);
     border-radius: 8px;
-    color: #0f172a;
+    color: var(--axi-text);
     font: inherit;
     min-height: 2.55rem;
     padding: 0.55rem 0.7rem;
@@ -580,7 +580,7 @@ html, body {
 .filter-stack label,
 .job-filter-grid label,
 .cover-note {
-    color: #475569;
+    color: var(--axi-muted);
     display: grid;
     font-size: 0.84rem;
     font-weight: 700;
@@ -590,9 +590,9 @@ html, body {
 .filter-stack input,
 .job-filter-grid input,
 .cover-note textarea {
-    border: 1px solid #cbd5e1;
+    border: 1px solid var(--axi-border);
     border-radius: 6px;
-    color: #0f172a;
+    color: var(--axi-text);
     padding: 0.55rem 0.65rem;
     width: 100%;
 }
@@ -615,7 +615,7 @@ html, body {
 
 .student-result {
     background: #fbfdff;
-    border: 1px solid #dbe3ef;
+    border: 1px solid var(--axi-border);
     border-radius: 8px;
     color: inherit;
     cursor: pointer;
@@ -634,7 +634,7 @@ html, body {
 
 .student-result span,
 .student-result small {
-    color: #64748b;
+    color: var(--axi-muted);
 }
 
 .open-profile-link {
@@ -643,8 +643,8 @@ html, body {
 }
 
 .filter-summary {
-    background: #f8fafc;
-    border: 1px solid #e2e8f0;
+    background: var(--axi-bg);
+    border: 1px solid var(--axi-border);
     border-radius: 8px;
     display: grid;
     gap: 0.15rem;
@@ -652,14 +652,14 @@ html, body {
 }
 
 .filter-summary strong {
-    color: #0f172a;
+    color: var(--axi-text);
     font-size: 1.45rem;
     line-height: 1;
 }
 
 .filter-summary span,
 .mini-stat span {
-    color: #64748b;
+    color: var(--axi-muted);
     font-size: 0.78rem;
     font-weight: 700;
 }
@@ -687,8 +687,8 @@ html, body {
 }
 
 .profile-detail-section {
-    background: #ffffff;
-    border: 1px solid #e5e7eb;
+    background: var(--axi-surface);
+    border: 1px solid var(--axi-border);
     border-radius: 8px;
     display: grid;
     gap: 0.65rem;
@@ -696,7 +696,7 @@ html, body {
 }
 
 .profile-detail-section h3 {
-    color: #0f172a;
+    color: var(--axi-text);
     font-size: 1rem;
     margin: 0;
 }
@@ -709,8 +709,8 @@ html, body {
 
 .profile-card-header {
     align-items: center;
-    background: #f8fafc;
-    border: 1px solid #e2e8f0;
+    background: var(--axi-bg);
+    border: 1px solid var(--axi-border);
     border-radius: 8px;
     display: grid;
     gap: 0.8rem;
@@ -724,7 +724,7 @@ html, body {
 }
 
 .profile-card-header p {
-    color: #64748b;
+    color: var(--axi-muted);
     margin: 0.25rem 0 0;
 }
 
@@ -763,17 +763,17 @@ html, body {
 
 .action-band {
     align-items: center;
-    border-top: 1px solid #e2e8f0;
+    border-top: 1px solid var(--axi-border);
     padding-top: 1rem;
 }
 
 .action-band span {
-    color: #64748b;
+    color: var(--axi-muted);
     font-weight: 700;
 }
 
 .job-card {
-    border: 1px solid #dbe3ef;
+    border: 1px solid var(--axi-border);
     border-radius: 8px;
     display: grid;
     gap: 0.8rem;
@@ -786,7 +786,7 @@ html, body {
 }
 
 .job-card p {
-    color: #475569;
+    color: var(--axi-muted);
     margin: 0.35rem 0 0;
 }
 
@@ -860,7 +860,7 @@ a, .btn-link {
 
 .eyebrow {
     margin: 0 0 0.25rem;
-    color: #64748b;
+    color: var(--axi-muted);
     font-size: 0.8rem;
     font-weight: 700;
     text-transform: uppercase;
@@ -872,10 +872,10 @@ a, .btn-link {
 
 .icon-button,
 .refresh-button {
-    border: 1px solid #cbd5e1;
+    border: 1px solid var(--axi-border);
     border-radius: 6px;
-    background: #ffffff;
-    color: #0f172a;
+    background: var(--axi-surface);
+    color: var(--axi-text);
     font-weight: 700;
 }
 
@@ -885,9 +885,9 @@ a, .btn-link {
 }
 
 .refresh-button {
-    background: #f8fafc;
+    background: var(--axi-bg);
     border-color: #f8fafc;
-    color: #0f172a;
+    color: var(--axi-text);
     min-height: 2.5rem;
     padding: 0 0.95rem;
 }
@@ -900,8 +900,8 @@ a, .btn-link {
 }
 
 .metric-tile {
-    background: #ffffff;
-    border: 1px solid #dbe3ef;
+    background: var(--axi-surface);
+    border: 1px solid var(--axi-border);
     border-top: 3px solid #2563eb;
     border-radius: 8px;
     box-shadow: 0 10px 26px rgba(15, 23, 42, 0.05);
@@ -922,7 +922,7 @@ a, .btn-link {
 
 .metric-tile span {
     display: block;
-    color: #64748b;
+    color: var(--axi-muted);
     font-size: 0.85rem;
 }
 
@@ -957,8 +957,8 @@ a, .btn-link {
 }
 
 .candidate-list {
-    background: #ffffff;
-    border: 1px solid #dbe3ef;
+    background: var(--axi-surface);
+    border: 1px solid var(--axi-border);
     border-radius: 8px;
     box-shadow: 0 12px 30px rgba(15, 23, 42, 0.06);
     display: grid;
@@ -978,7 +978,7 @@ a, .btn-link {
 
 .rail-heading span,
 .insight-kicker {
-    color: #64748b;
+    color: var(--axi-muted);
     display: block;
     font-size: 0.74rem;
     font-weight: 800;
@@ -1002,7 +1002,7 @@ a, .btn-link {
     gap: 0.75rem;
     align-items: center;
     background: #fbfdff;
-    border: 1px solid #dbe3ef;
+    border: 1px solid var(--axi-border);
     border-radius: 8px;
     box-shadow: none;
     padding: 0.85rem;
@@ -1018,7 +1018,7 @@ a, .btn-link {
 }
 
 .candidate-row:hover {
-    background: #f8fafc;
+    background: var(--axi-bg);
     border-color: #bfdbfe;
 }
 
@@ -1028,7 +1028,7 @@ a, .btn-link {
 }
 
 .candidate-row small {
-    color: #64748b;
+    color: var(--axi-muted);
 }
 
 .candidate-skill {
@@ -1067,8 +1067,8 @@ a, .btn-link {
 
 .detail-panel,
 .verification-page {
-    background: #ffffff;
-    border: 1px solid #e5e7eb;
+    background: var(--axi-surface);
+    border: 1px solid var(--axi-border);
     border-radius: 8px;
     padding: 1rem;
     box-shadow: 0 12px 30px rgba(15, 23, 42, 0.06);
@@ -1088,7 +1088,7 @@ a, .btn-link {
 }
 
 .detail-header p {
-    color: #64748b;
+    color: var(--axi-muted);
     margin: 0.25rem 0 0;
 }
 
@@ -1105,15 +1105,15 @@ a, .btn-link {
 }
 
 .summary-box {
-    background: #f8fafc;
-    border: 1px solid #e2e8f0;
+    background: var(--axi-bg);
+    border: 1px solid var(--axi-border);
     border-radius: 8px;
     margin-bottom: 1rem;
     padding: 1rem;
 }
 
 .summary-box p {
-    color: #475569;
+    color: var(--axi-muted);
     margin: 0.35rem 0 0;
 }
 
@@ -1146,7 +1146,7 @@ a, .btn-link {
 }
 
 .workflow-section {
-    border-top: 1px solid #e5e7eb;
+    border-top: 1px solid var(--axi-border);
     display: grid;
     gap: 0.65rem;
     padding: 1rem 0 0;
@@ -1159,7 +1159,7 @@ a, .btn-link {
 }
 
 .workflow-section label {
-    color: #475569;
+    color: var(--axi-muted);
     display: grid;
     font-size: 0.85rem;
     gap: 0.25rem;
@@ -1167,16 +1167,16 @@ a, .btn-link {
 
 .workflow-section input,
 .workflow-section textarea {
-    border: 1px solid #cbd5e1;
+    border: 1px solid var(--axi-border);
     border-radius: 6px;
-    color: #0f172a;
+    color: var(--axi-text);
     padding: 0.55rem 0.65rem;
     width: 100%;
 }
 
 .timeline-row,
 .note-row {
-    border: 1px solid #e5e7eb;
+    border: 1px solid var(--axi-border);
     border-radius: 8px;
     display: grid;
     gap: 0.2rem;
@@ -1187,7 +1187,7 @@ a, .btn-link {
 .timeline-row small,
 .note-row small,
 .muted {
-    color: #64748b;
+    color: var(--axi-muted);
 }
 
 .note-row p {
@@ -1195,11 +1195,11 @@ a, .btn-link {
 }
 
 .empty-state {
-    background: #ffffff;
-    border: 1px solid #e5e7eb;
+    background: var(--axi-surface);
+    border: 1px solid var(--axi-border);
     border-radius: 8px;
     padding: 1rem;
-    color: #64748b;
+    color: var(--axi-muted);
 }
 
 .passport-workspace {
@@ -1284,8 +1284,8 @@ a, .btn-link {
 }
 
 .insight-card {
-    background: #ffffff;
-    border: 1px solid #dbe3ef;
+    background: var(--axi-surface);
+    border: 1px solid var(--axi-border);
     border-radius: 8px;
     box-shadow: 0 10px 26px rgba(15, 23, 42, 0.05);
     display: grid;
@@ -1304,13 +1304,13 @@ a, .btn-link {
 }
 
 .insight-card p {
-    color: #64748b;
+    color: var(--axi-muted);
     margin: 0;
 }
 
 .passport-section {
-    background: #ffffff;
-    border: 1px solid #dbe3ef;
+    background: var(--axi-surface);
+    border: 1px solid var(--axi-border);
     border-radius: 8px;
     box-shadow: 0 10px 28px rgba(15, 23, 42, 0.05);
     display: grid;
@@ -1348,8 +1348,8 @@ a, .btn-link {
 }
 
 .passport-metric {
-    background: #f8fafc;
-    border: 1px solid #e2e8f0;
+    background: var(--axi-bg);
+    border: 1px solid var(--axi-border);
     border-radius: 8px;
     display: grid;
     gap: 0.45rem;
@@ -1361,7 +1361,7 @@ a, .btn-link {
 .data-table span,
 .chart-row span,
 .skill-row small {
-    color: #64748b;
+    color: var(--axi-muted);
     font-size: 0.78rem;
 }
 
@@ -1389,8 +1389,8 @@ a, .btn-link {
 }
 
 .info-tile {
-    background: #f8fafc;
-    border: 1px solid #e2e8f0;
+    background: var(--axi-bg);
+    border: 1px solid var(--axi-border);
     border-radius: 8px;
     display: grid;
     gap: 0.25rem;
@@ -1409,8 +1409,8 @@ a, .btn-link {
 }
 
 .chart-card {
-    background: #f8fafc;
-    border: 1px solid #e2e8f0;
+    background: var(--axi-bg);
+    border: 1px solid var(--axi-border);
     border-radius: 8px;
     min-height: 10.5rem;
     padding: 0.85rem;
@@ -1455,7 +1455,7 @@ a, .btn-link {
 }
 
 .evidence-tags span {
-    background: #ffffff;
+    background: var(--axi-surface);
     border: 1px solid #fed7aa;
     border-radius: 999px;
     color: #7c2d12;
@@ -1493,7 +1493,7 @@ a, .btn-link {
 
 .data-table div,
 .passport-table div {
-    border: 1px solid #e5e7eb;
+    border: 1px solid var(--axi-border);
     border-radius: 8px;
     display: grid;
     gap: 0.2rem;
@@ -1505,13 +1505,13 @@ a, .btn-link {
 }
 
 .passport-table small {
-    color: #64748b;
+    color: var(--axi-muted);
     grid-column: 1 / -1;
 }
 
 .skill-row {
     align-items: center;
-    border: 1px solid #e5e7eb;
+    border: 1px solid var(--axi-border);
     border-radius: 8px;
     display: grid;
     gap: 0.75rem;
@@ -1562,7 +1562,7 @@ a, .btn-link {
 }
 
 .source-card {
-    border: 1px solid #e5e7eb;
+    border: 1px solid var(--axi-border);
     border-radius: 8px;
     display: grid;
     gap: 0.25rem;
@@ -1581,7 +1581,7 @@ a, .btn-link {
 
 .source-card span,
 .source-card small {
-    color: #64748b;
+    color: var(--axi-muted);
 }
 
 .source-card strong::before {
@@ -1649,8 +1649,8 @@ a, .btn-link {
 }
 
 .behaviour-metric-card {
-    background: #ffffff;
-    border: 1px solid #e2e8f0;
+    background: var(--axi-surface);
+    border: 1px solid var(--axi-border);
     border-radius: 8px;
     display: grid;
     gap: 0.35rem;
@@ -1660,11 +1660,11 @@ a, .btn-link {
 
 .behaviour-metric-card span,
 .behaviour-metric-card small {
-    color: #64748b;
+    color: var(--axi-muted);
 }
 
 .behaviour-metric-card strong {
-    color: #111827;
+    color: var(--axi-text);
     font-size: 1.35rem;
 }
 
@@ -1704,8 +1704,8 @@ a, .btn-link {
 }
 
 .signal-table {
-    background: #ffffff;
-    border: 1px solid #e5e7eb;
+    background: var(--axi-surface);
+    border: 1px solid var(--axi-border);
     border-radius: 8px;
     display: grid;
     gap: 0.55rem;
@@ -1736,7 +1736,7 @@ a, .btn-link {
 }
 
 .signal-row span {
-    color: #64748b;
+    color: var(--axi-muted);
     font-size: 0.8rem;
 }
 
@@ -1769,7 +1769,7 @@ a, .btn-link {
 
 .dashboard-overview .section-heading p,
 .directory-toolbar p {
-    color: #64748b;
+    color: var(--axi-muted);
     margin: 0.25rem 0 0;
 }
 
@@ -1778,7 +1778,7 @@ a, .btn-link {
 }
 
 .metric-tile small {
-    color: #64748b;
+    color: var(--axi-muted);
     display: block;
     margin-top: 0.3rem;
 }
@@ -1795,8 +1795,8 @@ a, .btn-link {
 }
 
 .student-dashboard-card {
-    background: #ffffff;
-    border: 1px solid #dbe3ef;
+    background: var(--axi-surface);
+    border: 1px solid var(--axi-border);
     border-radius: 8px;
     box-shadow: 0 12px 28px rgba(15, 23, 42, 0.05);
     color: inherit;
@@ -1824,7 +1824,7 @@ a, .btn-link {
 }
 
 .student-card-header p {
-    color: #64748b;
+    color: var(--axi-muted);
     margin: 0.25rem 0 0;
 }
 
@@ -1857,14 +1857,14 @@ a, .btn-link {
 
 .student-card-score span,
 .student-card-action span {
-    color: #64748b;
+    color: var(--axi-muted);
     font-size: 0.8rem;
     font-weight: 700;
 }
 
 .student-card-action {
     align-items: center;
-    border-top: 1px solid #e5e7eb;
+    border-top: 1px solid var(--axi-border);
     display: flex;
     gap: 0.75rem;
     justify-content: space-between;
@@ -1876,7 +1876,7 @@ a, .btn-link {
 }
 
 .student-list-table {
-    background: #ffffff;
+    background: var(--axi-surface);
 }
 
 .student-list-table a {
@@ -1888,7 +1888,7 @@ a, .btn-link {
 }
 
 .compact-workflow {
-    border: 1px solid #e5e7eb;
+    border: 1px solid var(--axi-border);
     border-radius: 8px;
     margin-top: 0;
     padding: 1rem;
@@ -1901,7 +1901,7 @@ a, .btn-link {
 
 .student-profile-toolbar {
     align-items: center;
-    color: #64748b;
+    color: var(--axi-muted);
     display: flex;
     flex-wrap: wrap;
     font-size: 0.82rem;
@@ -2000,8 +2000,8 @@ a, .btn-link {
 }
 
 .identity-status-card {
-    background: #f8fafc;
-    border: 1px solid #e2e8f0;
+    background: var(--axi-bg);
+    border: 1px solid var(--axi-border);
     border-radius: 8px;
     display: grid;
     gap: 0.3rem;
@@ -2011,12 +2011,12 @@ a, .btn-link {
 .identity-status-card span,
 .identity-status-card small,
 .tag-section strong {
-    color: #64748b;
+    color: var(--axi-muted);
     font-size: 0.78rem;
 }
 
 .identity-status-card strong {
-    color: #0f172a;
+    color: var(--axi-text);
 }
 
 .profile-chart-grid {
@@ -2066,22 +2066,22 @@ a, .btn-link {
 
 .analytics-table {
     border-collapse: collapse;
-    color: #0f172a;
+    color: var(--axi-text);
     min-width: 100%;
     width: 100%;
 }
 
 .analytics-table th,
 .analytics-table td {
-    border-bottom: 1px solid #e5e7eb;
+    border-bottom: 1px solid var(--axi-border);
     padding: 0.65rem 0.55rem;
     text-align: left;
     vertical-align: top;
 }
 
 .analytics-table th {
-    background: #f8fafc;
-    color: #475569;
+    background: var(--axi-bg);
+    color: var(--axi-muted);
     font-size: 0.75rem;
     letter-spacing: 0;
     text-transform: uppercase;
@@ -2092,7 +2092,7 @@ a, .btn-link {
 }
 
 .analytics-table small {
-    color: #64748b;
+    color: var(--axi-muted);
 }
 
 .compact-job-list {
@@ -2307,7 +2307,7 @@ h1:focus {
 }
 
 .workflow-card {
-    background: #fff;
+    background: var(--axi-surface);
     border: 1px solid #dbe4ea;
     border-radius: 10px;
     box-shadow: 0 12px 30px rgba(15, 23, 42, 0.07);
@@ -2354,11 +2354,11 @@ h1:focus {
 .workflow-card input,
 .workflow-card select,
 .workflow-card textarea {
-    background: #f8fafc;
-    border: 1px solid #cbd5e1;
+    background: var(--axi-bg);
+    border: 1px solid var(--axi-border);
     border-radius: 7px;
     box-sizing: border-box;
-    color: #172033;
+    color: var(--axi-text);
     font: inherit;
     min-width: 0;
     padding: 0.62rem 0.7rem;
@@ -2380,10 +2380,10 @@ h1:focus {
 .workflow-job-row,
 .workflow-app-row {
     align-items: center;
-    background: #f8fafc;
-    border: 1px solid #e2e8f0;
+    background: var(--axi-bg);
+    border: 1px solid var(--axi-border);
     border-radius: 8px;
-    color: #172033;
+    color: var(--axi-text);
     display: flex;
     gap: 1rem;
     justify-content: space-between;
@@ -2419,11 +2419,11 @@ button.workflow-app-row {
 .workflow-job-row small,
 .workflow-app-row small,
 .workflow-history small {
-    color: #64748b;
+    color: var(--axi-muted);
 }
 
 .workflow-action-box {
-    background: #f8fafc;
+    background: var(--axi-bg);
     border: 1px solid #dbe4ea;
     border-radius: 8px;
     display: grid;
@@ -2473,9 +2473,9 @@ button.workflow-app-row {
 }
 
 .application-facts span {
-    background: #f1f5f9;
+    background: var(--axi-bg);
     border-radius: 7px;
-    color: #64748b;
+    color: var(--axi-muted);
     display: grid;
     font-size: 0.75rem;
     padding: 0.7rem;
@@ -2487,8 +2487,8 @@ button.workflow-app-row {
 }
 
 .offer-preview pre {
-    background: #fff;
-    border: 1px solid #e2e8f0;
+    background: var(--axi-surface);
+    border: 1px solid var(--axi-border);
     border-radius: 6px;
     font-family: "Segoe UI", Arial, sans-serif;
     font-size: 0.82rem;
@@ -2515,7 +2515,7 @@ button.workflow-app-row {
 
 .workflow-history span,
 .feedback-note {
-    color: #475569;
+    color: var(--axi-muted);
     font-size: 0.8rem;
 }
 

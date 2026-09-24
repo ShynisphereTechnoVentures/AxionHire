@@ -13,20 +13,22 @@
         </div>
     </div>
 
+    <label for="module-search">Search modules</label>
+    <input id="module-search" class="axi-search" type="search" placeholder="Title or description" @bind="search" @bind:event="oninput" />
     @if (modules == null)
    {
         <div class="loading-state">
             <MudProgressCircular Indeterminate="true" />
         </div>
     }
-    else if (!modules.Any())
+    else if (!FilteredModules.Any())
    {
         <MudAlert Severity="Severity.Info">No modules found.</MudAlert>
     }
     else
    {
         <MudGrid>
-            @foreach (var module in modules.OrderBy(x => x.Order))
+            @foreach (var module in FilteredModules.OrderBy(x => x.Order))
            {
                 <MudItem xs="12" sm="6" md="4">
                     <MudPaper Class="surface-card pa-5">
@@ -61,9 +63,14 @@
 
 @code{
     private List<ModuleModel>? modules;
+    private string search = string.Empty;
+    private IEnumerable<ModuleModel> FilteredModules => (modules ?? []).Where(x =>
+        $"{x.Title} {x.Description}".Contains(search.Trim(), StringComparison.OrdinalIgnoreCase));
 
-    protected override async Task OnInitializedAsync()
+    protected override async Task OnAfterRenderAsync(bool firstRender)
    {
+        if (!firstRender) return;
         modules = await ModuleApiService.GetModulesAsync();
+        StateHasChanged();
     }
 }

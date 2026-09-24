@@ -127,6 +127,8 @@
     private List<CodingProblemSummaryDto> problems = new();
     private List<CodingSubmissionDto> submissions = new();
     private string searchText = string.Empty;
+    [SupplyParameterFromQuery(Name = "q")] public string? Query { get; set; }
+    protected override void OnParametersSet() => searchText = Query ?? string.Empty;
     private string selectedTopic = string.Empty;
     private string selectedDifficulty = string.Empty;
     private bool isLoading = true;

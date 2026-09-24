@@ -42,15 +42,9 @@ public sealed class PracticeLaunchController : ControllerBase
             var response = await _practiceLaunchService.CreateLessonPracticeLaunchAsync(studentUserId, lessonId, cancellationToken);
             return Ok(response);
         }
-        catch (UnauthorizedAccessException ex)
+        catch (UnauthorizedAccessException)
         {
-            trace.Exception(ex);
-            return StatusCode(StatusCodes.Status403Forbidden, ex.Message);
-        }
-        catch (Exception ex)
-        {
-            trace.Exception(ex);
-            return Problem(ex.Message);
+            return Forbid();
         }
     }
 }

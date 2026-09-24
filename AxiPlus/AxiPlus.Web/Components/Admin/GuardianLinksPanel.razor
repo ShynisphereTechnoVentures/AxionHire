@@ -1,0 +1,46 @@
+@using AxiPlus.Web.Services
+@using AxiPlus.Web.Models.AdminPortal
+@inject AuthorizedApiClient Api
+<h2>Guardian access</h2>
+<p>A SuperAdmin creates the Guardian account in Users. Then link it here only after recording consent. Access is limited to progress and attendance.</p>
+<label>Student<select class="form-select" @bind="studentId"><option value="@Guid.Empty">Choose a student</option>@foreach (var student in Students) { <option value="@student.Id">@student.FullName (@student.Email)</option> }</select></label>
+<label>Guardian account email<input class="form-control" type="email" @bind="email" /></label>
+<label>Consent record reference<input class="form-control" maxlength="500" @bind="reference" placeholder="Reference to the recorded consent" /></label>
+<label><input type="checkbox" @bind="consent" /> I verified and recorded consent for this guardian and student.</label>
+<button class="btn btn-primary" disabled="@(busy || !consent || studentId == Guid.Empty)" @onclick="Link">Grant access</button>
+@if (message is not null) { <p role="status">@message</p> }
+@if (links is null) { <p>Loading guardian links…</p> }
+else
+{
+    @foreach (var link in links)
+    {
+        <div class="list-card pa-3 mt-2">
+            <strong>@link.StudentName</strong> · Guardian account @link.GuardianUserId
+            <p>@link.ConsentReference · @link.ConsentedAt.ToLocalTime().ToString("g")</p>
+            @if (link.RevokedAt is null) { <button class="btn btn-outline-danger" disabled="@busy" @onclick="() => Revoke(link.Id)">Revoke access</button> }
+            else { <span>Revoked @link.RevokedAt.Value.ToLocalTime().ToString("g")</span> }
+        </div>
+    }
+}
+@code {
+    [Parameter] public IEnumerable<AdminStudentModel> Students { get; set; } = [];
+    private Guid studentId;
+    private string email = "", reference = "";
+    private bool consent, busy;
+    private string? message;
+    private List<LinkRow>? links;
+    protected override async Task OnAfterRenderAsync(bool firstRender) { if (firstRender) { await Load(); StateHasChanged(); } }
+    private async Task Load() => links = await Api.GetAsync<List<LinkRow>>("api/guardians/links");
+    private async Task Link()
+    {
+        busy = true;
+        try {
+            var result = await Api.PostAsync<Result>("api/guardians/links", new { studentId, guardianEmail = email, consentConfirmed = consent, consentReference = reference });
+            message = result?.Message ?? "Link not saved. Check the Guardian account, consent reference, and existing links.";
+            if (result is not null) { consent = false; reference = ""; await Load(); }
+        } finally { busy = false; }
+    }
+    private async Task Revoke(Guid id) { busy = true; try { message = await Api.SendAsync(HttpMethod.Delete, $"api/guardians/links/{id}") ? "Access revoked." : "Could not revoke access."; await Load(); } finally { busy = false; } }
+    private sealed record Result(string Message);
+    private sealed record LinkRow(Guid Id, Guid GuardianUserId, string StudentName, string ConsentReference, DateTime ConsentedAt, DateTime? RevokedAt);
+}

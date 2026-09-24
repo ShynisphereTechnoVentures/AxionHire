@@ -35,7 +35,7 @@ public sealed class AxiCoreDbContext : DbContext
             entity.HasIndex(x => x.Email).IsUnique();
             entity.Property(x => x.FullName).HasMaxLength(160).IsRequired();
             entity.Property(x => x.Email).HasMaxLength(256).IsRequired();
-            entity.Property(x => x.PasswordHash).HasMaxLength(512).IsRequired();
+            entity.Property(x => x.PasswordHash).HasMaxLength(512).IsRequired().IsConcurrencyToken();
         });
 
         modelBuilder.Entity<AxiCoreRole>(entity =>

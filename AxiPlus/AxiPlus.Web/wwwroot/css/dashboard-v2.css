@@ -7,7 +7,7 @@
 .hero-card{
     padding: 30px;
     border-radius: 18px;
-    background: white;
+    background: var(--axi-surface);
 }
 
 .welcome-text{
@@ -35,7 +35,7 @@
 .kpi-card{
     padding: 24px;
     border-radius: 16px;
-    background: white;
+    background: var(--axi-surface);
     height: 140px;
 }
 
@@ -53,7 +53,7 @@
 
 
 .dashboard-section{
-    background: white;
+    background: var(--axi-surface);
     border-radius: 16px;
 }
 

@@ -14,6 +14,7 @@ public class AppDbContext : DbContext
     }
 
     public DbSet<Student> Students => Set<Student>();
+    public DbSet<GuardianStudentLink> GuardianStudentLinks => Set<GuardianStudentLink>();
 
     public DbSet<Batch> Batches => Set<Batch>();
 
@@ -88,6 +89,9 @@ public class AppDbContext : DbContext
         base.OnModelCreating(builder);
 
         builder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
+        builder.Entity<GuardianStudentLink>().Property(x => x.ConsentReference).HasMaxLength(500);
+        builder.Entity<GuardianStudentLink>().HasIndex(x => new { x.GuardianUserId, x.StudentId })
+            .IsUnique().HasFilter("\"RevokedAt\" IS NULL");
     }
 
     public DbSet<LessonLiveClass> LessonLiveClasses => Set<LessonLiveClass>();

@@ -32,6 +32,8 @@
         </div>
 
         <MudSpacer />
+        @if (userRole is "Student" or "Admin" or "SuperAdmin") { <NotificationBell /> }
+        <button type="button" class="axi-theme-toggle" data-axi-theme-toggle>Theme: system</button>
 
         <MudChip T="string" Color="Color.Default" Variant="Variant.Outlined" Class="role-chip">
             @PortalLabel
@@ -79,6 +81,7 @@
         "AssistantMentor" => "Assistant Mentor Portal",
         "CollegeCoordinator" => "College Portal",
         "Student" => "Student Portal",
+        "Guardian" => "Guardian Portal",
         _ => "Portal"
     };
 

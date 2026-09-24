@@ -2,11 +2,11 @@ namespace AxiForge.Infrastructure.Options;
 
 public sealed class EmailDeliveryOptions
 {
-    public string Mode { get; set; } = "Console";
+    public string Mode { get; set; } = "Disabled";
 
     public string FromEmail { get; set; } = "no-reply@axionora.local";
 
-    public string AppBaseUrl { get; set; } = "http://localhost:5242";
+    public string AppBaseUrl { get; set; } = string.Empty;
 
     public SmtpDeliveryOptions Smtp { get; set; } = new();
 }

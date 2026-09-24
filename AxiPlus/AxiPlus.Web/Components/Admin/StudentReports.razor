@@ -1,0 +1,13 @@
+@using AxiPlus.Web.Models.AdminPortal
+<AxiCore.UI.ReportTable Title="Attendance and learning progress" FileName="student-progress.csv" Headers="ProgressHeaders" Rows="ProgressRows" />
+<AxiCore.UI.ReportTable Title="Billing accounts" FileName="billing-accounts.csv" Headers="BillingHeaders" Rows="BillingRows" />
+<p class="axi-muted">Reports show the current loaded student records. Test payments are not real revenue.</p>
+@code {
+    [Parameter] public IEnumerable<AdminStudentModel> Students { get; set; } = [];
+    private static readonly string[] ProgressHeaders = ["Student", "Email", "Batch", "Track", "Progress %", "Attendance %"];
+    private static readonly string[] BillingHeaders = ["Student", "Email", "Status", "Monthly fee INR", "Next due UTC", "Grace ends UTC"];
+    private IReadOnlyList<string[]> ProgressRows => Students.Select(x => new[] { x.FullName, x.Email, x.BatchName, x.TrackName,
+        x.ProgressPercentage.ToString(System.Globalization.CultureInfo.InvariantCulture), x.AttendancePercentage.ToString(System.Globalization.CultureInfo.InvariantCulture) }).ToList();
+    private IReadOnlyList<string[]> BillingRows => Students.Select(x => new[] { x.FullName, x.Email, x.BillingStatus.ToString(),
+        x.MonthlyFee.ToString(System.Globalization.CultureInfo.InvariantCulture), x.NextDueDate?.ToString("u") ?? "", x.GraceEndsAt?.ToString("u") ?? "" }).ToList();
+}

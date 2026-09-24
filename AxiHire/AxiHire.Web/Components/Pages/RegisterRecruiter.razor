@@ -1,0 +1,59 @@
+@page "/register/recruiter"
+@rendermode InteractiveServer
+@using AxiHire.Application.DTOs
+@using AxiHire.Web.Services
+@inject AxiHireApiClient Api
+<PageTitle>Create recruiter account · AxiHire</PageTitle>
+<section class="hire-auth-page">
+    <div class="hire-auth-visual">
+        <p class="hire-auth-eyebrow">Recruiter access</p>
+        <h1>Build your hiring workspace.</h1>
+        <p>Create an account for your organization to manage jobs, applications, and interviews.</p>
+        <p>Student profiles remain protected by their sharing choices. Organization verification is separate from registration.</p>
+    </div>
+    <article class="hire-auth-card">
+        <h2>Create recruiter account</h2>
+        @if (created)
+        {
+            <p role="status">Your account is ready. Choose Employer and sign in with your email and password.</p>
+            <a class="primary-action" href="/login">Go to login</a>
+        }
+        else
+        {
+            <EditForm Model="form" OnValidSubmit="Register" class="hire-auth-form" FormName="recruiter-registration">
+                <DataAnnotationsValidator />
+                <ValidationSummary />
+                <label>Full name<InputText @bind-Value="form.FullName" autocomplete="name" maxlength="160" /></label>
+                <label>Organization name<InputText @bind-Value="form.OrganizationName" autocomplete="organization" maxlength="160" /></label>
+                <label>Work email<InputText @bind-Value="form.Email" type="email" autocomplete="email" maxlength="240" /></label>
+                <label>Password<InputText @bind-Value="form.Password" type="password" autocomplete="new-password" minlength="12" maxlength="128" /></label>
+                <label>Confirm password<InputText @bind-Value="confirmation" type="password" autocomplete="new-password" maxlength="128" /></label>
+                <p>Use at least 12 characters.</p>
+                @if (!string.IsNullOrEmpty(error)) { <div class="hire-auth-alert" role="alert">@error</div> }
+                <button type="submit" class="hire-login-button" disabled="@busy">@(busy ? "Creating account…" : "Create recruiter account")</button>
+            </EditForm>
+            <p class="hire-auth-footer">Already registered? <a href="/login">Sign in</a></p>
+            <p class="hire-auth-copy">AxiPlus or AxiForge student? Use Student login with your existing email and password.</p>
+        }
+    </article>
+</section>
+@code {
+    private RecruiterRegistrationDto form = new();
+    private string confirmation = "", error = "";
+    private bool busy, created;
+    private async Task Register()
+    {
+        if (busy) return;
+        error = "";
+        if (form.Password != confirmation) { error = "The passwords do not match."; return; }
+        busy = true;
+        try
+        {
+            var result = await Api.RegisterRecruiterAsync(form);
+            created = result is not null;
+            if (!created) error = Api.LastError;
+            else { form.Password = ""; confirmation = ""; }
+        }
+        finally { busy = false; }
+    }
+}

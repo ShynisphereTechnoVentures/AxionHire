@@ -40,6 +40,7 @@ public class AuthController : ControllerBase
     /// Returns a JWT login response when credentials, account status, and student billing access are valid.
     /// </summary>
     [HttpPost("login")]
+    [Microsoft.AspNetCore.Authorization.AllowAnonymous]
     public async Task<IActionResult> Login(LoginRequestDto request)
     {
         using var trace = FunctionTrace.Enter(_logger, nameof(AuthController), nameof(Login));
@@ -59,7 +60,7 @@ public class AuthController : ControllerBase
 
             if (string.IsNullOrWhiteSpace(roleName))
             {
-                return Unauthorized("AxiPlus role is not assigned to this account.");
+                return Unauthorized("Invalid email or password");
             }
 
             var validPassword = BCrypt.Net.BCrypt.Verify(request.Password, user.PasswordHash);
@@ -83,7 +84,7 @@ public class AuthController : ControllerBase
                         x => x.UserId == user.Id &&
                             x.ProductCode == AxiCoreProductCodes.AxiPlus);
 
-                if (!IsActiveAccess(access?.Status))
+                if (!IsActiveAccess(access?.Status) || access?.ExpiresAt <= DateTime.UtcNow)
                 {
                     return Unauthorized(
                         "Your current plan does not include AxiPlus training. Please upgrade to access tracks, batches, lessons, and mentor support.");
@@ -106,8 +107,6 @@ public class AuthController : ControllerBase
                     .FirstOrDefaultAsync(x => x.Student.UserId == user.Id);
 
                 if (billing != null &&
-                    billing.Status != BillingStatus.Active &&
-                    billing.Status != BillingStatus.Trial &&
                     DateTime.UtcNow > billing.GraceEndsAt)
                 {
                     billing.Status = BillingStatus.Locked;
@@ -152,6 +151,7 @@ public class AuthController : ControllerBase
     /// Returns success only when the temporary password matches the local or shared account.
     /// </summary>
     [HttpPost("first-login-reset")]
+    [Microsoft.AspNetCore.Authorization.AllowAnonymous]
     public async Task<IActionResult> ResetFirstLoginPassword(
         FirstLoginPasswordResetRequestDto request)
     {

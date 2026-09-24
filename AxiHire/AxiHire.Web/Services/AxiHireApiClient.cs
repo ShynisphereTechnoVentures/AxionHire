@@ -7,6 +7,12 @@ namespace AxiHire.Web.Services;
 
 public sealed class AxiHireApiClient
 {
+    public sealed record RegistrationResult(string Message);
+    public Task<RegistrationResult?> RegisterRecruiterAsync(RecruiterRegistrationDto request) =>
+        SendAsync<RegistrationResult>(HttpMethod.Post, "api/auth/register-recruiter", request);
+    public sealed record CalendarSyncResult(string Message);
+    public Task<CalendarSyncResult?> SyncGoogleCalendarAsync(Guid applicationId) =>
+        SendAsync<CalendarSyncResult>(HttpMethod.Post, $"api/applications/{applicationId}/interview/google-calendar", new { });
     private readonly HttpClient _httpClient;
 
     public string LastError { get; private set; } = string.Empty;

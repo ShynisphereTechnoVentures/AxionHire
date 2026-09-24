@@ -15,7 +15,7 @@ public static class UserEndpoints
     public static void MapUserEndpoints(
         this WebApplication app)
     {
-        var group = app.MapGroup("/api/users");
+        var group = app.MapGroup("/api/users").RequireAuthorization(policy => policy.RequireRole("SuperAdmin"));
         group.AddEndpointFilter<FunctionTraceEndpointFilter>();
 
         // CREATE USER
@@ -181,6 +181,7 @@ public static class UserEndpoints
             4 => "AssistantMentor",
             5 => "Student",
             6 => "CollegeCoordinator",
+            7 => "Guardian",
             _ => "Student"
         };
 
@@ -196,6 +197,7 @@ public static class UserEndpoints
             "AssistantMentor" => 4,
             "Student" => 5,
             "CollegeCoordinator" => 6,
+            "Guardian" => 7,
             _ => 0
         };
 

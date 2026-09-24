@@ -198,6 +198,8 @@
                         <label>Feedback<textarea rows="2" @bind="interviewUpdate.Feedback"></textarea></label>
                     </div>
                     <button class="primary-action" @onclick="UpdateInterviewAsync">Update interview</button>
+                    <button class="secondary-action" @onclick="SyncCalendarAsync">Sync to Google Calendar</button>
+                    <p class="muted">Sync the saved schedule after changes. Calendar edits do not change AxiHire.</p>
                     <p class="muted">Candidate update: @Label(selectedApplication.Interview.CandidateStatus) — @selectedApplication.Interview.CandidateFeedback</p>
                 </div>
             }
@@ -345,6 +347,13 @@
         if (selectedApplication == null) return;
         var updated = await ApiClient.ScheduleInterviewAsync(selectedApplication.Id, interviewRequest);
         message = updated == null ? ApiClient.LastError : "Interview schedule saved.";
+    });
+
+    private async Task SyncCalendarAsync() => await RunAsync(async () =>
+    {
+        if (selectedApplication is null) return;
+        var result = await ApiClient.SyncGoogleCalendarAsync(selectedApplication.Id);
+        message = result?.Message ?? ApiClient.LastError;
     });
 
     private async Task UpdateInterviewAsync() => await RunAsync(async () =>

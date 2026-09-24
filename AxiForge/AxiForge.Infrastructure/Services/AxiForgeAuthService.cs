@@ -15,6 +15,28 @@ namespace AxiForge.Infrastructure.Services;
 
 public sealed class AxiForgeAuthService : IAuthService
 {
+    public async Task<bool> CompletePasswordResetAsync(CompletePasswordResetRequestDto request, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(request.NewPassword) || request.NewPassword.Length < 12 ||
+            Encoding.UTF8.GetByteCount(request.NewPassword) > 72) return false;
+        var userId = ValidatePurposeToken(request.Token, "password-reset");
+        if (userId is null) return false;
+        var account = await _context.Users.FirstOrDefaultAsync(x => x.Id == userId && x.IsActive, cancellationToken);
+        if (account is null) return false;
+        var stamp = new JwtSecurityTokenHandler().ReadJwtToken(request.Token).Claims
+            .FirstOrDefault(x => x.Type == "password_stamp")?.Value;
+        var expected = PasswordStamp(account.PasswordHash);
+        if (stamp is null || !System.Security.Cryptography.CryptographicOperations.FixedTimeEquals(
+                Encoding.UTF8.GetBytes(stamp), Encoding.UTF8.GetBytes(expected))) return false;
+        account.PasswordHash = BCrypt.Net.BCrypt.HashPassword(request.NewPassword);
+        account.MustResetPassword = false;
+        try { await _context.SaveChangesAsync(cancellationToken); }
+        catch (DbUpdateConcurrencyException) { return false; }
+        return true;
+    }
+
+    private static string PasswordStamp(string hash) =>
+        Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(Encoding.UTF8.GetBytes(hash)));
     private readonly AxiCoreDbContext _context;
     private readonly IConfiguration _configuration;
     private readonly ILaunchTokenService _launchTokenService;
@@ -61,6 +83,7 @@ public sealed class AxiForgeAuthService : IAuthService
                 .AnyAsync(
                     x => x.UserId == account.Id &&
                         x.ProductCode == AxiCoreProductCodes.AxiForge &&
+                        (x.ExpiresAt == null || x.ExpiresAt > DateTime.UtcNow) &&
                         (x.Status == AxiCoreProductAccessStatuses.Active ||
                             x.Status == AxiCoreProductAccessStatuses.Trial),
                     cancellationToken);
@@ -131,8 +154,8 @@ public sealed class AxiForgeAuthService : IAuthService
     }
 
     /// <summary>
-    /// Authenticates an AxiPlus-launched student into AxiForge with a local linked account.
-    /// Returns a JWT response so child accounts can continue directly from AxiPlus into coding practice.
+    /// Authenticates an AxiPlus launch against the existing shared identity and product entitlement.
+    /// Never provisions accounts or grants access from a launch token.
     /// </summary>
     public async Task<AuthResponseDto?> LoginFromLaunchAsync(string token, CancellationToken cancellationToken)
     {
@@ -145,30 +168,16 @@ public sealed class AxiForgeAuthService : IAuthService
                 return null;
             }
 
-            var email = $"axiplus.child.{launch.StudentId}@axionora.local".ToLowerInvariant();
-            var account = await _context.Users
-                .FirstOrDefaultAsync(x => x.Email == email, cancellationToken);
+            if (!Guid.TryParse(launch.StudentId, out var coreUserId)) return null;
+            var account = await _context.Users.FirstOrDefaultAsync(
+                x => x.Id == coreUserId && x.IsActive && !x.MustResetPassword, cancellationToken);
+            if (account is null || !await _context.UserProductAccess.AnyAsync(
+                x => x.UserId == coreUserId && x.ProductCode == AxiCoreProductCodes.AxiForge &&
+                        (x.ExpiresAt == null || x.ExpiresAt > DateTime.UtcNow) &&
+                    (x.Status == AxiCoreProductAccessStatuses.Active || x.Status == AxiCoreProductAccessStatuses.Trial),
+                cancellationToken)) return null;
 
-            if (account == null)
-            {
-                account = new AxiCoreUser
-                {
-                    FullName = $"AxiPlus Student {launch.StudentId[..8]}",
-                    Email = email,
-                    PasswordHash = BCrypt.Net.BCrypt.HashPassword(Guid.NewGuid().ToString("N")),
-                    CreatedAt = DateTime.UtcNow,
-                    LastLoginAt = DateTime.UtcNow
-                };
-
-                _context.Users.Add(account);
-            }
-            else
-            {
-                account.LastLoginAt = DateTime.UtcNow;
-            }
-
-            await EnsureRoleAsync(account.Id, AxiCoreRoleNames.Student, cancellationToken);
-            EnsureProductAccess(account.Id, AxiCoreProductCodes.AxiForge);
+            account.LastLoginAt = DateTime.UtcNow;
             await _context.SaveChangesAsync(cancellationToken);
             return CreateResponse(account);
         }
@@ -341,7 +350,7 @@ public sealed class AxiForgeAuthService : IAuthService
         {
             return new AuthResponseDto
             {
-                Token = CreateToken(account),
+                Token = account.MustResetPassword ? string.Empty : CreateToken(account),
                 Email = account.Email,
                 FullName = account.FullName,
                 Role = AxiCoreRoleNames.Student,
@@ -409,7 +418,8 @@ public sealed class AxiForgeAuthService : IAuthService
             {
                 new Claim(ClaimTypes.NameIdentifier, account.Id.ToString()),
                 new Claim(ClaimTypes.Email, account.Email),
-                new Claim("purpose", purpose)
+                new Claim("purpose", purpose),
+                new Claim("password_stamp", PasswordStamp(account.PasswordHash))
             };
 
             var token = new JwtSecurityToken(
@@ -458,7 +468,10 @@ public sealed class AxiForgeAuthService : IAuthService
     /// </summary>
     private string BuildAppLink(string path, string token)
     {
-        const string baseUrl = "http://localhost:5242";
+        var baseUrl = _configuration["EmailDelivery:AppBaseUrl"];
+        if (!Uri.TryCreate(baseUrl, UriKind.Absolute, out var uri) ||
+            (uri.Scheme != "https" && !(uri.IsLoopback && uri.Scheme == "http")))
+            throw new InvalidOperationException("EmailDelivery:AppBaseUrl must be an HTTPS URL (HTTP is allowed only for localhost).");
         return $"{baseUrl.TrimEnd('/')}{path}?token={Uri.EscapeDataString(token)}";
     }
 

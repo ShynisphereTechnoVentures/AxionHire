@@ -25,8 +25,7 @@ public class ModuleApiService
     /// </summary>
     public async Task<List<ModuleModel>> GetModulesAsync()
     {
-        var result = await _httpClient
-            .GetFromJsonAsync<List<ModuleModel>>("api/module");
+        var result = await _apiClient.GetAsync<List<ModuleModel>>("api/module");
 
         return result ?? new List<ModuleModel>();
     }

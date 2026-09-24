@@ -14,6 +14,8 @@
         </div>
     </div>
 
+    <label for="module-search">Search your modules</label>
+    <input id="module-search" class="axi-search" type="search" placeholder="Title or description" @bind="search" @bind:event="oninput" />
     @if (modules == null)
    {
         <div class="loading-state">
@@ -22,8 +24,9 @@
     }
     else
    {
+        @if (!FilteredModules.Any()) { <p class="axi-empty" role="status">@(modules.Count == 0 ? "No modules have been assigned yet." : "No modules match your search.")</p> }
         <MudGrid Class="student-module-grid">
-            @foreach (var module in modules)
+            @foreach (var module in FilteredModules)
            {
                 <MudItem xs="12" sm="6" md="4" Class="student-module-grid-item">
                     <MudPaper Class="surface-card pa-5 student-module-card">
@@ -78,6 +81,9 @@
 
 @code{
     private List<StudentModuleModel>? modules;
+    private string search = string.Empty;
+    private IEnumerable<StudentModuleModel> FilteredModules => (modules ?? []).Where(x =>
+        $"{x.Title} {x.Description}".Contains(search.Trim(), StringComparison.OrdinalIgnoreCase));
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
    {

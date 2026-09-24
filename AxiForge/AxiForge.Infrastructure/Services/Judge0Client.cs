@@ -33,7 +33,7 @@ public sealed class Judge0Client : IJudge0Client
     }
 
     /// <summary>
-    /// Executes a coding submission through Judge0 when configured, otherwise through the local regression evaluator.
+    /// Executes a coding submission through Judge0 when configured; otherwise returns an unavailable verdict without grading.
     /// Returns aggregate verdict data with runtime, memory, token, and error details captured for storage.
     /// </summary>
     public async Task<CodingSubmissionDto> ExecuteAsync(
@@ -94,7 +94,7 @@ public sealed class Judge0Client : IJudge0Client
                 Output = string.Join(Environment.NewLine, outputLines),
                 Error = BuildError(firstFailure),
                 RuntimeMilliseconds = results.Sum(GetRuntimeMilliseconds),
-                MemoryKb = results.Max(x => x.Memory ?? 0),
+                MemoryKb = results.Count == 0 ? 0 : results.Max(x => x.Memory ?? 0),
                 PassedTests = passed,
                 TotalTests = total,
                 Judge0Tokens = string.Join(",", results.Select(x => x.Token).Where(x => !string.IsNullOrWhiteSpace(x))),
@@ -263,30 +263,15 @@ public sealed class Judge0Client : IJudge0Client
         CreateSubmissionRequestDto request,
         IReadOnlyList<CodingTestCaseDto> testCases)
     {
-        var passed = testCases.Count(testCase =>
-            request.SourceCode.Contains(
-                testCase.ExpectedOutput,
-                StringComparison.OrdinalIgnoreCase));
-
-        var total = testCases.Count;
-        var accepted = total > 0 && passed == total;
-
         return new CodingSubmissionDto
         {
             Language = request.Language,
-            LanguageId = 0,
-            Status = accepted ? "Accepted" : "Wrong Answer",
-            Output = accepted
-                ? "All local validation checks passed."
-                : $"{passed}/{total} local validation checks passed.",
-            Error = string.Empty,
-            RuntimeMilliseconds = 0,
-            MemoryKb = 0,
-            PassedTests = passed,
-            TotalTests = total
+            Status = "Judge Unavailable",
+            Error = "Code execution is unavailable. No tests were run and no progress was awarded.",
+            PassedTests = 0,
+            TotalTests = testCases.Count
         };
     }
-
     private sealed record Judge0SubmissionRequest(
         [property: JsonPropertyName("source_code")] string SourceCode,
         [property: JsonPropertyName("language_id")] int LanguageId,

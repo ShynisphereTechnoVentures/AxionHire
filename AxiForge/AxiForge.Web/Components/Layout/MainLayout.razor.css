@@ -4,8 +4,8 @@
 
 .forge-top-nav {
     align-items: center;
-    background: #ffffff;
-    border-bottom: 1px solid #e5e7eb;
+    background: var(--axi-surface);
+    border-bottom: 1px solid var(--axi-border);
     display: grid;
     gap: 18px;
     grid-template-columns: 200px minmax(320px, 1fr) auto;
@@ -30,7 +30,7 @@
 
 .forge-brand a,
 .forge-main-tabs a {
-    color: #111827;
+    color: var(--axi-text);
     text-decoration: none;
 }
 
@@ -66,7 +66,7 @@
 }
 
 .forge-top-actions input {
-    background: #f3f4f6;
+    background: var(--axi-bg);
     border: 0;
     border-radius: 999px;
     height: 34px;
@@ -94,10 +94,10 @@
 }
 
 .top-logout {
-    background: #f3f4f6;
+    background: var(--axi-bg);
     border: 0;
     border-radius: 8px;
-    color: #111827;
+    color: var(--axi-text);
     cursor: pointer;
     font-size: 13px;
     font-weight: 700;
@@ -109,7 +109,7 @@
 }
 
 .forge-main {
-    background: #ffffff;
+    background: var(--axi-surface);
     min-width: 0;
 }
 

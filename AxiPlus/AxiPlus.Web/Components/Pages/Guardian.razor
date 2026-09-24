@@ -1,0 +1,32 @@
+@page "/guardian"
+@using AxiPlus.Web.Services
+@inject AuthorizedApiClient Api
+<PageTitle>Guardian · AxiPlus</PageTitle>
+<AxiCore.UI.DashboardShell Title="Student progress" Eyebrow="Guardian" Description="A read-only view of progress and attendance, shared with consent.">
+    @if (loading) { <p role="status">Loading linked students…</p> }
+    else if (students is null) { <p role="alert">Unable to load. Sign in with your Guardian account and try again.</p> }
+    else if (students.Count == 0) { <p class="axi-empty">No active student links. An administrator can link a student after consent.</p> }
+    else
+    {
+        <div class="axi-kpi-grid">
+        @foreach (var student in students)
+        {
+            <section class="surface-card pa-5">
+                <h2>@student.FullName</h2>
+                <p>Learning progress: @student.ProgressPercentage.ToString("0")%</p>
+                <progress value="@student.ProgressPercentage" max="100" aria-label="@($"{student.FullName} learning progress")"></progress>
+                <p>@student.CompletedModules of @student.TotalModules modules completed</p>
+                <p>Attendance: @student.AttendedSessions of @student.RecordedSessions recorded sessions</p>
+            </section>
+        }
+        </div>
+    }
+    <button class="btn btn-outline-primary mt-3" @onclick="Load" disabled="@loading">Refresh</button>
+</AxiCore.UI.DashboardShell>
+@code {
+    private bool loading = true;
+    private List<Progress>? students;
+    protected override async Task OnAfterRenderAsync(bool firstRender) { if (firstRender) { await Load(); StateHasChanged(); } }
+    private async Task Load() { loading = true; try { students = await Api.GetAsync<List<Progress>>("api/guardians/me/students"); } finally { loading = false; } }
+    public sealed record Progress(Guid StudentId, string FullName, decimal ProgressPercentage, int CompletedModules, int TotalModules, int AttendedSessions, int RecordedSessions);
+}

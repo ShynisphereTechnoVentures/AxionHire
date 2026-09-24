@@ -57,7 +57,7 @@ public static class TrackEndpoints
            await context.SaveChangesAsync();
 
            return Results.Ok();
-       });
+       }).RequireAuthorization(policy => policy.RequireRole("Admin", "SuperAdmin"));
 
         // GET TRACKS
         group.MapGet("/", async (

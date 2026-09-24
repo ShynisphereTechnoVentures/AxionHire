@@ -16,10 +16,10 @@ internal static class FullStackCurriculumSeedData
         {
             new TrackDefinition(
                 0,
-                "Professional & Digital Foundations",
-                ["Foundation"],
+                "Foundation Track",
+                ["Foundation", "Professional & Digital Foundations"],
                 "Foundation",
-                "FDN-",
+                "FDT",
                 "Entry-level technology learner",
                 "4 weeks",
                 "Build learning habits, computational thinking, tool confidence, communication, and evidence discipline before specialization.",

@@ -1,3 +1,5 @@
+using AxiCore.Api;
+using AxiHire.API.Services;
 using AxiCore.Security;
 using AxiCore.Diagnostics;
 using AxiCore.Persistence;
@@ -18,6 +20,8 @@ using System.Text;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.Services.AddScoped<SharedStudentLogin>();
+builder.Services.AddHttpClient<GoogleInterviewCalendar>(client => client.Timeout = TimeSpan.FromSeconds(20));
 ProductionSecretGuard.Validate(builder.Environment.IsProduction(),
     ("Jwt:Key", builder.Configuration["Jwt:Key"], 48),
     ("IntegrationEvents:ApiKey", builder.Configuration["IntegrationEvents:ApiKey"], 32),
@@ -39,7 +43,16 @@ builder.Services.AddEndpointsApiExplorer();
 var jwtKey = builder.Configuration["Jwt:Key"] ?? throw new InvalidOperationException("Jwt:Key is required.");
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(options =>
 {
-    options.TokenValidationParameters = new TokenValidationParameters
+    options.Events = new JwtBearerEvents
+        {
+            OnTokenValidated = context =>
+            {
+                if (context.Principal?.HasClaim(claim => claim.Type == "purpose") == true)
+                    context.Fail("Purpose-specific tokens cannot authenticate API requests.");
+                return Task.CompletedTask;
+            }
+        };
+        options.TokenValidationParameters = new TokenValidationParameters
     {
         ValidateIssuer = true,
         ValidateAudience = true,
@@ -51,7 +64,12 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJw
         ClockSkew = TimeSpan.FromMinutes(1)
     };
 });
-builder.Services.AddAuthorization();
+builder.Services.AddAuthorization(options =>
+{
+    options.FallbackPolicy = new Microsoft.AspNetCore.Authorization.AuthorizationPolicyBuilder()
+        .RequireAuthenticatedUser()
+        .Build();
+});
 
 var dataProtectionPath = ResolveDataProtectionKeysPath(builder, "AxiHire.API");
 
@@ -69,8 +87,13 @@ builder.Services.AddAxiHireInfrastructure(builder.Configuration);
 builder.Services.Configure<ForwardedHeadersOptions>(options =>
 {
     options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
-    options.KnownNetworks.Clear();
-    options.KnownProxies.Clear();
+    // Preserve framework loopback defaults and trust only explicitly configured additional proxies.
+    foreach (var proxy in builder.Configuration.GetSection("ReverseProxy:KnownProxies").GetChildren())
+    {
+        if (!System.Net.IPAddress.TryParse(proxy.Value, out var address))
+            throw new InvalidOperationException("ReverseProxy:KnownProxies must contain valid IP addresses.");
+        options.KnownProxies.Add(address);
+    }
 });
 
 builder.Services.AddCors(options =>
@@ -89,8 +112,14 @@ builder.Services.AddCors(options =>
     });
 });
 
-var app = builder.Build();
+builder.Services.AddAuthenticationRateLimiting();
+builder.Services.AddApiErrorHandling();
 
+var app = builder.Build();
+app.MapInterviewCalendar();
+app.UseApiErrorHandling();
+
+if (builder.Configuration.GetValue("Database:InitializeOnStartup", true))
 using (var scope = app.Services.CreateScope())
 {
     var coreContext = scope.ServiceProvider.GetRequiredService<AxiCoreDbContext>();
@@ -116,6 +145,7 @@ app.UseForwardedHeaders();
 app.UseCors("AxiHireWeb");
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseRateLimiter();
 
 if (!app.Environment.IsDevelopment())
 {
@@ -127,14 +157,22 @@ app.MapGet("/api/health", () => Results.Ok(new
     product = "AxiHire",
     status = "Healthy",
     utc = DateTime.UtcNow
-}));
+})).AllowAnonymous();
 
 app.MapPost("/api/auth/login", async (
     AxiHireLoginRequestDto request,
     AxiHireDbContext hireContext,
+    SharedStudentLogin studentLogin,
     IConfiguration configuration,
     CancellationToken cancellationToken) =>
 {
+    if (string.Equals(request.Role?.Trim(), "Student", StringComparison.OrdinalIgnoreCase))
+    {
+        var student = await studentLogin.LoginAsync(request.LoginId, request.Password, cancellationToken);
+        return student is null ? Results.Unauthorized() : Results.Ok(ToLoginDto(student, configuration));
+    }
+    if (!string.Equals(request.Role?.Trim(), "Employer", StringComparison.OrdinalIgnoreCase) &&
+        !string.Equals(request.Role?.Trim(), "Admin", StringComparison.OrdinalIgnoreCase)) return Results.Unauthorized();
     var credential = await FindCredentialAsync(hireContext, request.LoginId, request.Role, cancellationToken);
 
     if (credential == null ||
@@ -147,18 +185,57 @@ app.MapPost("/api/auth/login", async (
         return Results.Unauthorized();
     }
 
+    if (AxiHireCredentialHasher.NeedsRehash(credential.PasswordHash))
+        AxiHireCredentialHasher.SetPassword(credential, request.Password);
     credential.LastLoginAt = DateTime.UtcNow;
     await hireContext.SaveChangesAsync(cancellationToken);
 
     return Results.Ok(ToLoginDto(credential, configuration));
-});
+}).AllowAnonymous();
+
+app.MapPost("/api/auth/register-recruiter", async (
+    RecruiterRegistrationDto request, AxiHireDbContext db, CancellationToken ct) =>
+{
+    var errors = new List<System.ComponentModel.DataAnnotations.ValidationResult>();
+    if (!System.ComponentModel.DataAnnotations.Validator.TryValidateObject(request,
+        new System.ComponentModel.DataAnnotations.ValidationContext(request), errors, true) ||
+        string.IsNullOrWhiteSpace(request.FullName) || string.IsNullOrWhiteSpace(request.OrganizationName))
+        return Results.BadRequest(new { message = "Enter your name, organization, valid email, and a password of 12–128 characters." });
+    var email = request.Email.Trim().ToLowerInvariant();
+    var normalizedEmail = email.ToUpperInvariant();
+    if (await db.AxiHireUserCredentials.AnyAsync(x => x.NormalizedEmail == normalizedEmail && x.Role == "Employer", ct))
+        return Results.Conflict(new { message = "Unable to create an account with this email. Try signing in." });
+    var organization = new RecruiterOrganization { Name = request.OrganizationName.Trim(), ContactEmail = email, IsVerified = false };
+    var credential = new AxiHireUserCredential
+    {
+        Email = email, NormalizedEmail = normalizedEmail, DisplayName = request.FullName.Trim(), Role = "Employer",
+        UserName = "recruiter." + Guid.NewGuid().ToString("N"), RecruiterOrganization = organization, IsActive = true
+    };
+    credential.NormalizedUserName = credential.UserName.ToUpperInvariant();
+    AxiHireCredentialHasher.SetPassword(credential, request.Password);
+    db.AxiHireUserCredentials.Add(credential);
+    try { await db.SaveChangesAsync(ct); }
+    catch (DbUpdateException ex) when (ex.InnerException is Npgsql.PostgresException { SqlState: "23505" })
+    { return Results.Conflict(new { message = "Unable to create an account with this email. Try signing in." }); }
+    return Results.Ok(new { message = "Recruiter account created. Sign in using your email and password." });
+}).AllowAnonymous();
 
 app.MapPost("/api/auth/reset-password", async (
     AxiHireResetPasswordRequestDto request,
     AxiHireDbContext hireContext,
+    SharedStudentLogin studentLogin,
     IConfiguration configuration,
     CancellationToken cancellationToken) =>
 {
+    if (string.Equals(request.Role?.Trim(), "Student", StringComparison.OrdinalIgnoreCase))
+    {
+        if (string.IsNullOrWhiteSpace(request.NewPassword) || request.NewPassword.Length < 12 ||
+            Encoding.UTF8.GetByteCount(request.NewPassword) > 72 || request.NewPassword == request.CurrentPassword)
+            return Results.BadRequest(new { message = "Use a different password with at least 12 characters and at most 72 UTF-8 bytes." });
+        var student = await studentLogin.ChangePasswordAsync(request.LoginId, request.CurrentPassword, request.NewPassword, cancellationToken);
+        return student is null ? Results.Unauthorized() : Results.Ok(ToLoginDto(student, configuration));
+    }
+    if (request.Role is not ("Employer" or "Admin")) return Results.Unauthorized();
     var credential = await FindCredentialAsync(hireContext, request.LoginId, request.Role, cancellationToken);
 
     if (credential == null ||
@@ -187,8 +264,10 @@ app.MapPost("/api/auth/reset-password", async (
     await hireContext.SaveChangesAsync(cancellationToken);
 
     return Results.Ok(ToLoginDto(credential, configuration));
-});
+}).AllowAnonymous();
 
+if (app.Environment.IsDevelopment())
+{
 app.MapGet("/api/demo-logins", async (
     AxiHireDbContext hireContext,
     CancellationToken cancellationToken) =>
@@ -210,7 +289,8 @@ app.MapGet("/api/demo-logins", async (
         .ToListAsync(cancellationToken);
 
     return Results.Ok(credentialLogins);
-});
+}).AllowAnonymous();
+}
 
 app.MapGet("/api/candidates", async (
     ClaimsPrincipal user,
@@ -241,7 +321,7 @@ app.MapGet("/api/passport/{axiCoreUserId:guid}", async (
 {
     var passport = await passportService.GetByAxiCoreUserIdAsync(axiCoreUserId, cancellationToken);
     return passport == null ? Results.NotFound() : Results.Ok(passport);
-});
+}).RequireAuthorization(policy => policy.RequireRole("Admin"));
 
 app.MapPost("/api/passport/{axiCoreUserId:guid}", async (
     Guid axiCoreUserId,
@@ -250,7 +330,7 @@ app.MapPost("/api/passport/{axiCoreUserId:guid}", async (
     CancellationToken cancellationToken) =>
 {
     return Results.Ok(await passportService.SaveAsync(axiCoreUserId, request, cancellationToken));
-});
+}).RequireAuthorization(policy => policy.RequireRole("Admin"));
 
 app.MapGet("/api/passport/candidates/{candidateId:guid}/analytics", async (
     Guid candidateId,
@@ -281,7 +361,7 @@ app.MapGet("/api/passport/users/{axiCoreUserId:guid}/analytics", async (
         cancellationToken);
 
     return analytics == null ? Results.NotFound() : Results.Ok(analytics);
-});
+}).RequireAuthorization(policy => policy.RequireRole("Admin"));
 
 app.MapGet("/api/jobs", async (
     ClaimsPrincipal user,
@@ -367,7 +447,7 @@ app.MapGet("/api/jobs", async (
         applicationCounts.FirstOrDefault(x => x.JobId == job.Id)?.Count ?? 0,
         hiredCounts.FirstOrDefault(x => x.JobId == job.Id)?.Count ?? 0,
         appliedJobIds.Contains(job.Id))).ToList());
-});
+}).AllowAnonymous();
 
 app.MapGet("/api/employer/jobs", async (
     ClaimsPrincipal user,
@@ -657,7 +737,7 @@ app.MapGet("/api/verify/{verificationCode}", async (
 {
     var candidate = await candidateService.VerifyCandidateAccessAsync(verificationCode, cancellationToken);
     return candidate == null ? Results.NotFound() : Results.Ok(candidate);
-});
+}).AllowAnonymous();
 
 app.MapPost("/api/internal/integration-events", async (
     QueueIntegrationEventRequestDto request,
@@ -675,7 +755,7 @@ app.MapPost("/api/internal/integration-events", async (
 
     var eventId = await eventService.EnqueueAsync(request, cancellationToken);
     return Results.Accepted($"/api/internal/integration-events/{eventId}", new { eventId });
-});
+}).AllowAnonymous();
 
 app.MapGet("/api/internal/integration-events", async (
     int take,
@@ -737,9 +817,27 @@ app.MapPost("/api/jobs/{jobId:guid}/fit", async (
 }).RequireAuthorization(policy => policy.RequireRole("Employer"));
 
 app.MapPost("/api/jobs/{jobId:guid}/compare", async (
-    Guid jobId, CandidateComparisonRequestDto request, ITalentPassportService service, CancellationToken cancellationToken) =>
-    Results.Ok(await service.CompareCandidatesAsync(jobId, request, cancellationToken)))
-    .RequireAuthorization(policy => policy.RequireRole("Employer"));
+    Guid jobId, CandidateComparisonRequestDto request, ClaimsPrincipal user,
+    AxiHireDbContext context, ICandidateVerificationService candidateService,
+    ITalentPassportService service, CancellationToken cancellationToken) =>
+{
+    var organizationId = RequiredClaimGuid(user, "organization_id");
+    if (!await context.JobPostings.AnyAsync(
+        x => x.Id == jobId && x.RecruiterOrganizationId == organizationId, cancellationToken))
+        return Results.NotFound();
+
+    if (request.CandidateIds is null || request.CandidateIds.Count == 0 || request.CandidateIds.Count > 50)
+        return Results.BadRequest(new { message = "Select between 1 and 50 candidates." });
+
+    // Check every candidate before scoring any of them; never return a partially authorized comparison.
+    foreach (var candidateId in request.CandidateIds.Distinct())
+    {
+        if (await candidateService.GetCandidateAsync(candidateId, organizationId, cancellationToken) is null)
+            return Results.NotFound();
+    }
+
+    return Results.Ok(await service.CompareCandidatesAsync(jobId, request, cancellationToken));
+}).RequireAuthorization(policy => policy.RequireRole("Employer"));
 app.Run();
 
 /// <summary>

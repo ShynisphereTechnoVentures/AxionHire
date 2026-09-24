@@ -5,59 +5,49 @@ namespace AxiHire.Infrastructure.Security;
 
 public static class AxiHireCredentialHasher
 {
-    /// <summary>
-    /// Hashes password for AxiHireCredentialHasher.
-    /// </summary>
+    private const int Iterations = 600_000;
+    private const string Prefix = "pbkdf2-sha256$";
+
     public static (string Hash, string Salt) HashPassword(string password)
     {
         var salt = RandomNumberGenerator.GetBytes(32);
-        return (HashPassword(password, salt), Convert.ToBase64String(salt));
+        var hash = Rfc2898DeriveBytes.Pbkdf2(password, salt, Iterations, HashAlgorithmName.SHA256, 32);
+        return (Prefix + Iterations + "$" + Convert.ToBase64String(hash), Convert.ToBase64String(salt));
     }
 
-    /// <summary>
-    /// Verifies password for AxiHireCredentialHasher.
-    /// </summary>
+    public static bool NeedsRehash(string storedHash) => !storedHash.StartsWith(Prefix + Iterations + "$", StringComparison.Ordinal);
+
     public static bool VerifyPassword(string password, string storedHash, string storedSalt)
     {
-        if (string.IsNullOrWhiteSpace(password) ||
-            string.IsNullOrWhiteSpace(storedHash) ||
-            string.IsNullOrWhiteSpace(storedSalt))
+        if (string.IsNullOrWhiteSpace(password) || string.IsNullOrWhiteSpace(storedHash) ||
+            string.IsNullOrWhiteSpace(storedSalt)) return false;
+        try
         {
-            return false;
+            var salt = Convert.FromBase64String(storedSalt);
+            if (salt.Length != 32) return false;
+            byte[] computed;
+            byte[] expected;
+            if (storedHash.StartsWith(Prefix, StringComparison.Ordinal))
+            {
+                var parts = storedHash.Split('$');
+                if (parts.Length != 3 || !int.TryParse(parts[1], out var iterations) ||
+                    iterations < 100_000 || iterations > 2_000_000) return false;
+                expected = Convert.FromBase64String(parts[2]);
+                computed = Rfc2898DeriveBytes.Pbkdf2(password, salt, iterations, HashAlgorithmName.SHA256, 32);
+            }
+            else
+            {
+                // Existing credentials are upgraded only after successful password verification.
+                expected = Convert.FromBase64String(storedHash);
+                computed = SHA256.HashData(salt.Concat(Encoding.UTF8.GetBytes(password)).ToArray());
+            }
+            return expected.Length == 32 && CryptographicOperations.FixedTimeEquals(computed, expected);
         }
-
-        var salt = Convert.FromBase64String(storedSalt);
-        var computedHash = HashPassword(password, salt);
-        var computedBytes = Convert.FromBase64String(computedHash);
-        var storedBytes = Convert.FromBase64String(storedHash);
-
-        return computedBytes.Length == storedBytes.Length &&
-            CryptographicOperations.FixedTimeEquals(computedBytes, storedBytes);
+        catch (FormatException) { return false; }
     }
 
-    /// <summary>
-    /// Sets password for AxiHireCredentialHasher.
-    /// </summary>
-    public static void SetPassword(
-        AxiHire.Domain.Entities.AxiHireUserCredential credential,
-        string password)
+    public static void SetPassword(AxiHire.Domain.Entities.AxiHireUserCredential credential, string password)
     {
-        var (hash, salt) = HashPassword(password);
-        credential.PasswordHash = hash;
-        credential.PasswordSalt = salt;
-    }
-
-    /// <summary>
-    /// Hashes password for AxiHireCredentialHasher.
-    /// </summary>
-    private static string HashPassword(string password, byte[] salt)
-    {
-        var passwordBytes = Encoding.UTF8.GetBytes(password);
-        var input = new byte[salt.Length + passwordBytes.Length];
-
-        Buffer.BlockCopy(salt, 0, input, 0, salt.Length);
-        Buffer.BlockCopy(passwordBytes, 0, input, salt.Length, passwordBytes.Length);
-
-        return Convert.ToBase64String(SHA256.HashData(input));
+        (credential.PasswordHash, credential.PasswordSalt) = HashPassword(password);
     }
 }

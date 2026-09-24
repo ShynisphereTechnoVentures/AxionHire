@@ -1,7 +1,7 @@
 html, body {
     font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
-    background: #ffffff;
-    color: #111827;
+    background: var(--axi-surface);
+    color: var(--axi-text);
 }
 
 a, .btn-link {
@@ -77,7 +77,7 @@ h1:focus {
 
 .lead {
     max-width: 720px;
-    color: #475569;
+    color: var(--axi-muted);
     font-size: 18px;
 }
 
@@ -94,7 +94,7 @@ h1:focus {
 }
 
 .form-stack input {
-    border: 1px solid #cbd5e1;
+    border: 1px solid var(--axi-border);
     border-radius: 6px;
     padding: 12px 14px;
 }
@@ -117,9 +117,9 @@ h1:focus {
 
 .secondary,
 .link-button {
-    background: white;
-    border: 1px solid #cbd5e1;
-    color: #0f172a;
+    background: var(--axi-surface);
+    border: 1px solid var(--axi-border);
+    color: var(--axi-text);
 }
 
 .metric-grid {
@@ -130,7 +130,7 @@ h1:focus {
 }
 
 .metric-grid div {
-    border: 1px solid #e2e8f0;
+    border: 1px solid var(--axi-border);
     border-radius: 8px;
     padding: 18px;
 }
@@ -198,7 +198,7 @@ h1:focus {
 }
 
 .auth-home-link {
-    color: #0f172a;
+    color: var(--axi-text);
     display: inline-flex;
     font-weight: 900;
     margin-bottom: 26px;
@@ -222,7 +222,7 @@ h1:focus {
 }
 
 .auth-visual h1 {
-    color: #111827;
+    color: var(--axi-text);
     font-size: 56px;
     line-height: 1.04;
     margin: 0 0 18px;
@@ -245,22 +245,22 @@ h1:focus {
 
 .auth-metrics span {
     background: rgba(255, 255, 255, 0.78);
-    border: 1px solid #e5e7eb;
+    border: 1px solid var(--axi-border);
     border-radius: 8px;
     box-shadow: 0 12px 28px rgba(15, 23, 42, 0.08);
-    color: #64748b;
+    color: var(--axi-muted);
     padding: 16px;
 }
 
 .auth-metrics strong {
-    color: #111827;
+    color: var(--axi-text);
     display: block;
     font-size: 26px;
 }
 
 .auth-card {
     background: rgba(255, 255, 255, 0.94);
-    border: 1px solid #e5e7eb;
+    border: 1px solid var(--axi-border);
     border-radius: 8px;
     box-shadow: 0 24px 70px rgba(15, 23, 42, 0.16);
     padding: 30px;
@@ -273,7 +273,7 @@ h1:focus {
 }
 
 .auth-tabs {
-    background: #f3f4f6;
+    background: var(--axi-bg);
     border-radius: 8px;
     display: grid;
     gap: 4px;
@@ -286,7 +286,7 @@ h1:focus {
     background: transparent;
     border: 0;
     border-radius: 6px;
-    color: #64748b;
+    color: var(--axi-muted);
     cursor: pointer;
     font-size: 13px;
     font-weight: 900;
@@ -305,7 +305,7 @@ h1:focus {
 }
 
 .auth-copy {
-    color: #64748b;
+    color: var(--axi-muted);
     margin: 0 0 22px;
 }
 
@@ -320,14 +320,14 @@ h1:focus {
 }
 
 .auth-form label span {
-    color: #374151;
+    color: var(--axi-text);
     font-size: 13px;
     font-weight: 800;
 }
 
 .auth-form input {
-    background: #f8fafc;
-    border: 1px solid #dbe3ef;
+    background: var(--axi-bg);
+    border: 1px solid var(--axi-border);
     border-radius: 7px;
     height: 46px;
     padding: 0 13px;
@@ -387,9 +387,9 @@ h1:focus {
 }
 
 .problem-list a {
-    border: 1px solid #e2e8f0;
+    border: 1px solid var(--axi-border);
     border-radius: 8px;
-    color: #0f172a;
+    color: var(--axi-text);
     display: flex;
     justify-content: space-between;
     padding: 16px;
@@ -399,7 +399,7 @@ h1:focus {
 .problem-list span,
 .test-case span,
 .result-box span {
-    color: #64748b;
+    color: var(--axi-muted);
 }
 
 .practice-bank {
@@ -485,13 +485,13 @@ h1:focus {
 .topic-cloud button {
     background: transparent;
     border: 0;
-    color: #111827;
+    color: var(--axi-text);
     cursor: pointer;
     padding: 0;
 }
 
 .topic-cloud span {
-    background: #f3f4f6;
+    background: var(--axi-bg);
     border-radius: 999px;
     color: #94a3b8;
     font-size: 12px;
@@ -500,7 +500,7 @@ h1:focus {
 }
 
 .category-pills {
-    border-bottom: 1px solid #e5e7eb;
+    border-bottom: 1px solid var(--axi-border);
     display: flex;
     flex-wrap: wrap;
     gap: 16px;
@@ -509,7 +509,7 @@ h1:focus {
 }
 
 .category-pills button {
-    background: #f3f4f6;
+    background: var(--axi-bg);
     border: 0;
     border-radius: 999px;
     color: #4b5563;
@@ -535,7 +535,7 @@ h1:focus {
 .question-search input,
 .question-toolbar select,
 .company-card input {
-    background: #f3f4f6;
+    background: var(--axi-bg);
     border: 0;
     border-radius: 999px;
     height: 36px;
@@ -544,7 +544,7 @@ h1:focus {
 }
 
 .solved-counter {
-    color: #64748b;
+    color: var(--axi-muted);
     font-size: 14px;
     text-align: right;
 }
@@ -555,15 +555,15 @@ h1:focus {
 }
 
 .empty-state-panel {
-    background: #ffffff;
-    border: 1px dashed #cbd5e1;
+    background: var(--axi-surface);
+    border: 1px dashed var(--axi-border);
     border-radius: 8px;
-    color: #475569;
+    color: var(--axi-muted);
     padding: 28px;
 }
 
 .empty-state-panel h2 {
-    color: #0f172a;
+    color: var(--axi-text);
     font-size: 22px;
     margin: 0 0 8px;
 }
@@ -576,7 +576,7 @@ h1:focus {
 .leetcode-row {
     align-items: center;
     border-radius: 7px;
-    color: #111827;
+    color: var(--axi-text);
     display: grid;
     gap: 12px;
     grid-template-columns: 28px minmax(220px, 1fr) 70px 70px 104px;
@@ -586,11 +586,11 @@ h1:focus {
 }
 
 .leetcode-row:nth-child(odd) {
-    background: #f8fafc;
+    background: var(--axi-bg);
 }
 
 .leetcode-row:hover {
-    background: #f3f4f6;
+    background: var(--axi-bg);
 }
 
 .leetcode-row.solved {
@@ -608,7 +608,7 @@ h1:focus {
 }
 
 .leetcode-row span {
-    color: #64748b;
+    color: var(--axi-muted);
     font-size: 13px;
 }
 
@@ -640,7 +640,7 @@ h1:focus {
 
 .daily-card,
 .company-card {
-    background: #ffffff;
+    background: var(--axi-surface);
     border: 1px solid #f1f5f9;
     border-radius: 8px;
     box-shadow: 0 6px 18px rgba(15, 23, 42, 0.08);
@@ -669,7 +669,7 @@ h1:focus {
 .calendar-grid span {
     align-items: center;
     border-radius: 999px;
-    color: #64748b;
+    color: var(--axi-muted);
     display: inline-flex;
     font-size: 12px;
     height: 24px;
@@ -714,9 +714,9 @@ h1:focus {
 }
 
 .company-tags span {
-    background: #f3f4f6;
+    background: var(--axi-bg);
     border-radius: 999px;
-    color: #64748b;
+    color: var(--axi-muted);
     font-size: 12px;
     padding: 6px 9px;
 }
@@ -731,12 +731,12 @@ h1:focus {
 }
 
 .loading-copy {
-    color: #64748b;
+    color: var(--axi-muted);
     padding: 22px 0;
 }
 
 .study-plan-page {
-    background: #ffffff;
+    background: var(--axi-surface);
     min-height: calc(100vh - 54px);
 }
 
@@ -757,7 +757,7 @@ h1:focus {
 .study-back,
 .lc-icon-button {
     align-items: center;
-    background: #f3f4f6;
+    background: var(--axi-bg);
     border-radius: 6px;
     color: #4b5563;
     display: inline-flex;
@@ -829,14 +829,14 @@ h1:focus {
 }
 
 .study-section {
-    border: 1px solid #e5e7eb;
+    border: 1px solid var(--axi-border);
     border-radius: 8px;
     margin-bottom: 16px;
     overflow: hidden;
 }
 
 .study-section header {
-    background: #f3f4f6;
+    background: var(--axi-bg);
     font-size: 13px;
     font-weight: 700;
     padding: 14px 18px;
@@ -844,12 +844,12 @@ h1:focus {
 
 .study-problem-row {
     align-items: center;
-    background: #ffffff;
-    border-top: 1px solid #e5e7eb;
+    background: var(--axi-surface);
+    border-top: 1px solid var(--axi-border);
     border-left: 0;
     border-right: 0;
     border-bottom: 0;
-    color: #111827;
+    color: var(--axi-text);
     display: grid;
     gap: 14px;
     grid-template-columns: 18px minmax(220px, 1fr) 90px 80px;
@@ -866,7 +866,7 @@ h1:focus {
 }
 
 .study-plan-row:hover {
-    background: #f8fafc;
+    background: var(--axi-bg);
 }
 
 .circle {
@@ -877,7 +877,7 @@ h1:focus {
 }
 
 .solution {
-    color: #6b7280;
+    color: var(--axi-muted);
 }
 
 .study-difficulty-easy {
@@ -925,7 +925,7 @@ h1:focus {
 .related-plan {
     background: transparent;
     border: 0;
-    color: #111827;
+    color: var(--axi-text);
     cursor: pointer;
     font: inherit;
     margin-bottom: 14px;
@@ -937,7 +937,7 @@ h1:focus {
 
 .award-row p,
 .related-plan p {
-    color: #6b7280;
+    color: var(--axi-muted);
     font-size: 13px;
     margin: 4px 0 0;
 }
@@ -950,7 +950,7 @@ h1:focus {
 .lc-ide-topbar {
     align-items: center;
     background: #f7f7f8;
-    border-bottom: 1px solid #e5e7eb;
+    border-bottom: 1px solid var(--axi-border);
     display: flex;
     gap: 10px;
     min-height: 46px;
@@ -984,7 +984,7 @@ h1:focus {
 }
 
 .lc-topbar-title span {
-    color: #64748b;
+    color: var(--axi-muted);
     font-size: 12px;
 }
 
@@ -1043,14 +1043,14 @@ h1:focus {
 .lc-description-pane,
 .lc-code-pane,
 .lc-test-panel {
-    background: #ffffff;
+    background: var(--axi-surface);
     border-radius: 8px;
     overflow: hidden;
 }
 
 .lc-tabs {
     align-items: center;
-    border-bottom: 1px solid #e5e7eb;
+    border-bottom: 1px solid var(--axi-border);
     display: flex;
     gap: 18px;
     min-height: 42px;
@@ -1060,13 +1060,13 @@ h1:focus {
 .lc-tabs button {
     background: transparent;
     border: 0;
-    color: #6b7280;
+    color: var(--axi-muted);
     cursor: pointer;
     min-height: 40px;
 }
 
 .lc-tabs .active {
-    color: #111827;
+    color: var(--axi-text);
     font-weight: 900;
 }
 
@@ -1077,7 +1077,7 @@ h1:focus {
 }
 
 .problem-statement {
-    color: #374151;
+    color: var(--axi-text);
     font-size: 15px;
     line-height: 1.7;
     white-space: pre-wrap;
@@ -1096,7 +1096,7 @@ h1:focus {
 
 .lc-pill,
 .lc-badges span {
-    background: #f3f4f6;
+    background: var(--axi-bg);
     border-radius: 999px;
     font-size: 12px;
     font-weight: 800;
@@ -1108,8 +1108,8 @@ h1:focus {
 }
 
 .lc-example pre {
-    border-left: 3px solid #e5e7eb;
-    color: #374151;
+    border-left: 3px solid var(--axi-border);
+    color: var(--axi-text);
     font-family: Consolas, monospace;
     margin-top: 12px;
     padding-left: 16px;
@@ -1117,7 +1117,7 @@ h1:focus {
 }
 
 .lc-constraints {
-    color: #374151;
+    color: var(--axi-text);
     padding-left: 20px;
 }
 
@@ -1134,7 +1134,7 @@ h1:focus {
 
 .lc-code-header {
     align-items: center;
-    border-bottom: 1px solid #e5e7eb;
+    border-bottom: 1px solid var(--axi-border);
     display: flex;
     gap: 12px;
     padding: 0 14px;
@@ -1184,7 +1184,7 @@ h1:focus {
 .code-line-gutter {
     background: #090d19;
     border-right: 1px solid #1f2937;
-    color: #64748b;
+    color: var(--axi-muted);
     display: grid;
     font-family: Consolas, monospace;
     font-size: 13px;
@@ -1215,7 +1215,7 @@ h1:focus {
 }
 
 .ide-result-panel {
-    background: #ffffff;
+    background: var(--axi-surface);
     border-top-color: #111827;
     min-height: 0;
     overflow-y: auto;
@@ -1229,7 +1229,7 @@ h1:focus {
 .lc-test-tabs button {
     background: transparent;
     border: 0;
-    color: #64748b;
+    color: var(--axi-muted);
     cursor: pointer;
     font-weight: 900;
     min-height: 30px;
@@ -1237,7 +1237,7 @@ h1:focus {
 
 .lc-test-tabs .active {
     border-bottom: 2px solid #111827;
-    color: #111827;
+    color: var(--axi-text);
 }
 
 .lc-empty-result {
@@ -1262,10 +1262,10 @@ h1:focus {
 }
 
 .sample-case-tabs button {
-    background: #f3f4f6;
+    background: var(--axi-bg);
     border: 0;
     border-radius: 999px;
-    color: #475569;
+    color: var(--axi-muted);
     cursor: pointer;
     font-weight: 900;
     min-height: 32px;
@@ -1283,7 +1283,7 @@ h1:focus {
 }
 
 .sample-case-box label {
-    color: #475569;
+    color: var(--axi-muted);
     font-size: 12px;
     font-weight: 900;
     text-transform: uppercase;
@@ -1292,10 +1292,10 @@ h1:focus {
 .sample-case-box pre,
 .console-panel pre,
 .result-box pre {
-    background: #f8fafc;
-    border: 1px solid #e5e7eb;
+    background: var(--axi-bg);
+    border: 1px solid var(--axi-border);
     border-radius: 7px;
-    color: #111827;
+    color: var(--axi-text);
     overflow-x: auto;
     padding: 12px;
     white-space: pre-wrap;
@@ -1319,7 +1319,7 @@ h1:focus {
 }
 
 .result-metrics {
-    color: #475569;
+    color: var(--axi-muted);
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
@@ -1345,7 +1345,7 @@ h1:focus {
 
 .ide-history-row {
     align-items: center;
-    border: 1px solid #e5e7eb;
+    border: 1px solid var(--axi-border);
     border-radius: 8px;
     display: grid;
     gap: 10px;
@@ -1354,7 +1354,7 @@ h1:focus {
 }
 
 .ide-history-row small {
-    color: #64748b;
+    color: var(--axi-muted);
     display: block;
     margin-top: 2px;
 }
@@ -1381,7 +1381,7 @@ h1:focus {
 }
 
 .bank-stats {
-    border: 1px solid #e2e8f0;
+    border: 1px solid var(--axi-border);
     border-radius: 8px;
     min-width: 132px;
     padding: 16px;
@@ -1396,7 +1396,7 @@ h1:focus {
 
 .bank-stats span,
 .solve-link {
-    color: #64748b;
+    color: var(--axi-muted);
 }
 
 .problem-toolbar {
@@ -1409,21 +1409,21 @@ h1:focus {
 .problem-toolbar input,
 .problem-toolbar select,
 .editor-toolbar select {
-    border: 1px solid #cbd5e1;
+    border: 1px solid var(--axi-border);
     border-radius: 6px;
     padding: 11px 12px;
 }
 
 .problem-table {
-    border: 1px solid #e2e8f0;
+    border: 1px solid var(--axi-border);
     border-radius: 8px;
     overflow: hidden;
 }
 
 .problem-table-row {
     align-items: center;
-    border-top: 1px solid #e2e8f0;
-    color: #0f172a;
+    border-top: 1px solid var(--axi-border);
+    color: var(--axi-text);
     display: grid;
     gap: 14px;
     grid-template-columns: minmax(220px, 1fr) 140px 120px 70px;
@@ -1437,8 +1437,8 @@ h1:focus {
 }
 
 .problem-table-row.heading {
-    background: #f8fafc;
-    color: #475569;
+    background: var(--axi-bg);
+    color: var(--axi-muted);
     font-size: 13px;
     font-weight: 700;
     min-height: 44px;
@@ -1471,9 +1471,9 @@ h1:focus {
 }
 
 .empty-state {
-    border: 1px dashed #cbd5e1;
+    border: 1px dashed var(--axi-border);
     border-radius: 8px;
-    color: #64748b;
+    color: var(--axi-muted);
     padding: 28px;
     text-align: center;
 }
@@ -1492,7 +1492,7 @@ h1:focus {
 
 .ide-header {
     align-items: end;
-    border-bottom: 1px solid #e2e8f0;
+    border-bottom: 1px solid var(--axi-border);
     display: flex;
     gap: 18px;
     justify-content: space-between;
@@ -1527,7 +1527,7 @@ h1:focus {
 .problem-pane,
 .editor-pane,
 .submission-panel {
-    border: 1px solid #e2e8f0;
+    border: 1px solid var(--axi-border);
     border-radius: 8px;
     padding: 18px;
 }
@@ -1547,7 +1547,7 @@ h1:focus {
 }
 
 .code-editor {
-    border: 1px solid #cbd5e1;
+    border: 1px solid var(--axi-border);
     border-radius: 8px;
     font-family: Consolas, monospace;
     min-height: 320px;
@@ -1566,7 +1566,7 @@ h1:focus {
 
 .test-case,
 .result-box {
-    border: 1px solid #e2e8f0;
+    border: 1px solid var(--axi-border);
     border-radius: 8px;
     margin: 10px 0;
     padding: 12px;
@@ -1609,29 +1609,29 @@ h1:focus {
 
 .submission-header span,
 .submission-row span {
-    color: #64748b;
+    color: var(--axi-muted);
 }
 
 .submission-row {
-    border-top: 1px solid #e2e8f0;
+    border-top: 1px solid var(--axi-border);
     grid-template-columns: 100px minmax(160px, 1fr) 70px;
     min-height: 42px;
 }
 
 .list-card {
-    border: 1px solid #e2e8f0;
+    border: 1px solid var(--axi-border);
     border-radius: 8px;
     padding: 16px;
 }
 
 .list-card span {
-    color: #64748b;
+    color: var(--axi-muted);
     display: block;
     margin: 4px 0 8px;
 }
 
 .test-case select {
-    border: 1px solid #cbd5e1;
+    border: 1px solid var(--axi-border);
     border-radius: 6px;
     display: block;
     margin-top: 10px;

@@ -24,23 +24,16 @@
     }
     else
     {
-        <div class="page-header">
-            <div>
-                <MudText Typo="Typo.h4">Welcome back, @dashboard.StudentName</MudText>
-                <MudText Typo="Typo.body2">
-                    @dashboard.BatchName / @dashboard.TrackName
-                </MudText>
-            </div>
-
-            <div class="action-row">
+        <AxiCore.UI.DashboardShell Eyebrow="AxiPlus" Title="@($"Welcome back, {dashboard.StudentName}")" Description="@($"{dashboard.BatchName} / {dashboard.TrackName}")">
+            <Actions>
                 <MudButton Variant="Variant.Filled" Color="Color.Primary" Href="/student/modules">
                     Continue Learning
                 </MudButton>
                 <MudButton Variant="Variant.Outlined" Color="Color.Success" Href="/student/liveclasses">
                     Live Classes
                 </MudButton>
-            </div>
-        </div>
+            </Actions>
+        </AxiCore.UI.DashboardShell>
 
         <MudGrid>
             <MudItem xs="12" sm="6" md="3">

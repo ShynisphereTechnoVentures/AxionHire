@@ -1,3 +1,4 @@
+using AxiCore.Api;
 using AxiPlus.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
 using System.Text;
@@ -49,6 +50,7 @@ builder.Services.AddDataProtection()
     .SetApplicationName("AxiPlus.API");
 
 builder.Services.AddScoped<JwtService>();
+builder.Services.AddHttpClient<RazorpayTestGateway>(client => client.Timeout = TimeSpan.FromSeconds(20));
 builder.Services.AddScoped<BatchAllocationService>();
 builder.Services.AddTracedScoped<IDashboardService, DashboardService>();
 builder.Services.AddTracedScoped<IModuleService, ModuleService>();
@@ -61,7 +63,16 @@ builder.Services.Configure<SignedTokenOptions>(
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
    {
-       options.TokenValidationParameters = new TokenValidationParameters
+       options.Events = new JwtBearerEvents
+        {
+            OnTokenValidated = context =>
+            {
+                if (context.Principal?.HasClaim(claim => claim.Type == "purpose") == true)
+                    context.Fail("Purpose-specific tokens cannot authenticate API requests.");
+                return Task.CompletedTask;
+            }
+        };
+        options.TokenValidationParameters = new TokenValidationParameters
        {
            ValidateIssuer = true,
            ValidateAudience = true,
@@ -122,18 +133,31 @@ builder.Services.AddSwaggerGen(options =>
             }
         });
 });
-builder.Services.AddAuthorization();
+builder.Services.AddAuthorization(options =>
+{
+    options.FallbackPolicy = new Microsoft.AspNetCore.Authorization.AuthorizationPolicyBuilder()
+        .RequireAuthenticatedUser()
+        .Build();
+});
 
 builder.Services.Configure<ForwardedHeadersOptions>(options =>
 {
     options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
-    options.KnownNetworks.Clear();
-    options.KnownProxies.Clear();
+    // Preserve framework loopback defaults and trust only explicitly configured additional proxies.
+    foreach (var proxy in builder.Configuration.GetSection("ReverseProxy:KnownProxies").GetChildren())
+    {
+        if (!System.Net.IPAddress.TryParse(proxy.Value, out var address))
+            throw new InvalidOperationException("ReverseProxy:KnownProxies must contain valid IP addresses.");
+        options.KnownProxies.Add(address);
+    }
 });
 
-builder.Services.AddDbContext<AppDbContext>(options =>
+builder.Services.AddSignalR();
+builder.Services.AddScoped<NotificationSaveInterceptor>();
+builder.Services.AddDbContext<AppDbContext>((services, options) =>
     options.UseNpgsql(
-        builder.Configuration.GetConnectionString("DefaultConnection")));
+        builder.Configuration.GetConnectionString("DefaultConnection"))
+        .AddInterceptors(services.GetRequiredService<NotificationSaveInterceptor>()));
 
 builder.Services.AddDbContext<AxiCoreDbContext>(options =>
     options.UseNpgsql(
@@ -189,9 +213,15 @@ builder.Services.AddTracedScoped<IOperationsService, OperationsService>();
 builder.Services.AddTracedScoped<ILessonEditorService, LessonEditorService>();
 builder.Services.AddTracedScoped<IPracticeLaunchService, PracticeLaunchService>();
 builder.Services.AddScoped<AxiCoreAccountProvisioningService>();
+builder.Services.AddScoped<StudentContentAccess>();
+
+builder.Services.AddAuthenticationRateLimiting();
+builder.Services.AddApiErrorHandling();
 
 var app = builder.Build();
+app.UseApiErrorHandling();
 
+if (builder.Configuration.GetValue("Database:InitializeOnStartup", true))
 using (var scope = app.Services.CreateScope())
 {
     var dbContext = scope.ServiceProvider
@@ -232,80 +262,7 @@ using (var scope = app.Services.CreateScope())
             """);
     }
 
-    var axiForgeDbContext = scope.ServiceProvider
-        .GetRequiredService<AxiForgeDbContext>();
-
-    await axiForgeDbContext.Database.EnsureCreatedAsync();
-
-    var axiHireDbContext = scope.ServiceProvider
-        .GetRequiredService<AxiHireDbContext>();
-
-    await axiHireDbContext.Database.EnsureCreatedAsync();
-    await AxiHireSchemaGuard.EnsureAsync(axiHireDbContext);
-    await AxiHireOperationalSchemaGuard.EnsureAsync(axiHireDbContext);
-
-    if (axiForgeDbContext.Database.IsNpgsql())
-    {
-        await axiForgeDbContext.Database.ExecuteSqlRawAsync("""
-            ALTER TABLE "CodingProblems" ADD COLUMN IF NOT EXISTS "InputFormat" text NOT NULL DEFAULT '';
-            ALTER TABLE "CodingProblems" ADD COLUMN IF NOT EXISTS "OutputFormat" text NOT NULL DEFAULT '';
-            ALTER TABLE "CodingProblems" ADD COLUMN IF NOT EXISTS "Constraints" text NOT NULL DEFAULT '';
-            ALTER TABLE "CodingProblems" ADD COLUMN IF NOT EXISTS "Examples" text NOT NULL DEFAULT '';
-            ALTER TABLE "CodingProblems" ADD COLUMN IF NOT EXISTS "Explanation" text NOT NULL DEFAULT '';
-            ALTER TABLE "CodingProblems" ADD COLUMN IF NOT EXISTS "Tags" character varying(500) NOT NULL DEFAULT '';
-            ALTER TABLE "CodingProblems" ADD COLUMN IF NOT EXISTS "StarterCodeByLanguage" text NOT NULL DEFAULT '';
-            ALTER TABLE "CodingProblems" ADD COLUMN IF NOT EXISTS "TimeLimitMilliseconds" integer NOT NULL DEFAULT 1000;
-            ALTER TABLE "CodingProblems" ADD COLUMN IF NOT EXISTS "MemoryLimitKb" integer NOT NULL DEFAULT 262144;
-            ALTER TABLE "CodingProblems" ADD COLUMN IF NOT EXISTS "ClassTags" character varying(500) NOT NULL DEFAULT '';
-            ALTER TABLE "CodingProblems" ADD COLUMN IF NOT EXISTS "CompanyTags" character varying(500) NOT NULL DEFAULT '';
-            ALTER TABLE "CodingProblems" ADD COLUMN IF NOT EXISTS "ApprovalStatus" character varying(80) NOT NULL DEFAULT 'Approved';
-            ALTER TABLE "CodingProblems" ADD COLUMN IF NOT EXISTS "SubmittedForApprovalAt" timestamp with time zone NULL;
-            ALTER TABLE "CodingProblems" ADD COLUMN IF NOT EXISTS "ApprovedAt" timestamp with time zone NULL;
-            ALTER TABLE "CodingProblems" ADD COLUMN IF NOT EXISTS "ApprovedBy" character varying(256) NOT NULL DEFAULT '';
-            ALTER TABLE "CodingProblems" ADD COLUMN IF NOT EXISTS "RejectionReason" text NOT NULL DEFAULT '';
-            ALTER TABLE "CodingSubmissions" ADD COLUMN IF NOT EXISTS "LanguageId" integer NOT NULL DEFAULT 0;
-            ALTER TABLE "CodingSubmissions" ADD COLUMN IF NOT EXISTS "RuntimeMilliseconds" double precision NOT NULL DEFAULT 0;
-            ALTER TABLE "CodingSubmissions" ADD COLUMN IF NOT EXISTS "MemoryKb" integer NOT NULL DEFAULT 0;
-            ALTER TABLE "CodingSubmissions" ADD COLUMN IF NOT EXISTS "Judge0Tokens" text NOT NULL DEFAULT '';
-            ALTER TABLE "CodingSubmissions" ADD COLUMN IF NOT EXISTS "Judge0RawResult" text NOT NULL DEFAULT '';
-            ALTER TABLE "RoadmapTemplates" ADD COLUMN IF NOT EXISTS "ClassTags" character varying(500) NOT NULL DEFAULT '';
-            ALTER TABLE "RoadmapTemplates" ADD COLUMN IF NOT EXISTS "CompanyTags" character varying(500) NOT NULL DEFAULT '';
-            ALTER TABLE "RoadmapTemplates" ADD COLUMN IF NOT EXISTS "ApprovalStatus" character varying(80) NOT NULL DEFAULT 'Approved';
-            ALTER TABLE "RoadmapTemplates" ADD COLUMN IF NOT EXISTS "SubmittedForApprovalAt" timestamp with time zone NULL;
-            ALTER TABLE "RoadmapTemplates" ADD COLUMN IF NOT EXISTS "ApprovedAt" timestamp with time zone NULL;
-            ALTER TABLE "RoadmapTemplates" ADD COLUMN IF NOT EXISTS "ApprovedBy" character varying(256) NOT NULL DEFAULT '';
-            ALTER TABLE "RoadmapTemplates" ADD COLUMN IF NOT EXISTS "RejectionReason" text NOT NULL DEFAULT '';
-            ALTER TABLE "AssessmentTemplates" ADD COLUMN IF NOT EXISTS "ClassTags" character varying(500) NOT NULL DEFAULT '';
-            ALTER TABLE "AssessmentTemplates" ADD COLUMN IF NOT EXISTS "CompanyTags" character varying(500) NOT NULL DEFAULT '';
-            ALTER TABLE "AssessmentTemplates" ADD COLUMN IF NOT EXISTS "ApprovalStatus" character varying(80) NOT NULL DEFAULT 'Approved';
-            ALTER TABLE "AssessmentTemplates" ADD COLUMN IF NOT EXISTS "SubmittedForApprovalAt" timestamp with time zone NULL;
-            ALTER TABLE "AssessmentTemplates" ADD COLUMN IF NOT EXISTS "ApprovedAt" timestamp with time zone NULL;
-            ALTER TABLE "AssessmentTemplates" ADD COLUMN IF NOT EXISTS "ApprovedBy" character varying(256) NOT NULL DEFAULT '';
-            ALTER TABLE "AssessmentTemplates" ADD COLUMN IF NOT EXISTS "RejectionReason" text NOT NULL DEFAULT '';
-            CREATE TABLE IF NOT EXISTS "AdminAuditEntries" (
-                "Id" uuid NOT NULL,
-                "EntityType" character varying(80) NOT NULL,
-                "EntityId" uuid NULL,
-                "Action" character varying(80) NOT NULL,
-                "Summary" character varying(500) NOT NULL,
-                "ActorEmail" character varying(256) NOT NULL,
-                "CreatedAt" timestamp with time zone NOT NULL,
-                CONSTRAINT "PK_AdminAuditEntries" PRIMARY KEY ("Id")
-            );
-            CREATE TABLE IF NOT EXISTS "TaxonomyItems" (
-                "Id" uuid NOT NULL,
-                "Type" character varying(40) NOT NULL,
-                "Name" character varying(160) NOT NULL,
-                "Slug" character varying(180) NOT NULL,
-                "IsActive" boolean NOT NULL,
-                "DisplayOrder" integer NOT NULL,
-                "CreatedAt" timestamp with time zone NOT NULL,
-                CONSTRAINT "PK_TaxonomyItems" PRIMARY KEY ("Id")
-            );
-            CREATE UNIQUE INDEX IF NOT EXISTS "IX_TaxonomyItems_Type_Slug" ON "TaxonomyItems" ("Type", "Slug");
-            CREATE INDEX IF NOT EXISTS "IX_AdminAuditEntries_EntityType_EntityId" ON "AdminAuditEntries" ("EntityType", "EntityId");
-            """);
-    }
+    // Forge and Hire schemas are initialized by their owning APIs or deployment migrations.
 
     var seedDataMode = builder.Configuration["SeedData:Mode"];
     var seedDataDisabled = string.Equals(
@@ -331,15 +288,18 @@ using (var scope = app.Services.CreateScope())
         CancellationToken.None);
 }
 
-app.UseSwagger();
-
-app.UseSwaggerUI();
+if (app.Environment.IsDevelopment())
+{
+    app.UseSwagger();
+    app.UseSwaggerUI();
+}
 app.UseForwardedHeaders();
 app.UseCors("AllowBlazor");
 
 app.UseAuthentication();
 
 app.UseAuthorization();
+app.UseRateLimiter();
 
 app.MapControllers();
 
@@ -356,11 +316,12 @@ app.MapGet("/api/health", () => Results.Ok(new
     product = "AxiPlus",
     status = "Healthy",
     utc = DateTime.UtcNow
-}));
+})).AllowAnonymous();
 
 app.MapUserEndpoints();
 app.MapTrackEndpoints();
 app.MapStudentEndpoints();
+app.MapHub<NotificationHub>("/hubs/notifications");
 app.MapModuleEndpoints();
 
 app.Run();
@@ -410,4 +371,3 @@ static string[] GetAllowedOrigins(
             .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
         : defaults;
 }
-

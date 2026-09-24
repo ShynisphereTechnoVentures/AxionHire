@@ -163,7 +163,7 @@ public static class StudentEndpoints
                 track = selectedTrack.Name,
                batch = allocatedBatch.Name
             });
-        });
+        }).AllowAnonymous();
 
         group.MapGet("/me",
         [Authorize(Roles = "Student")]
@@ -557,77 +557,15 @@ public static class StudentEndpoints
        });
    });
 
+        // Entitlements must be changed by verified payment settlement, never by a client-selected plan.
         group.MapPost("/me/plans/{planCode}",
-        [Authorize(Roles = "Student")]
-        async (
-        string planCode,
-        ClaimsPrincipal user,
-        AppDbContext context,
-        AxiCoreDbContext axiCoreContext,
-        BatchAllocationService batchService,
-        CancellationToken cancellationToken) =>
-   {
-        var student = await GetStudentAsync(user, context);
-
-        if (student == null)
-       {
-            return Results.NotFound();
-        }
-
-        var plan = StudentRegistrationPlan.Find(planCode);
-
-        if (plan == null)
-       {
-            return Results.BadRequest("Plan not found.");
-        }
-
-        var normalizedEmail = student.Email.Trim().ToLowerInvariant();
-        var coreUser = await axiCoreContext.Users
-            .FirstOrDefaultAsync(
-                x => x.Email.ToLower() == normalizedEmail,
-                cancellationToken);
-
-        if (coreUser == null)
-       {
-            return Results.BadRequest("AxiCore account not found for this student.");
-        }
-
-        await ApplyProductAccessAsync(
-            axiCoreContext,
-            coreUser.Id,
-            plan,
-            cancellationToken);
-
-        if (plan.IncludesAxiPlus)
-       {
-            await ActivateAxiPlusTrainingAsync(
-                context,
-                batchService,
-                student,
-                cancellationToken);
-        }
-        else
-       {
-            await LockAxiPlusModulesAsync(
-                context,
-                student.Id,
-                cancellationToken);
-        }
-
-        var billing = await EnsureBillingAccountAsync(context, student);
-        billing.MonthlyFee = plan.MonthlyFee;
-        billing.Currency = "INR";
-        billing.Status = BillingStatus.PaymentDue;
-        billing.NextDueDate = DateTime.UtcNow.Date.AddDays(15);
-        billing.GraceEndsAt = billing.NextDueDate.AddDays(15);
-        billing.UpdatedAt = DateTime.UtcNow;
-
-        await context.SaveChangesAsync(cancellationToken);
-        await axiCoreContext.SaveChangesAsync(cancellationToken);
-
-        return Results.Ok(MapBilling(billing));
-    });
-
+            [Authorize(Roles = "Student")] (string planCode) =>
+                StudentRegistrationPlan.Find(planCode) is null
+                    ? Results.BadRequest(new { message = "Plan not found." })
+                    : Results.Conflict(new
+                    {
+                        message = "Plan changes require verified payment. Please contact support until payment processing is available."
+                    }));
         group.MapPost("/me/payments/upi",
         [Authorize(Roles = "Student")]
         async (
@@ -684,9 +622,16 @@ public static class StudentEndpoints
         // New students always begin in Foundation; paid product access controls
         // whether those Foundation modules are unlocked immediately.
         return await context.Tracks
-            .FirstOrDefaultAsync(
-                x => x.Name == "Foundation" && x.IsActive,
-                cancellationToken);
+            .Where(x =>
+                x.IsActive &&
+                (x.Level.ToLower() == "foundation" ||
+                 x.Name.ToLower() == "foundation" ||
+                 x.Name.ToLower() == "foundation track" ||
+                 x.Name.ToLower().Contains("foundation")))
+            .OrderByDescending(x => x.TrackModules.Count)
+            .ThenBy(x => x.Priority)
+            .ThenBy(x => x.Name)
+            .FirstOrDefaultAsync(cancellationToken);
     }
 
 

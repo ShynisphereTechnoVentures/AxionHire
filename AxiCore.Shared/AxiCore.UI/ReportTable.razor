@@ -1,0 +1,24 @@
+@using Microsoft.AspNetCore.Components
+@using Microsoft.JSInterop
+@inject IJSRuntime JS
+<section class="axi-report">
+    <div class="axi-dashboard-header"><h2>@Title</h2>
+        <button type="button" class="btn btn-outline-primary" @onclick="Download" disabled="@(!Rows.Any())">Export CSV</button>
+        <button type="button" class="btn btn-outline-primary" @onclick="Print" disabled="@(!Rows.Any())">Print / Save PDF</button>
+    </div>
+    @if (!Rows.Any()) { <p class="axi-empty">No records in this report.</p> }
+    else
+    {
+        <table class="table"><thead><tr>@foreach (var heading in Headers) { <th scope="col">@heading</th> }</tr></thead>
+            <tbody>@foreach (var row in Rows) { <tr>@foreach (var cell in row) { <td>@cell</td> }</tr> }</tbody>
+        </table>
+    }
+</section>
+@code {
+    [Parameter] public string Title { get; set; } = "Report";
+    [Parameter] public string FileName { get; set; } = "report.csv";
+    [Parameter] public string[] Headers { get; set; } = [];
+    [Parameter] public IReadOnlyList<string[]> Rows { get; set; } = [];
+    private async Task Download() => await JS.InvokeVoidAsync("axiReports.download", FileName, CsvReport.Format(Headers, Rows));
+    private async Task Print() => await JS.InvokeVoidAsync("axiReports.print", Title, Headers, Rows);
+}
