@@ -1,0 +1,7 @@
+@page "/passport/demo"
+@layout AxiHire.Web.Components.Layout.PassportLayout
+@rendermode InteractiveServer
+@using AxiHire.Web.Components.Passport
+<PageTitle>AxiPassport · Design demo</PageTitle>
+<PassportWorkspace Data="demo" />
+@code { private readonly PassportViewData demo = PassportViewData.Demo(); }

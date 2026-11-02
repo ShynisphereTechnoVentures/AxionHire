@@ -264,7 +264,9 @@ public sealed class AxiPassportAnalyticsService : IAxiPassportAnalyticsService
             codingSubmissions = await _axiForgeContext.CodingSubmissions
                 .AsNoTracking()
                 .Include(x => x.Problem)
-                .Where(x => x.AccountId == passport.AxiCoreUserId)
+                .Where(x => x.AccountId == passport.AxiCoreUserId && !x.UseSampleOnly &&
+                    (x.Status == "Accepted" || x.Status == "Wrong Answer" || x.Status == "Time Limit Exceeded" ||
+                     x.Status == "Compilation Error" || x.Status == "Runtime Error" || x.Status == "Execution Format Error"))
                 .OrderByDescending(x => x.SubmittedAt)
                 .ToListAsync(cancellationToken);
 

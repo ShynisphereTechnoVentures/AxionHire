@@ -1,6 +1,8 @@
 @page "/students/{CandidateId:guid}"
 @page "/students/{CandidateId:guid}/profile"
 @rendermode InteractiveServer
+@layout AxiHire.Web.Components.Layout.PassportLayout
+@using AxiHire.Web.Components.Passport
 @using AxiHire.Application.DTOs
 @using AxiHire.Web.Services
 @inject AxiHireApiClient ApiClient
@@ -24,6 +26,12 @@ else if (candidate == null)
 }
 else
 {
+    @if (passport != null)
+    {
+        <PassportWorkspace Data="@PassportViewData.From(passport, candidate, jobs, applications)" />
+    }
+    <details class="pp-legacy">
+    <summary>Detailed profile records and calculation sources</summary>
     <section class="student-profile-page">
         <div class="student-profile-toolbar">
             <a class="secondary-action compact" href="/">Back to recruiter workspace</a>
@@ -586,6 +594,7 @@ else
             </section>
         }
     </section>
+    </details>
 }
 
 @code {

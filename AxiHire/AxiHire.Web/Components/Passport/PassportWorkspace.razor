@@ -1,0 +1,120 @@
+@using System.Globalization
+@inject NavigationManager Navigation
+<div class="pp-shell">
+    <aside class="pp-sidebar">
+        <a class="pp-brand" href="/passport/demo"><span class="pp-brand-icon">◈</span><span>Axi<span>Passport</span></span></a>
+        <p class="pp-tagline">Learn. Build. Prove. Belong.</p>
+        <nav aria-label="Passport sections">
+            @foreach(var item in Sections){<button type="button" class="@(section==item.Key?"active":"")" aria-current="@(section==item.Key?"page":null)" @onclick="()=>Select(item.Key)"><span class="pp-nav-icon" aria-hidden="true">@item.Icon</span>@item.Name</button>}
+        </nav>
+        <div class="pp-sidebar-bottom"><small>Connected sources</small><span><i class="blue"></i>AxiPlus</span><span><i class="teal"></i>AxiForge</span><span><i class="violet"></i>AxiHire</span><hr/><p>Your journey.<br/>Real skills. Real opportunities.</p><a href="/">Back to workspace →</a></div>
+    </aside>
+    <div class="pp-main">
+        <header class="pp-topbar"><label class="pp-search"><span aria-hidden="true">⌕</span><input aria-label="Search passport evidence and skills" placeholder="Search skills, projects, or evidence..." @bind="search" @bind:event="oninput" /></label><div class="pp-top-actions"><button class="pp-theme axi-theme-toggle" data-axi-theme-toggle type="button">Theme: system</button><span class="pp-avatar">@Initials</span><div><strong>@Data.Name</strong><small>@Data.Headline</small></div></div></header>
+        <main class="pp-content" id="passport-content">
+            @if(Data.IsDemo){<div class="pp-demo" role="note"><strong>Design demo</strong> All profiles, scores, charts and verification labels on this page are fictional sample data. <a href="/">Open your live workspace →</a></div>}
+            @if(!string.IsNullOrWhiteSpace(search))
+            {
+                <section class="pp-card pp-search-results"><h2>Search results</h2>@foreach(var e in Data.Evidence.Where(e=>Matches(e.Title+" "+e.Detail))){<button class="pp-result" @onclick="()=>OpenEvidence(e)">@e.Title <span>@e.Source →</span></button>}@foreach(var s in Data.Skills.Where(s=>Matches(s.Name))){<button class="pp-result" @onclick='()=>Select("skills")'>@s.Name <span>Skills →</span></button>}@if(!Data.Evidence.Any(e=>Matches(e.Title+" "+e.Detail))&&!Data.Skills.Any(s=>Matches(s.Name))){<p class="pp-empty">No matching skills or evidence.</p>}</section>
+            }
+            <div class="pp-heading"><div><p class="pp-eyebrow">@SectionEyebrow</p><h1>@SectionTitle</h1><p>@SectionDescription</p></div><div class="pp-source-pills"><span>AxiPlus</span><span>AxiForge</span><span>AxiHire</span></div></div>
+            @if(section=="overview")
+            {
+                <section class="pp-identity"><div class="pp-avatar large">@Initials</div><div><h2>@Data.Name</h2><p>@Data.Headline</p><small>@(Data.IsDemo?"Rivermint Institute of Technology · Full-Stack Development · Batch 2025":"Your connected learning and career profile")</small></div><div class="pp-profile-progress"><span>Profile completion <b>@Data.Completion%</b></span>@Progress(Data.Completion)<small>@(Data.IsDemo?"Sample profile":"From passport analytics")</small></div></section>
+                @Metrics(Data.Overview)
+                <div class="pp-grid overview-grid">
+                    <section class="pp-card"><h2>Readiness radar <span class="pp-chip">Calculated</span></h2><PassportChart Kind="radar" Values="@Data.Skills.Select(x=>(decimal)x.Score).ToArray()" Labels="@Data.Skills.Select(x=>x.Name).ToArray()" Description="Capability scores across skill areas" /></section>
+                    <section class="pp-card"><h2>Weekly progress</h2>@Trend(0)</section>
+                    <section class="pp-card"><h2>Learning progress <button @onclick='()=>Select("learning")'>View all →</button></h2>@Bars(Data.Modules)</section>
+                    <section class="pp-card"><h2>Coding analytics</h2>@Bars(Data.Languages)<div class="pp-divider"></div><h3>Difficulty distribution</h3>@Bars(Data.Difficulty)</section>
+                    <section class="pp-card span2"><h2>Skills & competencies <button @onclick='()=>Select("skills")'>View all →</button></h2>@SkillTable()</section>
+                    <section class="pp-card"><h2>Evidence timeline</h2>@Timeline(4)</section>
+                    <section class="pp-card"><h2>Career readiness</h2>@RoleCards()<div class="pp-divider"></div><h3>Evidence & trust</h3><div class="pp-mini-metrics"><div><b>@Data.Evidence.Count</b><small>Evidence records</small></div><div><b>@Data.Evidence.Count(x=>x.Status=="Verified")</b><small>Verified labels</small></div></div></section>
+                </div>
+            }
+            else if(section=="learning")
+            {
+                @Metrics(Data.Learning)
+                <div class="pp-grid three-grid">
+                    <section class="pp-card span2"><h2>My curriculum</h2><div class="pp-curriculum">@foreach(var m in Data.Modules){<article><span class="pp-module-icon">@(m.Value>=100?"✓":m.Value>0?"◔":"◇")</span><h3>@m.Name</h3>@Progress(m.Value)<small>@m.Value% · @(m.Value>=100?"Completed":m.Value>0?"In progress":"Not started")</small></article>}@if(Data.Modules.Count==0){<p class="pp-empty">Your learning modules will appear after they are assigned.</p>}</div></section>
+                    <section class="pp-card"><h2>Upcoming timetable</h2>@Rows(Data.Schedule,"No scheduled classes in this passport yet.")</section>
+                    <section class="pp-card"><h2>Attendance & completion</h2>@Trend(2,"bar")</section>
+                    <section class="pp-card"><h2>Assignments</h2>@Rows(Data.Assignments,"Assignment details are available in AxiPlus.")</section>
+                    <section class="pp-card"><h2>Module examinations</h2>@EvidenceCards("Assessments")</section>
+                    <section class="pp-card"><h2>Certificate progress</h2><PassportChart Kind="donut" Values="@(new decimal[]{Data.Overview.LastOrDefault()?.Value??0,100-(Data.Overview.LastOrDefault()?.Value??0)})" Labels='@(new[]{"Completed","Remaining"})' Center="@($"{Data.Overview.LastOrDefault()?.Value??0}%")" Caption="Track completion" /><p class="pp-muted">Complete required modules and assessments to meet your course requirements.</p></section>
+                    <section class="pp-card span2"><h2>Recent learning timeline</h2>@Timeline(5,"AxiPlus")</section>
+                </div>
+            }
+            else if(section=="coding")
+            {
+                @Metrics(Data.Coding)
+                <div class="pp-grid three-grid">
+                    <section class="pp-card"><h2>Practice progress</h2><p class="pp-muted">Problems solved over time</p>@Trend(1)</section>
+                    <section class="pp-card"><h2>Difficulty distribution</h2><PassportChart Kind="donut" Values="@Data.Difficulty.Select(x=>(decimal)x.Value).ToArray()" Labels="@Data.Difficulty.Select(x=>x.Name).ToArray()" Center="@(Data.Coding.FirstOrDefault()?.Value.ToString()??"0")" Caption="Problems solved" /></section>
+                    <section class="pp-card"><h2>Language distribution</h2><PassportChart Kind="bar" Values="@Data.Languages.Select(x=>(decimal)x.Value).ToArray()" Labels="@Data.Languages.Select(x=>x.Name).ToArray()" Description="Coding language distribution" /></section>
+                    <section class="pp-card"><h2>Topic mastery</h2>@Bars(Data.IsDemo?DemoTopics:Data.Skills.Select(x=>(x.Name,x.Score)).ToList())</section>
+                    <section class="pp-card span2"><h2>Recent submissions</h2>@Rows(Data.Submissions,"No submission details available in this passport. Open AxiForge to view your submissions.")</section>
+                    <section class="pp-card span3"><h2>Learning roadmap</h2><div class="pp-roadmap">@foreach(var m in Data.Modules){<div><span>@(m.Value>=100?"✓":"○")</span><strong>@m.Name</strong><small>@m.Value% complete</small></div>}</div></section>
+                </div>
+            }
+            else if(section=="skills")
+            {
+                <div class="pp-grid four-grid">
+                    <section class="pp-card pp-radar"><h2>Competency passport</h2><p class="pp-muted">Your profile across key competency areas</p><PassportChart Kind="radar" Values="@Data.Skills.Select(x=>(decimal)x.Score).ToArray()" Labels="@Data.Skills.Select(x=>x.Name).ToArray()" Description="Competency passport radar" /></section>
+                    @foreach(var s in Data.Skills){<section class="pp-card pp-skill-card"><h2>@s.Name</h2><div class="pp-big-score">@s.Score<small>/ 100</small><span class="pp-chip @(s.Score>=75?"green":"amber")">@(s.Score>=75?"Strong":"Developing")</span></div><dl><dt>Confidence</dt><dd>@s.Confidence%</dd><dt>Source</dt><dd><span class="pp-chip">@s.Source</span></dd></dl>@Progress(s.Score)</section>}
+                    <section class="pp-card span2"><h2>Skill inventory</h2>@SkillTable()</section>
+                    <section class="pp-card"><h2>Strongest capabilities</h2>@Bars(Data.Skills.OrderByDescending(x=>x.Score).Take(3).Select(x=>(x.Name,x.Score)).ToList())<div class="pp-divider"></div><h3>Training areas</h3>@Gaps()</section>
+                    <section class="pp-card"><h2>Mentor ratings vs AI ratings</h2><PassportChart Kind="paired" Values="@Data.Skills.Select(x=>(decimal)x.Mentor).ToArray()" Secondary="@Data.Skills.Select(x=>(decimal)x.Ai).ToArray()" Labels="@Data.Skills.Select(x=>x.Name).ToArray()" Description="Mentor and AI skill ratings comparison" /></section>
+                </div>
+            }
+            else if(section=="career")
+            {
+                @Metrics(Data.Career)
+                <div class="pp-grid three-grid">
+                    <section class="pp-card"><h2>Career readiness checklist</h2>@if(Data.IsDemo){@Rows(DemoChecklist,"No readiness observations yet.")}else{@EvidenceCards("Career")}<div class="pp-divider"></div><h3>Professional preferences</h3><p class="pp-muted">@Data.Headline</p></section>
+                    <section class="pp-card"><h2>Suitable roles</h2>@RoleCards()<div class="pp-divider"></div><h3>Role match breakdown</h3><div class="pp-table-wrap"><table><thead><tr><th>Competency</th><th>Score</th><th>Weight</th></tr></thead><tbody>@foreach(var c in Data.Contributions){<tr><td>@c.Area</td><td>@c.Score</td><td>@c.Weight%</td></tr>}</tbody></table></div></section>
+                    <section class="pp-stack"><div class="pp-card"><h2>Applications</h2>@Rows(Data.Applications,"No applications recorded yet.")</div><div class="pp-card"><h2>Skill gaps</h2>@Gaps()</div><div class="pp-card"><h2>Next best actions</h2>@foreach(var a in Data.Recommendations){<p class="pp-action-row"><span>→</span>@a</p>}@if(Data.Recommendations.Count==0){<p class="pp-empty">Recommendations will appear as evidence is collected.</p>}</div></section>
+                </div>
+            }
+            else if(section=="evidence")
+            {
+                @Metrics(EvidenceMetrics)
+                <div class="pp-evidence-layout">
+                    <div class="pp-stack"><section class="pp-card"><div class="pp-filters" aria-label="Filter evidence">@foreach(var category in Categories){<button class="@(filter==category?"selected":"")" @onclick="()=>filter=category">@category</button>}<select aria-label="Sort evidence" @bind="sort"><option value="newest">Newest first</option><option value="oldest">Oldest first</option><option value="title">Title</option></select></div><div class="pp-table-wrap"><table><thead><tr><th>Title</th><th>Source</th><th>Type</th><th>Score</th><th>Confidence</th><th>Status</th><th>Observed</th><th></th></tr></thead><tbody>@foreach(var e in FilteredEvidence){<tr class="@(selected==e?"pp-selected-row":"")"><td>@e.Title</td><td><span class="pp-chip">@e.Source</span></td><td>@e.Category</td><td>@(e.Score?.ToString()??"—")</td><td>@(e.Confidence.HasValue?$"{e.Confidence}%":"—")</td><td><span class="pp-chip @(e.Status=="Verified"?"green":"violet")">@e.Status</span></td><td>@Date(e.At)</td><td><button class="pp-view" @onclick="()=>selected=e">View</button></td></tr>}</tbody></table>@if(!FilteredEvidence.Any()){<p class="pp-empty">No evidence matches this filter.</p>}</div></section><div class="pp-grid two-grid"><section class="pp-card"><h2>Evidence timeline</h2>@Timeline(6)</section><section class="pp-card"><h2>Consent & sharing</h2><div class="pp-privacy">♧<strong>You control your profile</strong><p>@Data.Consent</p></div><a class="pp-link" href="/">Manage sharing in your workspace →</a><div class="pp-divider"></div><h3>Document records</h3>@EvidenceCards("Documents")</section></div></div>
+                    <aside class="pp-card pp-detail" aria-live="polite"><h2>Evidence details @if(selected!=null){<button aria-label="Close evidence details" @onclick="()=>selected=null">×</button>}</h2>@if(selected is not null){<span class="pp-evidence-icon">▤</span><h3>@selected.Title</h3><span class="pp-chip">@selected.Source · @selected.Category</span><div class="pp-divider"></div><dl><dt>Status</dt><dd>@selected.Status</dd><dt>Score</dt><dd>@(selected.Score.HasValue?$"{selected.Score} / 100":"Not recorded")</dd><dt>Confidence</dt><dd>@(selected.Confidence.HasValue?$"{selected.Confidence}%":"Not recorded")</dd><dt>Observed</dt><dd>@Date(selected.At)</dd></dl><p>@selected.Detail</p>@if(Data.IsDemo){<p class="pp-demo-detail">Fictional demonstration record. No real artifact or credential was issued.</p>}}else{<p class="pp-empty">Select View on an evidence record to see its details.</p>}</aside>
+                </div>
+            }
+            <footer class="pp-footer">AxiPassport · Learning. Building. Belonging.<span>@(Data.IsDemo?"Fictional sample data":"Connected product analytics")</span></footer>
+        </main>
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public PassportViewData Data { get; set; } = new();
+    private string section="overview",search="",filter="All",sort="newest";
+    private PassportEvidence? selected;
+    private static readonly (string Key,string Name,string Icon)[] Sections=[("overview","Overview","⌂"),("learning","Learning","▣"),("coding","Coding","</>"),("skills","Skills","▥"),("career","Career","▢"),("evidence","Evidence","▤")];
+    private static readonly List<(string Name,int Value)> DemoTopics=[("Arrays",82),("Strings",76),("DOM",62),("SQL",71),("APIs",58),("Algorithms",41)];
+    private static readonly List<(string Name,string Detail,string Status)> DemoChecklist=[("Resume reviewed","Sample review evidence","Verified"),("Portfolio available","Sample project evidence","Verified"),("GitHub connected","Sample professional profile","Connected"),("Mock interview completed","Sample interview observation","Completed"),("Internship in progress","Sample workplace experience","In progress")];
+    private string Initials=>string.Concat(Data.Name.Split(' ',StringSplitOptions.RemoveEmptyEntries).Take(2).Select(x=>x[0]));
+    private string SectionTitle=>section switch{"learning"=>"Learning Progress","coding"=>"Coding Analytics","skills"=>"Skills & Competencies","career"=>"Career Readiness","evidence"=>"Evidence & Verification",_=>"Your journey, in focus"};
+    private string SectionEyebrow=>section=="overview"?"YOUR AXIPASSPORT":"YOUR JOURNEY / "+section.ToUpperInvariant();
+    private string SectionDescription=>section switch{"learning"=>"Track your learning journey and achieve your goals.","coding"=>"Your coding practice, performance and growth.","skills"=>"Understand your strengths, explore the evidence and find your next opportunity.","career"=>"Turn your skills into opportunities. Explore suitable roles and take the next step.","evidence"=>"Authentic evidence. Verifiable skills. Real opportunities.",_=>"One connected view of your learning, skills and career readiness."};
+    private string[] Categories=>new[]{"All"}.Concat(Data.Evidence.Select(x=>x.Category).Distinct()).ToArray();
+    private IEnumerable<PassportEvidence> FilteredEvidence {get{var data=Data.Evidence.Where(e=>filter=="All"||e.Category==filter);return sort=="title"?data.OrderBy(x=>x.Title):sort=="oldest"?data.OrderBy(x=>x.At):data.OrderByDescending(x=>x.At);}}
+    private List<PassportMetric> EvidenceMetrics=>[new("Evidence items",Data.Evidence.Count,"","All sources","Observed data"),new("Verified",Data.Evidence.Count(x=>x.Status=="Verified"),"","All sources","Recorded status"),new("Proctored",Data.Evidence.Count(x=>x.Status=="Proctored"),"","All sources","Recorded status"),new("Average confidence",Data.Evidence.Where(x=>x.Confidence.HasValue).Select(x=>(decimal)x.Confidence!.Value).DefaultIfEmpty(0).Average(),"%","All sources")];
+    private void Select(string key){section=key;search="";selected=null;}
+    private void OpenEvidence(PassportEvidence e){Select("evidence");selected=e;filter="All";}
+    private bool Matches(string value)=>value.Contains(search,StringComparison.OrdinalIgnoreCase);
+    private static string Date(DateTime value)=>value==DateTime.MinValue?"Not recorded":value.ToString("dd MMM yyyy",CultureInfo.InvariantCulture);
+    private RenderFragment Progress(int value)=>@<div class="pp-progress" role="progressbar" aria-valuenow="@Math.Clamp(value,0,100)" aria-valuemin="0" aria-valuemax="100"><span style="width:@Math.Clamp(value,0,100)%"></span></div>;
+    private RenderFragment Metrics(List<PassportMetric> items)=>@<div class="pp-metrics">@foreach(var m in items){<article class="pp-metric"><header><h2>@m.Label</h2><span class="pp-chip">@(Data.IsDemo?"Demo":m.Kind)</span></header><div class="pp-metric-value">@m.Value.ToString("0.#")<small>@m.Suffix</small></div><p>@m.Kind <span>· @m.Source</span></p></article>}</div>;
+    private RenderFragment Bars(List<(string Name,int Value)> values)=>@<div class="pp-bars">@foreach(var item in values){<div><span>@item.Name <b>@item.Value%</b></span>@Progress(item.Value)</div>}@if(values.Count==0){<p class="pp-empty">No observations available yet.</p>}</div>;
+    private RenderFragment Trend(int index,string kind="line")=>@<div>@if(Data.Trends.Count>index){<PassportChart Kind="@kind" Values="@Data.Trends[index].Values" Labels="@Data.Trends[index].Labels" Description="@Data.Trends[index].Name"/><small class="pp-muted">@Data.Trends[index].Name</small>}else{<p class="pp-empty">A trend will appear when activity observations are available.</p>}</div>;
+    private RenderFragment Rows(List<(string Name,string Detail,string Status)> rows,string empty)=>@<div class="pp-rows">@foreach(var r in rows){<div><div><strong>@r.Name</strong><small>@r.Detail</small></div><span class="pp-chip @(r.Status is "Verified" or "Accepted" or "Submitted"?"green":r.Status.Contains("error")||r.Status=="Wrong answer"?"red":"violet")">@r.Status</span></div>}@if(rows.Count==0){<p class="pp-empty">@empty</p>}</div>;
+    private RenderFragment Timeline(int count,string? source=null)=>@<div class="pp-timeline">@foreach(var e in Data.Evidence.Where(e=>source==null||e.Source==source).Take(count)){<button @onclick="()=>OpenEvidence(e)"><i></i><span><small>@Date(e.At)</small><strong>@e.Title</strong><small>@e.Source · @e.Category</small></span></button>}@if(!Data.Evidence.Any(e=>source==null||e.Source==source)){<p class="pp-empty">Your evidence timeline will grow with your activity.</p>}</div>;
+    private RenderFragment SkillTable()=>@<div class="pp-table-wrap"><table><thead><tr><th>Skill</th><th>Score</th><th>Confidence</th><th>Source</th></tr></thead><tbody>@foreach(var s in Data.Skills){<tr><td>@s.Name</td><td>@s.Score</td><td>@s.Confidence%</td><td><span class="pp-chip">@s.Source</span></td></tr>}</tbody></table>@if(Data.Skills.Count==0){<p class="pp-empty">No skill observations have been recorded yet.</p>}</div>;
+    private RenderFragment RoleCards()=>@<div class="pp-role-list">@foreach(var r in Data.Roles){<article><h3>@r.Name</h3><strong>@r.Value% <small>Calculated match</small></strong>@Progress(r.Value)</article>}@if(Data.Roles.Count==0){<p class="pp-empty">Suitable roles will appear when matching opportunities are available.</p>}</div>;
+    private RenderFragment Gaps()=>@<div class="pp-gaps">@foreach(var gap in Data.Gaps){<div><span>@gap</span><small class="pp-chip amber">Developing</small></div>}@if(Data.Gaps.Count==0){<p class="pp-empty">No training gaps recorded.</p>}</div>;
+    private RenderFragment EvidenceCards(string category)=>@<div class="pp-rows">@foreach(var e in Data.Evidence.Where(e=>e.Category==category)){<button class="pp-result" @onclick="()=>OpenEvidence(e)">@e.Title <span>@e.Status →</span></button>}@if(!Data.Evidence.Any(e=>e.Category==category)){<p class="pp-empty">No @category.ToLowerInvariant() evidence recorded yet.</p>}</div>;
+}

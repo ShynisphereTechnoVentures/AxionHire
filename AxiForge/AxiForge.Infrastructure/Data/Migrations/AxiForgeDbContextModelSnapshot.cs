@@ -436,6 +436,22 @@ namespace AxiForge.Infrastructure.Data.Migrations
                     b.Property<Guid>("AccountId")
                         .HasColumnType("uuid");
 
+                    b.Property<int>("Attempts")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("AvailableAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("CaseResultsJson")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime?>("CompletedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("CustomInput")
+                        .HasColumnType("text");
+
                     b.Property<string>("Error")
                         .IsRequired()
                         .HasColumnType("text");
@@ -456,7 +472,17 @@ namespace AxiForge.Infrastructure.Data.Migrations
                     b.Property<int>("LanguageId")
                         .HasColumnType("integer");
 
+                    b.Property<DateTime?>("LeaseExpiresAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("LeaseId")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
+
                     b.Property<int>("MemoryKb")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("MemoryLimitKb")
                         .HasColumnType("integer");
 
                     b.Property<string>("Output")
@@ -467,6 +493,9 @@ namespace AxiForge.Infrastructure.Data.Migrations
                         .HasColumnType("integer");
 
                     b.Property<Guid>("ProblemId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("RequestId")
                         .HasColumnType("uuid");
 
                     b.Property<double>("RuntimeMilliseconds")
@@ -484,14 +513,34 @@ namespace AxiForge.Infrastructure.Data.Migrations
                     b.Property<DateTime>("SubmittedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<string>("TestSnapshotHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("TestSnapshotJson")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("TimeLimitMilliseconds")
+                        .HasColumnType("integer");
+
                     b.Property<int>("TotalTests")
                         .HasColumnType("integer");
+
+                    b.Property<bool>("UseSampleOnly")
+                        .HasColumnType("boolean");
 
                     b.HasKey("Id");
 
                     b.HasIndex("AccountId");
 
                     b.HasIndex("ProblemId");
+
+                    b.HasIndex("AccountId", "RequestId")
+                        .IsUnique();
+
+                    b.HasIndex("Status", "AvailableAt", "SubmittedAt");
 
                     b.ToTable("CodingSubmissions");
                 });

@@ -113,11 +113,16 @@
 
                             <MudDivider Class="my-4" />
                             <MudText Typo="Typo.subtitle1" Class="mb-3">Test Cases</MudText>
+                            <MudAlert Severity="Severity.Info" Class="mb-3">
+                                Publication requires complete formats, constraints, examples, an explanation, language starter code,
+                                and both sample and hidden tests. Content checks do not execute code.
+                                Samples: @problemForm.TestCases.Count(x => !x.IsHidden) · Hidden: @problemForm.TestCases.Count(x => x.IsHidden)
+                            </MudAlert>
                             @foreach (var testCase in problemForm.TestCases)
                             {
-                                <MudPaper Class="list-card pa-3 mb-3">
-                                    <MudTextField T="string" Label="Input" Variant="Variant.Outlined" @bind-Value="testCase.Input" Class="mb-2" />
-                                    <MudTextField T="string" Label="Expected output" Variant="Variant.Outlined" @bind-Value="testCase.ExpectedOutput" Class="mb-2" />
+                                <MudPaper @key="testCase" Class="list-card pa-3 mb-3">
+                                    <MudTextField T="string" Label="Input" Lines="3" Variant="Variant.Outlined" @bind-Value="testCase.Input" Class="mb-2" />
+                                    <MudTextField T="string" Label="Expected output" Lines="3" Variant="Variant.Outlined" @bind-Value="testCase.ExpectedOutput" Class="mb-2" />
                                     <MudGrid>
                                         <MudItem xs="6">
                                             <MudNumericField T="int" Label="Order" Variant="Variant.Outlined" @bind-Value="testCase.Order" />
@@ -126,6 +131,7 @@
                                             <MudSwitch T="bool" Label="Hidden" @bind-Value="testCase.IsHidden" />
                                         </MudItem>
                                     </MudGrid>
+                                    <MudButton Color="Color.Error" OnClick="@(() => RemoveProblemTestCase(testCase))">Remove case</MudButton>
                                 </MudPaper>
                             }
                             <MudButton Variant="Variant.Outlined" Color="Color.Secondary" OnClick="AddProblemTestCase" Class="mr-2">Add Test Case</MudButton>
@@ -493,7 +499,7 @@
             }
 
             var saved = await AdminService.SaveAxiForgeProblemAsync(problemForm);
-            Snackbar.Add(saved == null ? "Problem could not be saved." : "Problem saved.", saved == null ? Severity.Error : Severity.Success);
+            Snackbar.Add(saved == null ? AdminService.LastError ?? "Problem could not be saved." : "Problem saved.", saved == null ? Severity.Error : Severity.Success);
             if (saved != null)
             {
                 problemForm = NewProblemForm();
@@ -680,7 +686,7 @@
             }
 
             var imported = await AdminService.ImportAxiForgeContentAsync(bundle);
-            Snackbar.Add(imported ? "AxiForge content imported." : "Import failed.", imported ? Severity.Success : Severity.Error);
+            Snackbar.Add(imported ? "AxiForge content imported." : AdminService.LastError ?? "Import failed.", imported ? Severity.Success : Severity.Error);
             if (imported)
             {
                 await LoadAsync();
@@ -705,7 +711,7 @@
         {
             isSaving = true;
             var completed = await action();
-            Snackbar.Add(completed ? successMessage : errorMessage, completed ? Severity.Success : Severity.Error);
+            Snackbar.Add(completed ? successMessage : AdminService.LastError ?? errorMessage, completed ? Severity.Success : Severity.Error);
             if (completed)
             {
                 await LoadAsync();
@@ -724,6 +730,12 @@
     }
 
     private void AddProblemTestCase() => problemForm.TestCases.Add(new SaveAxiForgeTestCaseModel { Order = problemForm.TestCases.Count + 1 });
+
+    private void RemoveProblemTestCase(SaveAxiForgeTestCaseModel testCase)
+    {
+        problemForm.TestCases.Remove(testCase);
+        for (var i = 0; i < problemForm.TestCases.Count; i++) problemForm.TestCases[i].Order = i + 1;
+    }
     private void AddRoadmapStep() => roadmapForm.Steps.Add(new SaveAxiForgeRoadmapStepModel { Order = roadmapForm.Steps.Count + 1 });
     private void AddAssessmentQuestion() => assessmentForm.Questions.Add(new SaveAxiForgeQuestionModel { Order = assessmentForm.Questions.Count + 1 });
     private void InsertProblemBold() => InsertProblemToken("**bold**");
@@ -747,11 +759,42 @@
             return false;
         }
 
-        if (problemForm.TestCases.Count == 0 ||
-            problemForm.TestCases.Any(x => string.IsNullOrWhiteSpace(x.ExpectedOutput)))
+        if (problemForm.TestCases.Count > 100 || problemForm.TestCases.Any(x => x.Order < 1) ||
+            problemForm.TestCases.Select(x => x.Order).Distinct().Count() != problemForm.TestCases.Count)
         {
-            Snackbar.Add("At least one test case with expected output is required.", Severity.Error);
+            Snackbar.Add("Use at most 100 test cases with unique positive order numbers.", Severity.Error);
             return false;
+        }
+
+        if (problemForm.TimeLimitMilliseconds is < 100 or > 10000 || problemForm.MemoryLimitKb is < 16384 or > 524288)
+        {
+            Snackbar.Add("Use 100–10000 ms and 16384–524288 KB execution limits.", Severity.Error);
+            return false;
+        }
+        if (problemForm.IsPublished || problemForm.ApprovalStatus is "Approved" or "PendingApproval")
+        {
+            if (!problemForm.TestCases.Any(x => x.IsHidden) || !problemForm.TestCases.Any(x => !x.IsHidden) ||
+                new[] { problemForm.InputFormat, problemForm.OutputFormat, problemForm.Constraints,
+                    problemForm.Examples, problemForm.Explanation, problemForm.StarterCodeByLanguage }.Any(string.IsNullOrWhiteSpace))
+            {
+                Snackbar.Add("Complete the publication checklist, including at least one sample and one hidden test.", Severity.Error);
+                return false;
+            }
+        }
+        if (!string.IsNullOrWhiteSpace(problemForm.StarterCodeByLanguage))
+        {
+            try
+            {
+                var starters = JsonSerializer.Deserialize<Dictionary<string, string>>(problemForm.StarterCodeByLanguage);
+                if (starters is null || starters.Count == 0 || starters.Any(x => string.IsNullOrWhiteSpace(x.Value) ||
+                    x.Key is not ("python" or "csharp" or "javascript" or "java" or "cpp")))
+                    throw new JsonException();
+            }
+            catch (JsonException)
+            {
+                Snackbar.Add("Starter code must map supported language names to nonempty code strings.", Severity.Error);
+                return false;
+            }
         }
 
         return true;

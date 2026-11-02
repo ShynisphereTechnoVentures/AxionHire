@@ -1,4 +1,5 @@
 using AxiForge.Domain.Entities;
+using AxiForge.Domain;
 using AxiForge.Infrastructure.Data;
 using AxiPlus.Infrastructure.Data;
 using Microsoft.AspNetCore.Authorization;
@@ -94,6 +95,11 @@ public sealed class AxiForgeAdminController : ControllerBase
                     .FirstOrDefaultAsync(x => x.Id == dto.Id.Value, cancellationToken)
                 : null;
 
+            if (dto.Id.HasValue && problem is null) return NotFound();
+            var slug = BuildSlug(dto.Slug, dto.Title);
+            if (await _context.CodingProblems.AnyAsync(x => x.Slug == slug && x.Id != dto.Id, cancellationToken))
+                return Conflict("A problem with this slug already exists.");
+
             if (problem == null)
             {
                 problem = new CodingProblem();
@@ -116,8 +122,8 @@ public sealed class AxiForgeAdminController : ControllerBase
             problem.StarterCode = dto.StarterCode;
             problem.StarterCodeByLanguage = dto.StarterCodeByLanguage;
             problem.ExpectedOutput = dto.ExpectedOutput;
-            problem.TimeLimitMilliseconds = Math.Max(100, dto.TimeLimitMilliseconds);
-            problem.MemoryLimitKb = Math.Max(1024, dto.MemoryLimitKb);
+            problem.TimeLimitMilliseconds = dto.TimeLimitMilliseconds;
+            problem.MemoryLimitKb = dto.MemoryLimitKb;
             ApplyAuthoringState(problem, dto.IsPublished, dto.ApprovalStatus);
 
             problem.TestCases.Clear();
@@ -132,6 +138,13 @@ public sealed class AxiForgeAdminController : ControllerBase
                 });
             }
 
+            var validationErrors = ProblemAuthoringValidation.Validate(problem,
+                dto.IsPublished || dto.ApprovalStatus is "Approved" or "PendingApproval");
+            if (validationErrors.Count > 0)
+            {
+                foreach (var error in validationErrors) ModelState.AddModelError("problem", error);
+                return ValidationProblem(ModelState);
+            }
             WriteAudit("CodingProblem", problem.Id, dto.Id.HasValue ? "SaveProblem" : "CreateProblem", problem.Title);
             await _context.SaveChangesAsync(cancellationToken);
             return Ok(ToProblemDto(problem));
@@ -722,7 +735,7 @@ public sealed class AxiForgeAdminController : ControllerBase
             string.Empty,
             cancellationToken);
 
-        return changed ? NoContent() : NotFound();
+        return !ModelState.IsValid ? ValidationProblem(ModelState) : changed ? NoContent() : NotFound();
     }
 
     /// <summary>
@@ -742,7 +755,7 @@ public sealed class AxiForgeAdminController : ControllerBase
             string.Empty,
             cancellationToken);
 
-        return changed ? NoContent() : NotFound();
+        return !ModelState.IsValid ? ValidationProblem(ModelState) : changed ? NoContent() : NotFound();
     }
 
     /// <summary>
@@ -898,7 +911,7 @@ public sealed class AxiForgeAdminController : ControllerBase
         {
             foreach (var problem in bundle.Problems)
             {
-                await SaveProblem(new SaveAxiForgeProblemDto(
+                var savedProblem = await SaveProblem(new SaveAxiForgeProblemDto(
                     problem.Id == Guid.Empty ? null : problem.Id,
                     problem.Slug,
                     problem.Title,
@@ -921,6 +934,7 @@ public sealed class AxiForgeAdminController : ControllerBase
                     problem.IsPublished,
                     problem.ApprovalStatus,
                     problem.TestCases.Select(x => new SaveAxiForgeTestCaseDto(x.Input, x.ExpectedOutput, x.IsHidden, x.Order)).ToList()), cancellationToken);
+                if (savedProblem.Result is not OkObjectResult) return savedProblem.Result!;
             }
 
             foreach (var roadmap in bundle.Roadmaps)
@@ -1124,10 +1138,20 @@ public sealed class AxiForgeAdminController : ControllerBase
 
         if (contentType.Equals("problems", StringComparison.OrdinalIgnoreCase))
         {
-            var problem = await _context.CodingProblems.FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
+            var problem = await _context.CodingProblems.Include(x => x.TestCases).FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
             if (problem == null)
             {
                 return false;
+            }
+
+            if (status is "Approved" or "PendingApproval")
+            {
+                var errors = ProblemAuthoringValidation.Validate(problem, true);
+                if (errors.Count > 0)
+                {
+                    foreach (var error in errors) ModelState.AddModelError("problem", error);
+                    return false;
+                }
             }
 
             problem.ApprovalStatus = status;

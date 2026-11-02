@@ -20,4 +20,9 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
 
+  <ItemGroup>
+    <EmbeddedResource Include="../../content/axiforge/foundation-v1/problems.json" LogicalName="AxiForge.Foundation.Problems" />
+    <EmbeddedResource Include="../../content/axiforge/foundation-v1/validation.json" LogicalName="AxiForge.Foundation.Validation" />
+  </ItemGroup>
+
 </Project>

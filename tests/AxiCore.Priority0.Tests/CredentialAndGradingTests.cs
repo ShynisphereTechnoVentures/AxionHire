@@ -55,8 +55,8 @@ public sealed class CredentialAndGradingTests
     [InlineData(false, "Accepted", 1)]
     public async Task Only_full_accepted_runs_credit_roadmaps(bool samples, string status, int progressCount)
     {
-        await using var db = new AxiForgeDbContext(new DbContextOptionsBuilder<AxiForgeDbContext>()
-            .UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);
+        using var store = new SubmissionTestStore();
+        await using var db = store.CreateContext();
         var account = Guid.NewGuid();
         var problem = new CodingProblem { Title = "Example" };
         problem.TestCases.Add(new CodingTestCase { ExpectedOutput = "1", IsHidden = false });
@@ -67,11 +67,16 @@ public sealed class CredentialAndGradingTests
         db.StudentRoadmaps.Add(new StudentRoadmap { AccountId = account, RoadmapTemplate = roadmap });
         await db.SaveChangesAsync();
         var judge = new AcceptingJudge();
-        var service = new CodingPracticeService(db, judge, NullLogger<CodingPracticeService>.Instance);
+        var service = new CodingPracticeService(db, Options.Create(new Judge0Options()), NullLogger<CodingPracticeService>.Instance);
         var result = await service.SubmitAsync(account, new CreateSubmissionRequestDto
         {
             ProblemId = problem.Id, SourceCode = "program", UseSampleOnly = samples
         }, default);
+        Assert.Equal("Queued", result.Status);
+        Assert.Equal(0, judge.CaseCount);
+        var worker = new SubmissionProcessor(db, judge, Options.Create(new SubmissionQueueOptions()));
+        Assert.True(await worker.ProcessNextAsync(default));
+        result = (await service.GetSubmissionAsync(account, result.Id, default))!;
         Assert.Equal(status, result.Status);
         Assert.Equal(samples ? 1 : 2, judge.CaseCount);
         Assert.Equal(progressCount, await db.StudentRoadmapStepProgress.CountAsync());

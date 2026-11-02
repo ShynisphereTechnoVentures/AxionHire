@@ -4,6 +4,7 @@ namespace AxiForge.Application.Interfaces;
 
 public interface ICodingPracticeService
 {
+    Task<CodingSubmissionDto?> GetSubmissionAsync(Guid accountId, Guid submissionId, CancellationToken cancellationToken);
     /// <summary>
     /// Retrieves problems for ICodingPracticeService.
     /// </summary>
@@ -31,5 +32,5 @@ public interface ICodingPracticeService
     /// </summary>
     Task<List<CodingSubmissionDto>> GetMySubmissionsAsync(
         Guid accountId,
-        CancellationToken cancellationToken);
+        CancellationToken cancellationToken, Guid? problemId = null);
 }

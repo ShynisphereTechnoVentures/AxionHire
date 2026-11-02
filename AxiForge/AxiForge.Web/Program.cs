@@ -16,7 +16,8 @@ builder.Logging.AddAxiCoreEnvironmentLogging(
 
 // Add services to the container.
 builder.Services.AddRazorComponents()
-    .AddInteractiveServerComponents();
+    .AddInteractiveServerComponents()
+    .AddHubOptions(options => options.MaximumReceiveMessageSize = 256 * 1024);
 
 var dataProtectionPath = ResolveDataProtectionKeysPath(builder, "AxiForge.Web");
 

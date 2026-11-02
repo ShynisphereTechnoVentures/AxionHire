@@ -20,16 +20,21 @@ public sealed class Judge0Client : IJudge0Client
 
     private readonly Judge0Options _options;
     private readonly ILogger<Judge0Client> _logger;
+    private readonly HttpClient _httpClient;
 
     /// <summary>
     /// Initializes a new instance of Judge0Client.
     /// </summary>
     public Judge0Client(
         IOptions<Judge0Options> options,
-        ILogger<Judge0Client> logger)
+        ILogger<Judge0Client> logger,
+        HttpClient? httpClient = null)
     {
         _options = options.Value;
         _logger = logger;
+        _httpClient = httpClient ?? new HttpClient();
+        _httpClient.Timeout = TimeSpan.FromSeconds(20);
+        _httpClient.MaxResponseContentBufferSize = 1_048_576;
     }
 
     /// <summary>
@@ -63,40 +68,42 @@ public sealed class Judge0Client : IJudge0Client
                 };
             }
 
-            using var httpClient = CreateHttpClient();
-            var results = new List<Judge0SubmissionResult>();
-
-            foreach (var testCase in testCases)
-            {
-                cancellationToken.ThrowIfCancellationRequested();
-                var token = await CreateSubmissionAsync(
-                    httpClient,
-                    request,
-                    testCase,
-                    languageId,
-                    cancellationToken);
-
-                results.Add(await PollSubmissionAsync(httpClient, token, cancellationToken));
-            }
+            var httpClient = CreateHttpClient();
+            var results = new Judge0SubmissionResult[testCases.Count];
+            await Parallel.ForEachAsync(Enumerable.Range(0, testCases.Count),
+                new ParallelOptions { MaxDegreeOfParallelism = 4, CancellationToken = cancellationToken },
+                async (index, ct) =>
+                {
+                    var token = await CreateSubmissionAsync(httpClient, request, testCases[index], languageId, ct);
+                    results[index] = await PollSubmissionAsync(httpClient, token, request.UseSampleOnly, ct);
+                });
 
             var passed = results.Count(IsAccepted);
             var total = testCases.Count;
             var accepted = total > 0 && passed == total;
             var firstFailure = results.FirstOrDefault(x => !IsAccepted(x));
             var outputLines = results.Select((x, index) =>
-                $"Case {index + 1}: {x.Status?.Description ?? "Unknown"} {BuildRuntimeSummary(x)}".Trim());
+                $"Case {index + 1}: {Verdict(x)} {BuildRuntimeSummary(x)}".Trim());
 
             return new CodingSubmissionDto
             {
                 Language = request.Language,
                 LanguageId = languageId,
-                Status = accepted ? "Accepted" : firstFailure?.Status?.Description ?? "Wrong Answer",
+                Status = accepted ? "Accepted" : Verdict(firstFailure),
                 Output = string.Join(Environment.NewLine, outputLines),
-                Error = BuildError(firstFailure),
+                Error = request.UseSampleOnly || firstFailure?.Status?.Id == 6
+                    ? BuildError(firstFailure)
+                    : firstFailure == null ? "" : "A hidden test did not pass. Hidden test input and output are private.",
                 RuntimeMilliseconds = results.Sum(GetRuntimeMilliseconds),
-                MemoryKb = results.Count == 0 ? 0 : results.Max(x => x.Memory ?? 0),
+                MemoryKb = results.Length == 0 ? 0 : results.Max(x => x.Memory ?? 0),
                 PassedTests = passed,
                 TotalTests = total,
+                CaseResults = request.UseSampleOnly ? results.Select((x, i) => new SubmissionCaseResultDto
+                {
+                    Number = i + 1, Status = request.CustomInput != null && IsAccepted(x) ? "Run Completed" : Verdict(x),
+                    Input = testCases[i].Input, ExpectedOutput = request.CustomInput != null ? null : testCases[i].ExpectedOutput,
+                    ActualOutput = x.Stdout ?? "", Error = BuildError(x), RuntimeMilliseconds = GetRuntimeMilliseconds(x), MemoryKb = x.Memory ?? 0
+                }).ToList() : [],
                 Judge0Tokens = string.Join(",", results.Select(x => x.Token).Where(x => !string.IsNullOrWhiteSpace(x))),
                 Judge0RawResult = JsonSerializer.Serialize(results, JsonOptions)
             };
@@ -112,6 +119,13 @@ public sealed class Judge0Client : IJudge0Client
     /// Determines whether is accepted for Judge0Client.
     /// </summary>
     private static bool IsAccepted(Judge0SubmissionResult result) => result.Status?.Id == 3;
+
+    private static string Verdict(Judge0SubmissionResult? result) => result?.Status?.Id switch
+    {
+        0 => "Polling Timeout", 3 => "Accepted", 4 => "Wrong Answer", 5 => "Time Limit Exceeded",
+        6 => "Compilation Error", >= 7 and <= 12 => "Runtime Error", 13 => "Internal Error",
+        14 => "Execution Format Error", _ => "Judge Error"
+    };
 
     /// <summary>
     /// Builds runtime summary for Judge0Client.
@@ -160,14 +174,14 @@ public sealed class Judge0Client : IJudge0Client
     /// </summary>
     private HttpClient CreateHttpClient()
     {
-        var httpClient = new HttpClient
-        {
-            BaseAddress = new Uri(_options.BaseUrl.TrimEnd('/') + "/")
-        };
+        var httpClient = _httpClient;
+        if (httpClient.BaseAddress == null)
+            httpClient.BaseAddress = new Uri(_options.BaseUrl.TrimEnd('/') + "/");
 
         if (!string.IsNullOrWhiteSpace(_options.ApiKey))
         {
-            httpClient.DefaultRequestHeaders.TryAddWithoutValidation(
+            if (!httpClient.DefaultRequestHeaders.Contains(_options.ApiKeyHeaderName))
+                httpClient.DefaultRequestHeaders.TryAddWithoutValidation(
                 _options.ApiKeyHeaderName,
                 _options.ApiKey);
         }
@@ -185,13 +199,16 @@ public sealed class Judge0Client : IJudge0Client
         int languageId,
         CancellationToken cancellationToken)
     {
-        var response = await httpClient.PostAsJsonAsync(
+        using var response = await httpClient.PostAsJsonAsync(
             "submissions?base64_encoded=false&wait=false",
             new Judge0SubmissionRequest(
                 request.SourceCode,
                 languageId,
                 testCase.Input,
-                testCase.ExpectedOutput),
+                request.CustomInput != null ? null : testCase.ExpectedOutput,
+                Math.Clamp(request.TimeLimitMilliseconds, 100, 10_000) / 1000d,
+                Math.Clamp(request.TimeLimitMilliseconds, 100, 10_000) / 1000d * 3 + 2,
+                Math.Clamp(request.MemoryLimitKb, 16_384, 524_288)),
             JsonOptions,
             cancellationToken);
 
@@ -209,12 +226,13 @@ public sealed class Judge0Client : IJudge0Client
     private async Task<Judge0SubmissionResult> PollSubmissionAsync(
         HttpClient httpClient,
         string token,
+        bool visibleOutput,
         CancellationToken cancellationToken)
     {
         for (var attempt = 0; attempt < Math.Max(1, _options.MaxPollAttempts); attempt++)
         {
             var result = await httpClient.GetFromJsonAsync<Judge0SubmissionResult>(
-                $"submissions/{Uri.EscapeDataString(token)}?base64_encoded=false",
+                $"submissions/{Uri.EscapeDataString(token)}?base64_encoded=false&fields=token,status,time,memory,compile_output,stderr,message{(visibleOutput ? ",stdout" : "")}",
                 JsonOptions,
                 cancellationToken);
 
@@ -276,7 +294,13 @@ public sealed class Judge0Client : IJudge0Client
         [property: JsonPropertyName("source_code")] string SourceCode,
         [property: JsonPropertyName("language_id")] int LanguageId,
         [property: JsonPropertyName("stdin")] string Stdin,
-        [property: JsonPropertyName("expected_output")] string ExpectedOutput);
+        [property: JsonPropertyName("expected_output")] string? ExpectedOutput,
+        [property: JsonPropertyName("cpu_time_limit")] double CpuTimeLimit,
+        [property: JsonPropertyName("wall_time_limit")] double WallTimeLimit,
+        [property: JsonPropertyName("memory_limit")] int MemoryLimit,
+        [property: JsonPropertyName("enable_network")] bool EnableNetwork = false,
+        [property: JsonPropertyName("max_processes_and_or_threads")] int MaxProcesses = 64,
+        [property: JsonPropertyName("max_file_size")] int MaxFileSize = 64);
 
     private sealed record Judge0CreatedSubmission(
         [property: JsonPropertyName("token")] string Token);

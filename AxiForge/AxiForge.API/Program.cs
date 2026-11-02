@@ -82,6 +82,7 @@ builder.Services.AddSwaggerGen(options =>
 });
 
 builder.Services.AddAxiForgeInfrastructure(builder.Configuration);
+builder.Services.AddHostedService<AxiForge.API.Workers.SubmissionWorker>();
 builder.Services.Configure<SignedTokenOptions>(
     builder.Configuration.GetSection("SignedTokens"));
 
@@ -379,20 +380,39 @@ app.MapPost("/api/coding/submissions", async (
     CancellationToken cancellationToken) =>
 {
     var userIdValue = user.FindFirstValue(ClaimTypes.NameIdentifier);
-    return Guid.TryParse(userIdValue, out var accountId)
-        ? Results.Ok(await codingPracticeService.SubmitAsync(accountId, request, cancellationToken))
-        : Results.Unauthorized();
+    if (!Guid.TryParse(userIdValue, out var accountId)) return Results.Unauthorized();
+    try
+    {
+        var result = await codingPracticeService.SubmitAsync(accountId, request, cancellationToken);
+        return Results.Accepted($"/api/coding/submissions/{result.Id}", result);
+    }
+    catch (ArgumentException ex) { return Results.Problem(statusCode: 400, title: ex.Message); }
+    catch (KeyNotFoundException) { return Results.NotFound(); }
+    catch (SubmissionConflictException ex) { return Results.Problem(statusCode: 409, title: ex.Message); }
 })
 .RequireAuthorization(policy => policy.RequireRole("Student"));
 
+app.MapGet("/api/coding/submissions/{submissionId:guid}", async (Guid submissionId, ClaimsPrincipal user,
+    ICodingPracticeService service, CancellationToken ct) =>
+{
+    if (!Guid.TryParse(user.FindFirstValue(ClaimTypes.NameIdentifier), out var accountId)) return Results.Unauthorized();
+    var result = await service.GetSubmissionAsync(accountId, submissionId, ct);
+    return result == null ? Results.NotFound() : Results.Ok(result);
+}).RequireAuthorization(policy => policy.RequireRole("Student"));
+
+app.MapGet("/api/coding/execution-status", (Microsoft.Extensions.Options.IOptions<AxiForge.Infrastructure.Options.Judge0Options> options) =>
+    Results.Ok(new CodingExecutionStatusDto { Configured = options.Value.Enabled && !string.IsNullOrWhiteSpace(options.Value.BaseUrl) }))
+    .RequireAuthorization(policy => policy.RequireRole("Student"));
+
 app.MapGet("/api/coding/submissions/me", async (
+    Guid? problemId,
     ClaimsPrincipal user,
     ICodingPracticeService codingPracticeService,
     CancellationToken cancellationToken) =>
 {
     var userIdValue = user.FindFirstValue(ClaimTypes.NameIdentifier);
     return Guid.TryParse(userIdValue, out var accountId)
-        ? Results.Ok(await codingPracticeService.GetMySubmissionsAsync(accountId, cancellationToken))
+        ? Results.Ok(await codingPracticeService.GetMySubmissionsAsync(accountId, cancellationToken, problemId))
         : Results.Unauthorized();
 })
 .RequireAuthorization(policy => policy.RequireRole("Student"));

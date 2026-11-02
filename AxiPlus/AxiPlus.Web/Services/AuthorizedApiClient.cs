@@ -7,6 +7,7 @@ namespace AxiPlus.Web.Services;
 
 public sealed class AuthorizedApiClient
 {
+    public string? LastError { get; private set; }
     private readonly HttpClient _httpClient;
     private readonly AuthService _authService;
     private readonly ILogger<AuthorizedApiClient> _logger;
@@ -126,7 +127,8 @@ public sealed class AuthorizedApiClient
                 request.Content = JsonContent.Create(body);
             }
 
-            var response = await _httpClient.SendAsync(request);
+            using var response = await _httpClient.SendAsync(request);
+            if (!response.IsSuccessStatusCode) await ReadValidationErrorAsync(response);
             return response.IsSuccessStatusCode;
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
@@ -143,9 +145,10 @@ public sealed class AuthorizedApiClient
     {
         try
         {
-            var response = await _httpClient.SendAsync(request);
+            using var response = await _httpClient.SendAsync(request);
             if (!response.IsSuccessStatusCode)
             {
+                await ReadValidationErrorAsync(response);
                 _logger.LogWarning(
                     "AxiPlus API request failed with status {StatusCode}",
                     response.StatusCode);
@@ -166,6 +169,7 @@ public sealed class AuthorizedApiClient
     /// </summary>
     private async Task<HttpRequestMessage?> CreateRequestAsync(HttpMethod method, string url)
     {
+        LastError = null;
         var token = await _authService.GetTokenAsync();
         if (string.IsNullOrWhiteSpace(token))
         {
@@ -175,5 +179,21 @@ public sealed class AuthorizedApiClient
         var request = new HttpRequestMessage(method, url);
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
         return request;
+    }
+
+    private async Task ReadValidationErrorAsync(HttpResponseMessage response)
+    {
+        // Only render expected client-validation responses, never server exception bodies.
+        if ((int)response.StatusCode is not (400 or 409)) return;
+        var text = await response.Content.ReadAsStringAsync();
+        if (text.Length > 16000) return;
+        try
+        {
+            using var json = JsonDocument.Parse(text);
+            if (json.RootElement.ValueKind == JsonValueKind.String) LastError = json.RootElement.GetString();
+            else if (json.RootElement.ValueKind == JsonValueKind.Object && json.RootElement.TryGetProperty("errors", out var errors))
+                LastError = string.Join(" ", errors.EnumerateObject().SelectMany(x => x.Value.EnumerateArray()).Select(x => x.GetString()));
+        }
+        catch (JsonException) { LastError = text; }
     }
 }

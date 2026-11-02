@@ -35,8 +35,10 @@ public static class DependencyInjection
             services.AddScoped<IEmailDeliveryService, EmailDeliveryService>();
             services.AddScoped<IStudentDashboardService, StudentDashboardService>();
             services.AddScoped<ILaunchTokenService, LaunchTokenService>();
-            services.AddScoped<IJudge0Client, Judge0Client>();
+            services.AddHttpClient<IJudge0Client, Judge0Client>();
             services.AddScoped<ICodingPracticeService, CodingPracticeService>();
+            services.Configure<SubmissionQueueOptions>(configuration.GetSection("SubmissionQueue"));
+            services.AddScoped<SubmissionProcessor>();
             services.AddScoped<IRoadmapService, RoadmapService>();
             services.AddScoped<IAssessmentService, AssessmentService>();
 

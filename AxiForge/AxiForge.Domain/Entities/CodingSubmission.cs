@@ -35,4 +35,18 @@ public sealed class CodingSubmission
     public int TotalTests { get; set; }
 
     public DateTime SubmittedAt { get; set; } = DateTime.UtcNow;
+
+    public Guid? RequestId { get; set; }
+    public bool UseSampleOnly { get; set; }
+    public string? CustomInput { get; set; }
+    public string CaseResultsJson { get; set; } = "[]";
+    public string TestSnapshotJson { get; set; } = "[]";
+    public string TestSnapshotHash { get; set; } = string.Empty;
+    public int TimeLimitMilliseconds { get; set; } = 1000;
+    public int MemoryLimitKb { get; set; } = 262144;
+    public int Attempts { get; set; }
+    public Guid? LeaseId { get; set; }
+    public DateTime? LeaseExpiresAt { get; set; }
+    public DateTime? AvailableAt { get; set; }
+    public DateTime? CompletedAt { get; set; }
 }

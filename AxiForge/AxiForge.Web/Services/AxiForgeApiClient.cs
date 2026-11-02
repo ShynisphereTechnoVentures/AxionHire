@@ -399,7 +399,13 @@ public sealed class AxiForgeApiClient
     /// Gets the current student's submission history.
     /// Returns recent submissions for the dashboard and practice review surfaces.
     /// </summary>
-    public async Task<List<CodingSubmissionDto>> GetMySubmissionsAsync()
+    public Task<CodingSubmissionDto?> GetSubmissionAsync(Guid id) =>
+        GetAuthorizedAsync<CodingSubmissionDto>($"api/coding/submissions/{id}");
+
+    public Task<CodingExecutionStatusDto?> GetExecutionStatusAsync() =>
+        GetAuthorizedAsync<CodingExecutionStatusDto>("api/coding/execution-status");
+
+    public async Task<List<CodingSubmissionDto>> GetMySubmissionsAsync(Guid? problemId = null)
     {
         using var trace = FunctionTrace.Enter(_logger, nameof(AxiForgeApiClient), nameof(GetMySubmissionsAsync));
         try
@@ -409,7 +415,7 @@ public sealed class AxiForgeApiClient
                 return new List<CodingSubmissionDto>();
             }
 
-            using var request = new HttpRequestMessage(HttpMethod.Get, "api/coding/submissions/me");
+            using var request = new HttpRequestMessage(HttpMethod.Get, "api/coding/submissions/me" + (problemId.HasValue ? $"?problemId={problemId}" : ""));
             request.Headers.Authorization =
                 new AuthenticationHeaderValue("Bearer", _authState.Token);
 

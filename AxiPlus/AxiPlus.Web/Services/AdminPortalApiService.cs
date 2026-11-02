@@ -8,6 +8,7 @@ namespace AxiPlus.Web.Services;
 
 public class AdminPortalApiService
 {
+    public string? LastError => _apiClient.LastError;
     private readonly AuthorizedApiClient _apiClient;
 
     /// <summary>

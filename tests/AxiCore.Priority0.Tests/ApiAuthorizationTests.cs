@@ -260,6 +260,7 @@ internal sealed class SecurityApiFactory<TEntryPoint> : WebApplicationFactory<TE
     {
         builder.UseEnvironment("Testing");
         builder.UseSetting("Database:InitializeOnStartup", "false");
+        builder.UseSetting("SubmissionQueue:Enabled", "false");
         builder.UseSetting("PassportSynchronization:WorkerEnabled", "false");
         builder.UseSetting("Jwt:Key", SecurityApiFactories.Key);
         builder.UseSetting("Jwt:Issuer", "security-tests");

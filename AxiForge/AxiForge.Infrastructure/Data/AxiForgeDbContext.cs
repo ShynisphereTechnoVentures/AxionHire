@@ -81,6 +81,10 @@ public sealed class AxiForgeDbContext : DbContext
             entity.Property(x => x.Judge0RawResult).IsRequired();
             entity.Property(x => x.Status).HasMaxLength(80).IsRequired();
             entity.HasIndex(x => x.AccountId);
+            entity.HasIndex(x => new { x.AccountId, x.RequestId }).IsUnique();
+            entity.HasIndex(x => new { x.Status, x.AvailableAt, x.SubmittedAt });
+            entity.Property(x => x.LeaseId).IsConcurrencyToken();
+            entity.Property(x => x.TestSnapshotHash).HasMaxLength(64);
             entity.HasOne(x => x.Problem)
                 .WithMany()
                 .HasForeignKey(x => x.ProblemId)

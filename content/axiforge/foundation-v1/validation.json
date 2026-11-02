@@ -1,0 +1,517 @@
+{
+  "method": "Trusted Python reference execution against independently authored expected outputs",
+  "judge0Validated": false,
+  "problemCount": 50,
+  "caseCount": 255,
+  "manifestSha256": "57f3d9b05537e1ce2a55699623bec0f99e5a81bfd1f5b972fe23f33eead93489",
+  "results": [
+    {
+      "slug": "forge-delivery-total",
+      "passed": 6,
+      "referenceSha256": "9f29f9647262a2d1fdcbeb6952269f16bffc1559ec7db3f2266c164b5f79eb4b"
+    },
+    {
+      "slug": "forge-peak-count",
+      "passed": 5,
+      "referenceSha256": "312078bed3c254c462e90fa587a211baef1c35eea5d054c2eb9b7dd41ce0e9aa"
+    },
+    {
+      "slug": "forge-runner-up",
+      "passed": 5,
+      "referenceSha256": "2137278de3a0d7cbe3ea8651772b5ab35701b258d104d4abe000d79c81eff4f6"
+    },
+    {
+      "slug": "forge-parcel-rotation",
+      "passed": 5,
+      "referenceSha256": "5e44a558860ef101fe43ee0800e9e5cb7f8eb1ed4c4c81023d158d6ff08ac66a"
+    },
+    {
+      "slug": "forge-stable-zeroes",
+      "passed": 5,
+      "referenceSha256": "42be77cd646b4054832afec183d134bdbb3724b64c92c4e6f62228faa2016145"
+    },
+    {
+      "slug": "forge-range-ledger",
+      "passed": 5,
+      "referenceSha256": "e8f8474d7edc442fc424c255273e7f91c6ca6dcc395b8fd33b5183ec9150df36"
+    },
+    {
+      "slug": "forge-balance-station",
+      "passed": 5,
+      "referenceSha256": "eb4dc948b46095febd83dbb8e1624ba0e015d159495b346e4c4e022b09e970fc"
+    },
+    {
+      "slug": "forge-missing-label",
+      "passed": 5,
+      "referenceSha256": "1c37e24e96150e6d841d8cbbc54930f6d726825b79cccfb5b2a479338d6accfb"
+    },
+    {
+      "slug": "forge-first-repeat",
+      "passed": 5,
+      "referenceSha256": "6f02d35800a4c638c8abc67682157bf94846dedbf447aadf0ca2e9d8f991f4fc"
+    },
+    {
+      "slug": "forge-frequency-board",
+      "passed": 5,
+      "referenceSha256": "7cce11185581fd4aeb2f4927138134a29f013b5d494d1faabff99ce5751072fa"
+    },
+    {
+      "slug": "forge-mirror-label",
+      "passed": 5,
+      "referenceSha256": "aec43fc7842b86daef40d6df21479c4d77fa41415ae7a31027b2f635bfc0234c"
+    },
+    {
+      "slug": "forge-vowel-meter",
+      "passed": 5,
+      "referenceSha256": "b8ed13671aa40364329fc12e0a8f5ddc2a2c6b168451ed3a45faeb8ec229175a"
+    },
+    {
+      "slug": "forge-run-labels",
+      "passed": 5,
+      "referenceSha256": "d94ce243af2f09fd7c11677e1b7dd98f468c0940ac05bce87f2c76a62aa142cb"
+    },
+    {
+      "slug": "forge-anagram-crates",
+      "passed": 5,
+      "referenceSha256": "0127aee2505ecd39aa06511ad14b7342b27e18e24a2f00ed1597ae49c2583466"
+    },
+    {
+      "slug": "forge-unique-beacon",
+      "passed": 5,
+      "referenceSha256": "c501383073a6e40629f8881d10806fe5f635fbc6aed14808d9b7422e99d160a8"
+    },
+    {
+      "slug": "forge-shared-prefix",
+      "passed": 5,
+      "referenceSha256": "22ee339ff564e20b5c49b21393f2c434072261f774869452fab672036da51e3d"
+    },
+    {
+      "slug": "forge-bracket-dock",
+      "passed": 6,
+      "referenceSha256": "013738173fc2a14e32d6e4cd5d6be09831b0e81f59c93303798e075c5f2bf82b"
+    },
+    {
+      "slug": "forge-next-taller",
+      "passed": 5,
+      "referenceSha256": "78154eff46862485e5f15ec4194c9dac5d4314cb49725daebb3d4ed5f5bfb8cd"
+    },
+    {
+      "slug": "forge-merge-queues",
+      "passed": 5,
+      "referenceSha256": "28fba8e9716d88a18cbcf25546fe285b9db209580b7096094e684c42a01d1ba7"
+    },
+    {
+      "slug": "forge-target-pairs",
+      "passed": 5,
+      "referenceSha256": "59552060050ae9786488befe2a116948f7f227efe4e31d4be894fe14acbcc999"
+    },
+    {
+      "slug": "forge-lower-shelf",
+      "passed": 5,
+      "referenceSha256": "a235021a2ce14745cdb03feb7aab8d501d3e3d1af56124006d5399b43ef3e9d6"
+    },
+    {
+      "slug": "forge-integer-root",
+      "passed": 6,
+      "referenceSha256": "a6de1fcd5d89b1dd112cf14aa7233be660c2fa411ea7429535740b4e3c5e5c8d"
+    },
+    {
+      "slug": "forge-window-revenue",
+      "passed": 5,
+      "referenceSha256": "e88a1e5969c7abd5e9dbc1119c27da075e19f4c909049a00ab2ea27ed98f16f1"
+    },
+    {
+      "slug": "forge-distinct-window",
+      "passed": 5,
+      "referenceSha256": "a476c215079be5f00237a9eff16c9855f06a753503f66806e7a195ba80f94d29"
+    },
+    {
+      "slug": "forge-unique-stretch",
+      "passed": 5,
+      "referenceSha256": "910931f7dc3b7a4d1b8e08ae47d4d00365229f4953672794596441062f55e3ba"
+    },
+    {
+      "slug": "forge-shortest-cargo",
+      "passed": 5,
+      "referenceSha256": "7b897867ee537d5b9fd0c244dca5ad2e7048bfba2b08d39817220547f861d3b8"
+    },
+    {
+      "slug": "forge-best-streak",
+      "passed": 5,
+      "referenceSha256": "6f5b74733a954ac7018eb49d31afdd83d6025433b637c8b352e2c99b0698dc99"
+    },
+    {
+      "slug": "forge-target-segments",
+      "passed": 5,
+      "referenceSha256": "a10a5b7b31052d0868a7a70c059c7b2134c328b3789bc51acb133a5b9989a271"
+    },
+    {
+      "slug": "forge-booking-union",
+      "passed": 5,
+      "referenceSha256": "0e8358de3cac75eff244305203855cbf28e753edce27ae8b5cf20a9b75857c8a"
+    },
+    {
+      "slug": "forge-meeting-pick",
+      "passed": 5,
+      "referenceSha256": "2a5145be9d9ee1025f437de1223d9c97348827b05ab7cce0db1f27e9d8a60d58"
+    },
+    {
+      "slug": "forge-room-demand",
+      "passed": 5,
+      "referenceSha256": "15c62338c4102597ea4f9f8a6d49dfc1a5f5c197d21432368d724d7cb5e2dcd5"
+    },
+    {
+      "slug": "forge-stair-routes",
+      "passed": 6,
+      "referenceSha256": "108be0fd75dd0be945db6abcd8d589a8fe17c02287c078d00f2be712e1d739d5"
+    },
+    {
+      "slug": "forge-nonadjacent-cache",
+      "passed": 5,
+      "referenceSha256": "12ced72244c4c64820f9b98aa6addacef14138cf47f3b5683ab7bfe9b3ea2d0e"
+    },
+    {
+      "slug": "forge-coin-minimum",
+      "passed": 5,
+      "referenceSha256": "b1fe2931620581034f04858aa9bf0d5ebda95353e4ed30ae6c848c756dac91c0"
+    },
+    {
+      "slug": "forge-increasing-chain",
+      "passed": 5,
+      "referenceSha256": "0e5b25e0986b93129d4a1a8baec41d1032e1ef6cab661d72c6eba124845459ca"
+    },
+    {
+      "slug": "forge-common-chain",
+      "passed": 5,
+      "referenceSha256": "3f6a93c513466e96374ae3a80bf33905b6e374a23b80756d41baa6563febf4aa"
+    },
+    {
+      "slug": "forge-edit-budget",
+      "passed": 5,
+      "referenceSha256": "8d57cf666448c3acc342d06563f03ac4fc46c0db80fea7849b9fa290ddeac84a"
+    },
+    {
+      "slug": "forge-grid-routes",
+      "passed": 5,
+      "referenceSha256": "b480ff4f8e31bb713ef8f74fc9154fcf6bb0897bb6ad33f6facf6b89ee8c6777"
+    },
+    {
+      "slug": "forge-island-patches",
+      "passed": 5,
+      "referenceSha256": "84a865e97b884befc843154aedfe92f2f12e1a9d443f9f262693fec5cf36c117"
+    },
+    {
+      "slug": "forge-network-components",
+      "passed": 5,
+      "referenceSha256": "32a820398d5cd62213f723b525a5510a8492a14805f6290b7d0a4ef8cf941163"
+    },
+    {
+      "slug": "forge-fewest-hops",
+      "passed": 5,
+      "referenceSha256": "4754bce74f1e6ed42c0bdb89b8a82cd380fdcf869898807bdfb642ee67bf1de1"
+    },
+    {
+      "slug": "forge-dependency-check",
+      "passed": 5,
+      "referenceSha256": "7a2f2bdd87998a9bda57f052da5f4472d8fe63393bc001f33776951e2f692db6"
+    },
+    {
+      "slug": "forge-cheapest-route",
+      "passed": 5,
+      "referenceSha256": "ca6caff5a8f30d01bf3f51c4ea45a981b06c9c87fbc761af5f3b6902bd01f12c"
+    },
+    {
+      "slug": "forge-two-team-network",
+      "passed": 5,
+      "referenceSha256": "80323ab9984683b80bd85bf01ab07d5d547b4a5e26004ff08fbccdbb77af65d4"
+    },
+    {
+      "slug": "forge-warehouse-rain",
+      "passed": 5,
+      "referenceSha256": "9b76df5c4af17a3fbf18f7a3ed1f76b1b882d394ae87a820bb3da8a73fccc190"
+    },
+    {
+      "slug": "forge-rectangle-banner",
+      "passed": 5,
+      "referenceSha256": "ca2e1225d785d3e92640498d351a555f802177f455d9e9e88367669a593e9659"
+    },
+    {
+      "slug": "forge-window-peaks",
+      "passed": 5,
+      "referenceSha256": "9301b7ddbd90e3f38af1f06ced07eee1a0cfcc07b787697d0686c7c3a5c25e1e"
+    },
+    {
+      "slug": "forge-ranked-values",
+      "passed": 5,
+      "referenceSha256": "70689901b31056dbbfe341cf9b6c211d68f8b9dd284e2a9089480f69ec8bbe84"
+    },
+    {
+      "slug": "forge-product-exclusion",
+      "passed": 6,
+      "referenceSha256": "7a4abb069efdfd051078f49709efdf512739136979049e0ca8bdd24d6dadaf79"
+    },
+    {
+      "slug": "forge-minimum-cover",
+      "passed": 5,
+      "referenceSha256": "51c4894bf3d03aa6b09be216b92eeddb22ceca5a6b332442687c944d4dcee145"
+    }
+  ],
+  "csharp": {
+    "runtime": ".NET 9",
+    "problemCount": 50,
+    "caseCount": 255,
+    "judge0Validated": false,
+    "results": [
+      {
+        "slug": "forge-delivery-total",
+        "passed": 6,
+        "referenceSha256": "b2adac97ed89ce07611642937176c574af7ccd32ea0bcc79e1c45f2c7366638c"
+      },
+      {
+        "slug": "forge-peak-count",
+        "passed": 5,
+        "referenceSha256": "514f6707504e7631693b008956dfa36f6b9dcf11f33d7e8d84e44d25cfc19589"
+      },
+      {
+        "slug": "forge-runner-up",
+        "passed": 5,
+        "referenceSha256": "af1a9cf93cd6e5a38fc38b814a9d958c0993f9991f8dad5c31d35fab94c36cb6"
+      },
+      {
+        "slug": "forge-parcel-rotation",
+        "passed": 5,
+        "referenceSha256": "71f291dd826fa9342eb49b024049873d394b71d751ed2fe15485c8ce5d4a2a80"
+      },
+      {
+        "slug": "forge-stable-zeroes",
+        "passed": 5,
+        "referenceSha256": "04bd5ced7e60d82977fa12be8ae3373ddbbd096f9a8512f33fb320ecd9ed2f5d"
+      },
+      {
+        "slug": "forge-range-ledger",
+        "passed": 5,
+        "referenceSha256": "64d72874084293f2fa58eafbf86064ac8eea616f487fb7b7b04f97938edef827"
+      },
+      {
+        "slug": "forge-balance-station",
+        "passed": 5,
+        "referenceSha256": "f66e84059ba6c0f7c8b25ff84c019d826596aca744aa36bd93305e0a74951720"
+      },
+      {
+        "slug": "forge-missing-label",
+        "passed": 5,
+        "referenceSha256": "53b40d7285bd9dafeb2f2e6d9b36a96d3f8d37acedd2aa5ef671b0dfadb17818"
+      },
+      {
+        "slug": "forge-first-repeat",
+        "passed": 5,
+        "referenceSha256": "8046201c4d1a30017857148f2ea969ac7a52aa7d1028d0135ef4492f6bdb0c42"
+      },
+      {
+        "slug": "forge-frequency-board",
+        "passed": 5,
+        "referenceSha256": "965664b71659a58447c33ebd992e8c3e723a0f6e830d883f7c9d43e8b8bf0b22"
+      },
+      {
+        "slug": "forge-mirror-label",
+        "passed": 5,
+        "referenceSha256": "c7130f976e12dd4c07345f38d16b192e36d5df1cd9e9c30e1b89df79bb3a558d"
+      },
+      {
+        "slug": "forge-vowel-meter",
+        "passed": 5,
+        "referenceSha256": "cbf7963ec764d13ff8e4c468c8b57d1f405482adaf15604ecf7462be1245cca9"
+      },
+      {
+        "slug": "forge-run-labels",
+        "passed": 5,
+        "referenceSha256": "f3bb1a6a343446eadf5cdcacdbd7950bd534a9f4fac3a048b9be87762e0ca90e"
+      },
+      {
+        "slug": "forge-anagram-crates",
+        "passed": 5,
+        "referenceSha256": "b960f8560b75a6e8265373772c92d511fd6057bb4323cf4b3a2971d9e7cc2613"
+      },
+      {
+        "slug": "forge-unique-beacon",
+        "passed": 5,
+        "referenceSha256": "92c952a2455b6a8a63980f29436e132a5dd7b446279a16aab77b957db1ebd38a"
+      },
+      {
+        "slug": "forge-shared-prefix",
+        "passed": 5,
+        "referenceSha256": "a79d94a0c4f4364f7e0c126ae5dddfb3dad29bb2c8f87bd8fbee33178b38e3a7"
+      },
+      {
+        "slug": "forge-bracket-dock",
+        "passed": 6,
+        "referenceSha256": "b5e54bcf592311566e7cf8909f1bd712e86107ab91c5e8df0231850061b6a285"
+      },
+      {
+        "slug": "forge-next-taller",
+        "passed": 5,
+        "referenceSha256": "29e613237047bf40a7c86a6d16989acb56bca1a072d66d36df3c033d43a3464a"
+      },
+      {
+        "slug": "forge-merge-queues",
+        "passed": 5,
+        "referenceSha256": "2a37de3958a62186ceb1a3cd73bbdc0b33f0050de3eba029ecd989191d235aad"
+      },
+      {
+        "slug": "forge-target-pairs",
+        "passed": 5,
+        "referenceSha256": "1430a41e5dd742d628cfb214c463cc970e56758f98bbf49dfa2a5ee107747da7"
+      },
+      {
+        "slug": "forge-lower-shelf",
+        "passed": 5,
+        "referenceSha256": "11ebbaeb7812b7d83f73c97749f85cc69146ab2ed88d06e56d8ffba3c3024d83"
+      },
+      {
+        "slug": "forge-integer-root",
+        "passed": 6,
+        "referenceSha256": "89585e3598422961b62b14eac19a736e682b8256f86ae954775e33b259d306f1"
+      },
+      {
+        "slug": "forge-window-revenue",
+        "passed": 5,
+        "referenceSha256": "6dbfad984e26bd1b83d37fb9c71733151ed883b643ff1c58be62a800fe5ef82c"
+      },
+      {
+        "slug": "forge-distinct-window",
+        "passed": 5,
+        "referenceSha256": "825c9a6ff381985d0e415e1abf77f978888b8c8e209ccfcdbcb0f1b23af2fc31"
+      },
+      {
+        "slug": "forge-unique-stretch",
+        "passed": 5,
+        "referenceSha256": "b168d8323b0c352772be3db4585abe04028ea48e36dccf5868d981c90d234e3f"
+      },
+      {
+        "slug": "forge-shortest-cargo",
+        "passed": 5,
+        "referenceSha256": "510086ea559ff1ffc0a0a5ecd66641a14b0ee0ffe7c984d1fbe25535b6dc69a4"
+      },
+      {
+        "slug": "forge-best-streak",
+        "passed": 5,
+        "referenceSha256": "1fa6d611312caca20287d4c87cdeb45752220dfe481b23803ab13574c854fb51"
+      },
+      {
+        "slug": "forge-target-segments",
+        "passed": 5,
+        "referenceSha256": "daf1a887c78a5236ff81c6d2eaa7d2de5608ef1b2da6bf354e3ba82eaa6e0c3b"
+      },
+      {
+        "slug": "forge-booking-union",
+        "passed": 5,
+        "referenceSha256": "af5a233ebce0a2767d08210e49943cbb225210878babae12079cabe8fe85ec10"
+      },
+      {
+        "slug": "forge-meeting-pick",
+        "passed": 5,
+        "referenceSha256": "9dc08e31de674fcf499a9d626dac719d4f21b70c99f9f7eb5e01531bcac07028"
+      },
+      {
+        "slug": "forge-room-demand",
+        "passed": 5,
+        "referenceSha256": "88a682143145f602ec449ec82f7d8d9c110ef9940a9c831d78a2cbd37f7a7a59"
+      },
+      {
+        "slug": "forge-stair-routes",
+        "passed": 6,
+        "referenceSha256": "4a88c6e5cb9ccd27849fb4c7c50a7f99873ef10f65b90775f655ce5ea482c00b"
+      },
+      {
+        "slug": "forge-nonadjacent-cache",
+        "passed": 5,
+        "referenceSha256": "ac0016ff080b87a518e1fd45632a730adc03238ff3d45e4156d14c6cf363d0c0"
+      },
+      {
+        "slug": "forge-coin-minimum",
+        "passed": 5,
+        "referenceSha256": "0dac8153afa37d8e9d494f2ae4425dd516c6f08ff558a74c116f89819421910d"
+      },
+      {
+        "slug": "forge-increasing-chain",
+        "passed": 5,
+        "referenceSha256": "e4c0cc83a7722ade539c9b501074868ad8c3fe72134211ede390d61f4b7ddeb9"
+      },
+      {
+        "slug": "forge-common-chain",
+        "passed": 5,
+        "referenceSha256": "1eb32278b28966f9d53cbcc6b2a26df2cb273c5be8d60abaa2b8c818f95e2b56"
+      },
+      {
+        "slug": "forge-edit-budget",
+        "passed": 5,
+        "referenceSha256": "7405a3414258d9ede15d0a2a8761bc1189d6b0c9e7491f6a020eeede8b86cca7"
+      },
+      {
+        "slug": "forge-grid-routes",
+        "passed": 5,
+        "referenceSha256": "457a92796ae7bf1959428f879bc25c9334d9419e119a83d2b2e6f808160e6d51"
+      },
+      {
+        "slug": "forge-island-patches",
+        "passed": 5,
+        "referenceSha256": "6e412ac6bd05e57512218dc7dddd9f60c490eb7509c5f7c0a47af778e5dd4160"
+      },
+      {
+        "slug": "forge-network-components",
+        "passed": 5,
+        "referenceSha256": "42a78ba118775fe8f3d71fd322771506a4b9d0f3044aab3b491c84a34b82d4c8"
+      },
+      {
+        "slug": "forge-fewest-hops",
+        "passed": 5,
+        "referenceSha256": "baa7215c4248d204f3641bc7261bed2321c9088ceb6bf0c22e72ac98c9c47fdf"
+      },
+      {
+        "slug": "forge-dependency-check",
+        "passed": 5,
+        "referenceSha256": "b9fccea1bca676e6746258a28529ccb60ed833d1854a67f1403d2762aa6dc3e5"
+      },
+      {
+        "slug": "forge-cheapest-route",
+        "passed": 5,
+        "referenceSha256": "eb693e4438cd00bb715c09fb78fb772a6f9d4165adf23a55dd1eec551d3fcc12"
+      },
+      {
+        "slug": "forge-two-team-network",
+        "passed": 5,
+        "referenceSha256": "5290cf538131d400358c620471d80ea50d1c3a0f941e0753d111572d1f1e4939"
+      },
+      {
+        "slug": "forge-warehouse-rain",
+        "passed": 5,
+        "referenceSha256": "36e91d9b5b8d4c4d67c528487c25a52731dd62f6713c8fd2111f4bd0425c109d"
+      },
+      {
+        "slug": "forge-rectangle-banner",
+        "passed": 5,
+        "referenceSha256": "1d9dd851f7aa8e82ab58ac775d95ba368fb0245426adde9f3dde38a56256d61c"
+      },
+      {
+        "slug": "forge-window-peaks",
+        "passed": 5,
+        "referenceSha256": "38916b877c1050abf7edcc1ee593a4dc89de7f98492d2bf4690ba9240c2fc2b8"
+      },
+      {
+        "slug": "forge-ranked-values",
+        "passed": 5,
+        "referenceSha256": "3c4be90dd5f4c4a2f68b10b62ae6be8acfa83afe121861ff6a3d48423baafb5d"
+      },
+      {
+        "slug": "forge-product-exclusion",
+        "passed": 6,
+        "referenceSha256": "cd02fbe5e1e34c5d3b579555b80832d1d282d8d31bb6cd2d562cf63edaef89ed"
+      },
+      {
+        "slug": "forge-minimum-cover",
+        "passed": 5,
+        "referenceSha256": "c2fba104410dcb1b39b41ff906d5b985a4f66bce7be94964737ed974be9a59c9"
+      }
+    ]
+  }
+}

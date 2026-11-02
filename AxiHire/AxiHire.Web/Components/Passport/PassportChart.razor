@@ -1,0 +1,65 @@
+@using System.Globalization
+<div class="pp-chart">
+@if (Values.Length == 0)
+{
+    <p class="pp-empty">No observations available yet.</p>
+}
+else if (Kind == "donut")
+{
+    <div class="pp-donut" style="@DonutStyle"><div><strong>@Center</strong><small>@Caption</small></div></div>
+    <div class="pp-legend">@for(var i=0;i<Values.Length;i++){<span><i style="background:@Colors[i % Colors.Length]"></i>@Label(i) <b>@Values[i].ToString("0.#")</b></span>}</div>
+}
+else
+{
+    <svg viewBox="0 0 420 240" role="img" aria-label="@Description">
+        <title>@Description</title>
+        @if(Kind == "radar")
+        {
+            @foreach(var scale in new[]{.25m,.5m,.75m,1m}){<polygon points="@Radar(Enumerable.Repeat(100m * scale, Values.Length).ToArray())" fill="none" stroke="var(--pp-border)" />}
+            @for(var i=0;i<Values.Length;i++){var p=Point(i,100);<line x1="210" y1="117" x2="@F(p.X)" y2="@F(p.Y)" stroke="var(--pp-border)" />}
+            <polygon points="@Radar(Values)" fill="#1676ff26" stroke="#1676ff" stroke-width="2.5" />
+            @for(var i=0;i<Values.Length;i++){var p=Point(i,Values[i]);<circle cx="@F(p.X)" cy="@F(p.Y)" r="4" fill="#1676ff"><title>@Label(i): @Values[i]</title></circle>}
+        }
+        else
+        {
+            @for(var i=0;i<=4;i++){var y=20+i*45;<g><line x1="35" y1="@y" x2="405" y2="@y" stroke="var(--pp-border)"/><text x="27" y="@(y+4)" text-anchor="end" class="pp-axis">@((Maximum*(4-i)/4).ToString("0.#"))</text></g>}
+            @if(Kind == "bar")
+            {
+                @for(var i=0;i<Values.Length;i++){var x=35+i*370m/Values.Length;var h=Math.Max(0,Values[i])/Maximum*180;<rect x="@F(x+8)" y="@F(200-h)" width="@F(Math.Max(2,370m/Values.Length-16))" height="@F(h)" rx="4" fill="@Colors[i%Colors.Length]"><title>@Label(i): @Values[i]</title></rect>}
+            }
+            else if(Kind == "paired")
+            {
+                @for(var i=0;i<Values.Length;i++){var x=35+i*370m/Values.Length;var w=Math.Max(2,370m/Values.Length/2-8);var h=Math.Max(0,Values[i])/Maximum*180;var h2=(i<Secondary.Length?Math.Max(0,Secondary[i]):0)/Maximum*180;<rect x="@F(x+4)" y="@F(200-h)" width="@F(w)" height="@F(h)" rx="2" fill="#1676ff"><title>@Label(i) mentor: @Values[i]</title></rect><rect x="@F(x+w+7)" y="@F(200-h2)" width="@F(w)" height="@F(h2)" rx="2" fill="#8b5cf6"><title>@Label(i) AI: @(i<Secondary.Length?Secondary[i]:0)</title></rect>}
+            }
+            else
+            {
+                <polygon points="@($"35,200 {LinePoints} 405,200")" fill="#1676ff12" />
+                <polyline points="@LinePoints" fill="none" stroke="#1676ff" stroke-width="3" stroke-linejoin="round" />
+                @for(var i=0;i<Values.Length;i++){<circle cx="@F(X(i))" cy="@F(200-Math.Max(0,Values[i])/Maximum*180)" r="4" fill="#1676ff" stroke="white"><title>@Label(i): @Values[i]</title></circle>}
+            }
+            @for(var i=0;i<Values.Length;i++){if(Values.Length<=12 || i%3==0){<g><text x="@F(Kind is "bar" or "paired" ? 35+(i+.5m)*370/Values.Length : X(i))" y="224" text-anchor="middle" class="pp-axis">@ShortLabel(i)</text></g>}}
+        }
+    </svg>
+    @if(Kind == "radar"){<div class="pp-legend">@for(var i=0;i<Values.Length;i++){<span>@Label(i) <b>@Values[i].ToString("0.#")</b></span>}</div>}
+    @if(Kind == "paired"){<div class="pp-legend"><span><i style="background:#1676ff"></i>Mentor rating</span><span><i style="background:#8b5cf6"></i>AI rating</span></div>}
+}
+</div>
+@code {
+    [Parameter] public string Kind {get;set;} = "line";
+    [Parameter] public decimal[] Values {get;set;} = [];
+    [Parameter] public decimal[] Secondary {get;set;} = [];
+    [Parameter] public string[] Labels {get;set;} = [];
+    [Parameter] public string Description {get;set;} = "Passport chart";
+    [Parameter] public string Center {get;set;} = "";
+    [Parameter] public string Caption {get;set;} = "";
+    private static readonly string[] Colors = ["#16b581","#ffb629","#f56574","#1676ff","#8b5cf6","#0db8bd","#e78d43"];
+    private decimal Maximum => Math.Max(1,Values.Concat(Secondary).DefaultIfEmpty(0).Max());
+    private string Label(int i)=>i<Labels.Length?Labels[i]:$"{i+1}";
+    private string ShortLabel(int i)=>Label(i).Length>11?Label(i)[..9]+"…":Label(i);
+    private static string F(decimal v)=>v.ToString("0.##",CultureInfo.InvariantCulture);
+    private decimal X(int i)=>35+i*370m/Math.Max(1,Values.Length-1);
+    private string LinePoints=>string.Join(" ",Values.Select((v,i)=>$"{F(X(i))},{F(200-Math.Max(0,v)/Maximum*180)}"));
+    private (decimal X,decimal Y) Point(int i,decimal v){var a=i*2*Math.PI/Values.Length-Math.PI/2;var r=Math.Clamp(v,0,100)*.95m;return(210+(decimal)Math.Cos(a)*r,117+(decimal)Math.Sin(a)*r);}
+    private string Radar(decimal[] values)=>string.Join(" ",values.Select((v,i)=>{var p=Point(i,v);return $"{F(p.X)},{F(p.Y)}";}));
+    private string DonutStyle {get{decimal at=0;var total=Math.Max(1,Values.Sum(v=>Math.Max(0,v)));var stops=Values.Select((v,i)=>{var start=at;at+=Math.Max(0,v)/total*100;return $"{Colors[i%Colors.Length]} {F(start)}% {F(at)}%";});return "background:conic-gradient("+string.Join(",",stops)+")";}}
+}

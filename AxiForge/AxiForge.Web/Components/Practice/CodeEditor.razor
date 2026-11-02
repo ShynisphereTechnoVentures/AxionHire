@@ -1,0 +1,61 @@
+@using Microsoft.JSInterop
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+
+<div class="draft-status" @ref="status" role="status" aria-live="polite">Loading editor…</div>
+<div class="monaco-host" @ref="host"></div>
+@if (failed)
+{
+    <p role="alert">The editor could not load. Reload the page to try again. Existing device drafts are preserved.</p>
+}
+
+@code {
+    [Parameter] public string AccountKey { get; set; } = "";
+    [Parameter] public Guid ProblemId { get; set; }
+    [Parameter] public string Language { get; set; } = "csharp";
+    [Parameter] public string Starter { get; set; } = "";
+    [Parameter] public EventCallback<bool> Shortcut { get; set; }
+    private readonly string id = Guid.NewGuid().ToString("N");
+    private ElementReference host, status;
+    private IJSObjectReference? module;
+    private DotNetObjectReference<CodeEditor>? callback;
+    private string currentLanguage = "";
+    private bool failed, disposed;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender || disposed) return;
+        try
+        {
+            module = await JS.InvokeAsync<IJSObjectReference>("import", "./editor/editor.js");
+            if (disposed) { await module.DisposeAsync(); return; }
+            callback = DotNetObjectReference.Create(this);
+            await module.InvokeVoidAsync("create", id, host, status, AccountKey, ProblemId, Language, Starter, callback);
+            currentLanguage = Language;
+        }
+        catch (JSException) { failed = true; await InvokeAsync(StateHasChanged); }
+    }
+    protected override async Task OnParametersSetAsync()
+    {
+        if (module != null && currentLanguage != "" && currentLanguage != Language)
+        {
+            await module.InvokeVoidAsync("changeLanguage", id, Language, Starter);
+            currentLanguage = Language;
+        }
+    }
+    public async Task<string> GetCodeAsync() => module == null ? "" : await module.InvokeAsync<string>("getValue", id);
+    public async Task<bool> ReplaceAsync(string code, string prompt) => module != null && await module.InvokeAsync<bool>("replace", id, code, prompt);
+    public async Task<bool> RestoreSubmissionAsync(string language, string starter, string code)
+    {
+        if (module == null || !await module.InvokeAsync<bool>("restoreSubmission", id, language, starter, code)) return false;
+        currentLanguage = language;
+        return true;
+    }
+    [JSInvokable] public Task RunShortcut(bool submit) => Shortcut.InvokeAsync(submit);
+    public async ValueTask DisposeAsync()
+    {
+        disposed = true;
+        if (module != null) try { await module.InvokeVoidAsync("dispose", id); await module.DisposeAsync(); } catch (JSDisconnectedException) { }
+        callback?.Dispose();
+    }
+}
